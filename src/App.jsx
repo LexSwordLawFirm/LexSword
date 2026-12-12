@@ -112,6 +112,13 @@ const handleDisagreeDisclaimer = () => {
     { icon: ShieldCheck, title: "Service Matter", desc: "Legal remedies for employment disputes, wrongful termination, and benefits." },
     { icon: MessageSquare, title: "Consultations", desc: "Strategic legal advice and consultation for individuals and corporations." },
   ];
+  const teamMembers = [
+    { image: "/head.jpg", alt: "Adv. Azadur Rahman", name: "Adv. Azadur Rahman", role: "Head of Chamber", court: "Supreme Court of Bangladesh", cardStyle: "dark" },
+    { image: "/team1.jpg", alt: "Adv. Anisur Rahman", name: "Adv. Anisur Rahman", role: "Senior Associate", court: "Judge Court", cardStyle: "light" },
+    { image: "/team2.jpg", alt: "Adv. Abdur Razzak", name: "Adv. Abdur Razzak", role: "Associate Lawyer", court: "High Court Division", cardStyle: "light" },
+    { image: "/team3.jpg", alt: "Adv. Tariqul Islam", name: "Adv. Tariqul Islam", role: "Associate Lawyer", court: "Judge Court", cardStyle: "light" },
+    { image: "/team4.webp", alt: "Adv. Jannatunnessa Toma", name: "Adv. Jannatunnessa Toma", role: "Associate", court: "Judge Court", cardStyle: "light" },
+  ];
 
   return (
     <div className="font-sans text-slate-800 bg-white selection:bg-[#c5a059] selection:text-white overflow-x-hidden">
@@ -145,6 +152,43 @@ const handleDisagreeDisclaimer = () => {
         }
         .animate-float {
             animation: float 6s ease-in-out infinite;
+        }
+        .team-marquee {
+            width: 100%;
+            overflow: hidden;
+        }
+        .team-marquee-track {
+            display: flex;
+            width: max-content;
+            animation: team-marquee-scroll 38s linear infinite;
+            will-change: transform;
+        }
+        .team-marquee:hover .team-marquee-track {
+            animation-play-state: paused;
+        }
+        .team-marquee-group {
+            display: flex;
+            flex: 0 0 auto;
+            gap: 1.5rem;
+            padding-right: 1.5rem;
+        }
+        .team-marquee-card {
+            flex: 0 0 280px;
+            width: 280px;
+        }
+        @keyframes team-marquee-scroll {
+            from { transform: translateX(0); }
+            to { transform: translateX(-50%); }
+        }
+        @media (max-width: 640px) {
+            .team-marquee-card {
+                flex-basis: 250px;
+                width: 250px;
+            }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .team-marquee { overflow-x: auto; }
+            .team-marquee-track { animation: none; }
         }
         /* Custom scrollbar for modern calendar */
         .custom-scrollbar::-webkit-scrollbar { width: 4px; }
@@ -374,47 +418,27 @@ const handleDisagreeDisclaimer = () => {
             <h2 className="text-4xl font-serif font-bold text-slate-900">Our Legal Experts</h2>
             <div className="w-16 h-1 bg-[#c5a059] mx-auto mt-4"></div>
          </div>
-         <div className="max-w-7xl mx-auto px-6 grid md:grid-cols-4 gap-6 reveal-modern delay-200">
-             <div className="group relative bg-white shadow-xl rounded-sm overflow-hidden hover:-translate-y-2 transition duration-300">
-                 <div className="overflow-hidden h-[350px]">
-                   <img src="/head.jpg" alt="Adv. Azadur Rahman" className="w-full h-full object-cover object-top transition duration-500 group-hover:scale-110 grayscale group-hover:grayscale-0"/>
-                 </div>
-                 <div className="bg-soft-blue-solid text-white p-6 text-center relative z-10 border-b-4 border-[#c5a059]">
-                    <h3 className="text-lg font-serif font-bold truncate">Adv. Azadur Rahman</h3>
-                    <p className="text-[#c5a059] text-xs uppercase tracking-wider mt-1 font-bold">Head of Chamber</p>
-                    <p className="text-gray-400 text-[10px] mt-1">Supreme Court of Bangladesh</p>
-                 </div>
-             </div>
-             <div className="group relative bg-white shadow-xl rounded-sm overflow-hidden hover:-translate-y-2 transition duration-300">
-                 <div className="overflow-hidden h-[350px]">
-                    <img src="/team1.jpg" alt="Senior Associate" className="w-full h-full object-cover object-top transition duration-500 group-hover:scale-110 grayscale group-hover:grayscale-0 bg-gray-200"/>
-                 </div>
-                 <div className="bg-white text-slate-900 p-6 text-center relative z-10 border-b-4 border-[#c5a059] group-hover:bg-soft-blue-solid group-hover:text-white transition">
-                    <h3 className="text-lg font-serif font-bold truncate">Adv. Anisur Rahman</h3>
-                    <p className="text-[#c5a059] text-xs uppercase tracking-wider mt-1 font-bold">Senior Associate</p>
-                    <p className="text-gray-500 group-hover:text-gray-300 text-[10px] mt-1">Judge Court</p>
-                 </div>
-             </div>
-             <div className="group relative bg-white shadow-xl rounded-sm overflow-hidden hover:-translate-y-2 transition duration-300">
-                 <div className="overflow-hidden h-[350px]">
-                    <img src="/team2.jpg" alt="Associate" className="w-full h-full object-cover object-top transition duration-500 group-hover:scale-110 grayscale group-hover:grayscale-0 bg-gray-200"/>
-                 </div>
-                 <div className="bg-white text-slate-900 p-6 text-center relative z-10 border-b-4 border-[#c5a059] group-hover:bg-soft-blue-solid group-hover:text-white transition">
-                    <h3 className="text-lg font-serif font-bold truncate">Adv. Abdur Razzak</h3>
-                    <p className="text-[#c5a059] text-xs uppercase tracking-wider mt-1 font-bold">Associate Lawyer</p>
-                    <p className="text-gray-500 group-hover:text-gray-300 text-[10px] mt-1">High Court Division</p>
-                 </div>
-             </div>
-              <div className="group relative bg-white shadow-xl rounded-sm overflow-hidden hover:-translate-y-2 transition duration-300">
-                 <div className="overflow-hidden h-[350px]">
-                    <img src="/team3.jpg" alt="Associate" className="w-full h-full object-cover object-top transition duration-500 group-hover:scale-110 grayscale group-hover:grayscale-0 bg-gray-200"/>
-                 </div>
-                 <div className="bg-white text-slate-900 p-6 text-center relative z-10 border-b-4 border-[#c5a059] group-hover:bg-soft-blue-solid group-hover:text-white transition">
-                    <h3 className="text-lg font-serif font-bold truncate">Adv. Tariqul Islam</h3>
-                    <p className="text-[#c5a059] text-xs uppercase tracking-wider mt-1 font-bold">Associate Lawyer</p>
-                    <p className="text-gray-500 group-hover:text-gray-300 text-[10px] mt-1">Judge Court</p>
-                 </div>
-             </div>
+         <div className="max-w-7xl mx-auto px-6 reveal-modern delay-200">
+          <div className="team-marquee" aria-label="Our legal experts">
+            <div className="team-marquee-track">
+               {[0, 1].map((copy) => (
+                  <div className="team-marquee-group" key={copy} aria-hidden={copy === 1 ? "true" : undefined}>
+                     {teamMembers.map((member) => (
+                        <div className="team-marquee-card group relative bg-white shadow-xl rounded-sm overflow-hidden hover:-translate-y-2 transition duration-300" key={`${copy}-${member.name}`}>
+                           <div className="overflow-hidden h-[350px]">
+                              <img src={member.image} alt={member.alt} className="w-full h-full object-cover object-top transition duration-500 group-hover:scale-110 grayscale group-hover:grayscale-0 bg-gray-200" />
+                           </div>
+                           <div className={`${member.cardStyle === "dark" ? "bg-soft-blue-solid text-white" : "bg-white text-slate-900 group-hover:bg-soft-blue-solid group-hover:text-white"} p-6 text-center relative z-10 border-b-4 border-[#c5a059] transition`}>
+                              <h3 className="text-lg font-serif font-bold truncate">{member.name}</h3>
+                              <p className="text-[#c5a059] text-xs uppercase tracking-wider mt-1 font-bold">{member.role}</p>
+                              <p className={`${member.cardStyle === "dark" ? "text-gray-400" : "text-gray-500 group-hover:text-gray-300"} text-[10px] mt-1`}>{member.court}</p>
+                           </div>
+                        </div>
+                     ))}
+                  </div>
+               ))}
+            </div>
+          </div>
          </div>
       </section>
 
