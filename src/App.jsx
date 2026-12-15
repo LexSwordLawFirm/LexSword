@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { supabase } from './supabaseClient';
+import { supabase, supabaseUrl, supabaseAnonKey } from './supabaseClient';
 import { 
   Scale, Gavel, DollarSign, Bell, 
   Calendar as CalIcon, Save, Trash2, 
@@ -702,9 +702,9 @@ const ClientDashboard = ({ session, onLogout }) => {
     setHistoryLog(data || []);
   };
 
-  const fetchDocuments = async (caseId) => {
-    const { data } = await supabase.from('documents').select('*').eq('case_id', caseId).order('created_at', { ascending: false });
-    setDocuments(data || []);
+  const fetchDocuments = async (_caseId) => {
+    // Case documents are intentionally restricted to Admin accounts.
+    setDocuments([]);
   };
 
   const changeMonth = (offset) => {
@@ -987,24 +987,7 @@ const ClientDashboard = ({ session, onLogout }) => {
                           </button>
                        </div>
                     </div>
-                <div>
-                   <div className="flex justify-between items-center mb-4 border-b pb-2">
-                     <h4 className="font-bold text-lg flex items-center gap-2 text-slate-900"><FolderOpen className="text-[#c5a059]"/> Professional Digital Case File Manager</h4>
-                     <button onClick={() => fetchDocuments(selectedCase.id)} className="text-xs underline text-slate-600">Sync Files</button>
-                   </div>
-                   <div className="space-y-2 mt-4">
-                      {documents.map(d => (
-                         <div key={d.id} className="flex justify-between items-center bg-slate-50 border p-3 rounded">
-                             <div className="flex items-center gap-3">
-                               <Folder className="text-yellow-500" size={18}/>
-                               <div><p className="font-bold text-sm text-slate-900">{d.folder_type}</p><p className="text-xs text-slate-500">{d.doc_name}</p></div>
-                             </div>
-                            <a href={d.drive_link} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-blue-600 font-bold text-xs border border-blue-200 px-3 py-1 rounded hover:bg-blue-50">OPEN <ExternalLink size={12}/></a>
-                         </div>
-                       ))}
-                      {documents.length === 0 && <p className="text-sm text-slate-500 italic">No documents available.</p>}
-                   </div>
-                </div>
+
              </div>
           </div>
         </div>
@@ -1090,6 +1073,12 @@ const AdminDashboard = ({ session, userRole, onLogout }) => {
   const [selectedCase, setSelectedCase] = useState(null);
   const [formData, setFormData] = useState({});
   const [newDoc, setNewDoc] = useState({ folder_type: 'Plaint (Arji)', doc_name: '', drive_link: '', id: null });
+  const [newDocFiles, setNewDocFiles] = useState([]);
+  const documentFileInputRef = useRef(null);
+  const [documentsLoading, setDocumentsLoading] = useState(false);
+  const [isUploadingDocuments, setIsUploadingDocuments] = useState(false);
+  const [isOpeningDocument, setIsOpeningDocument] = useState(null);
+  const [previewDocument, setPreviewDocument] = useState(null);
   const [isUpdating, setIsUpdating] = useState(false);
   const [isSavingTxn, setIsSavingTxn] = useState(false);
   const [isSavingCase, setIsSavingCase] = useState(false);
@@ -1112,6 +1101,12 @@ const AdminDashboard = ({ session, userRole, onLogout }) => {
   const showFeedback = (type, title, message) => setFeedbackModal({ type, title, message });
 
   useEffect(() => { fetchAllData(); }, [refresh]);
+
+  useEffect(() => {
+    return () => {
+      if (previewDocument?.url) URL.revokeObjectURL(previewDocument.url);
+    };
+  }, [previewDocument?.url]);
 
   // Show a dismissible reminder whenever the admin enters the dashboard and pending tasks exist.
   useEffect(() => {
@@ -1144,10 +1139,20 @@ const AdminDashboard = ({ session, userRole, onLogout }) => {
   };
 
   const fetchDocuments = async (caseId) => {
-    setDocuments([]);
+    if (!isAdmin) {
+      setDocuments([]);
+      return;
+    }
+    setDocumentsLoading(true);
     const { data, error } = await supabase.from('documents').select('*').eq('case_id', caseId).order('created_at', { ascending: false });
-    if (error) { console.error('Unable to load case documents:', error); return; }
+    if (error) {
+      console.error('Unable to load case documents:', error);
+      showFeedback('error', 'মামলার নথি লোড হয়নি', error.message || 'Case documents could not be loaded.');
+      setDocumentsLoading(false);
+      return;
+    }
     setDocuments(data || []);
+    setDocumentsLoading(false);
   };
 
   const openCaseDetails = (caseRecord) => {
@@ -1155,6 +1160,9 @@ const AdminDashboard = ({ session, userRole, onLogout }) => {
     setHistoryLog([]);
     setDocuments([]);
     setNewDoc({ folder_type: 'Plaint (Arji)', doc_name: '', drive_link: '', id: null });
+    setNewDocFiles([]);
+    if (documentFileInputRef.current) documentFileInputRef.current.value = '';
+    setPreviewDocument(null);
     fetchHistory(caseRecord.id);
     fetchDocuments(caseRecord.id);
     setModalMode('viewCase');
@@ -1372,45 +1380,221 @@ const AdminDashboard = ({ session, userRole, onLogout }) => {
     window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
   };
 
+  const formatCaseDate = (dateValue) => {
+    if (!dateValue) return 'এখনও নির্ধারিত নয়';
+    const match = String(dateValue).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!match) return dateValue;
+    const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+    return new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'long', year: 'numeric' }).format(date);
+  };
+
   const handleWhatsApp = (c) => {
-    const msg = `আসসালামু আলাইকুম।\n\nআপনার মামলার বর্তমান তথ্য নিচে দেওয়া হলো—\nমামলা নম্বর: ${c.case_no || 'উল্লেখ নেই'}\nআদালত: ${c.court_name || c.court_type || 'উল্লেখ নেই'}\nপরবর্তী তারিখ: ${c.next_date || 'এখনও নির্ধারিত নয়'}\nপরবর্তী পদক্ষেপ: ${c.current_step || 'আপডেটের অপেক্ষায়'}\n\nমামলার বিষয়ে কোনো তথ্য বা নথি প্রয়োজন হলে অনুগ্রহ করে আমাদের সঙ্গে যোগাযোগ করবেন।\n\nধন্যবাদান্তে,\nমোঃ আজাদুর রহমান\nঅ্যাডভোকেট, বাংলাদেশ সুপ্রীম কোর্ট\nহেড অব লেক্সসোর্ড চেম্বারস`;
+    const msg = `*মামলার হালনাগাদ তথ্য | লেক্সসোর্ড চেম্বারস*\n\nলেক্সসোর্ড পরিবারের সম্মানিত সদস্য- আসসালামু আলাইকুম।\n\nআপনার মামলার সর্বশেষ তথ্য নিচে প্রদান করা হলো:\n\n• *মামলা নম্বর:* ${c.case_no || 'উল্লেখ নেই'}\n\n• *আদালত:* ${c.court_name || c.court_type || 'উল্লেখ নেই'}\n\n• *পরবর্তী তারিখ:* ${formatCaseDate(c.next_date)}\n\n• *ধার্য বিষয়:* ${c.current_step || c.present_status || 'উল্লেখ নেই'}\n\nমামলা সংক্রান্ত কোনো তথ্যের বা পরামর্শের প্রয়োজন হলে অনুগ্রহ করে আমাদের সঙ্গে যোগাযোগ করুন।\n\nধন্যবাদান্তে,\n\n*মোঃ আজাদুর রহমান*\n\nঅ্যাডভোকেট, বাংলাদেশ সুপ্রিম কোর্ট\n\nহেড অব লেক্সসোর্ড চেম্বারস\n\nওয়েবসাইট: www.lexsword.com\n\nআমার সম্পর্কে আরও জানতে ক্লিক করুন- https://blinq.me/xnIQiqMVwX8DMvaZDvBN`;
     openClientWhatsApp(c, msg);
   };
 
   const handleClientProgressWhatsApp = (c) => {
-    const msg = `প্রিয় স্যার/ম্যাডাম,\n\nবিষয়: আপনার মামলার প্রস্তুতি ও অগ্রগতি সম্পর্কে অবহিতকরণ\n\nআসসালামু আলাইকুম।\n\nআপনার মামলা নম্বর ${c.case_no || '—'} সম্পর্কে আপনাকে অবহিত করছি যে, লেক্সসোর্ড চেম্বারস আপনার মামলার নথিপত্র, প্রাসঙ্গিক আইনগত বিষয় এবং পরবর্তী করণীয় গুরুত্বসহকারে পর্যালোচনা করছে। মামলার স্বার্থে প্রয়োজনীয় প্রস্তুতি ও অনুসরণমূলক কাজ চলমান রয়েছে।\n\nআদালতের কোনো গুরুত্বপূর্ণ নির্দেশনা, মামলার উল্লেখযোগ্য অগ্রগতি অথবা আপনার কাছ থেকে কোনো তথ্য/নথি প্রয়োজন হলে আমরা যথাসময়ে আপনাকে জানাব। আপনার মামলা আমাদের নজরদারিতে রয়েছে; এ বিষয়ে যোগাযোগের কোনো ঘাটতি যেন না হয়, সে বিষয়ে আমরা সচেতন।\n\nআপনার আস্থা ও সহযোগিতার জন্য আন্তরিক ধন্যবাদ।\n\nবিনীত,\nমোঃ আজাদুর রহমান\nঅ্যাডভোকেট, বাংলাদেশ সুপ্রীম কোর্ট\nহেড অব লেক্সসোর্ড চেম্বারস`;
+    const msg = `প্রিয় স্যার/ম্যাডাম,\n\nবিষয়: আপনার মামলার প্রস্তুতি ও অগ্রগতি সম্পর্কে অবহিতকরণ\n\nআসসালামু আলাইকুম।\n\nআপনার মামলা নম্বর ${c.case_no || '—'} সম্পর্কে আপনাকে অবহিত করছি যে, লেক্সসোর্ড চেম্বারস আপনার মামলার নথিপত্র, প্রাসঙ্গিক আইনগত বিষয় এবং পরবর্তী করণীয় গুরুত্বসহকারে পর্যালোচনা করছে। মামলার স্বার্থে প্রয়োজনীয় প্রস্তুতি ও অনুসরণমূলক কাজ চলমান রয়েছে।\n\nআদালতের কোনো গুরুত্বপূর্ণ নির্দেশনা, মামলার উল্লেখযোগ্য অগ্রগতি অথবা আপনার কাছ থেকে কোনো তথ্য/নথি প্রয়োজন হলে আমরা যথাসময়ে আপনাকে জানাব। আপনার মামলা আমাদের নজরদারিতে রয়েছে; এ বিষয়ে যোগাযোগের কোনো ঘাটতি যেন না হয়, সে বিষয়ে আমরা সচেতন।\n\nআপনার আস্থা ও সহযোগিতার জন্য আন্তরিক ধন্যবাদ।\n\nবিনীত,\n\nমোঃ আজাদুর রহমান\n\nঅ্যাডভোকেট, বাংলাদেশ সুপ্রিম কোর্ট\n\nহেড অব লেক্সসোর্ড চেম্বারস\n\nওয়েবসাইট: www.lexsword.com\n\nআমার সম্পর্কে আরও জানতে ক্লিক করুন- https://blinq.me/xnIQiqMVwX8DMvaZDvBN`;
     openClientWhatsApp(c, msg);
   };
 
   const handleSaveDoc = async () => {
-    if(!newDoc.drive_link) return alert("Please provide a link");
+    if (!isAdmin) return showFeedback('error', 'অনুমতি নেই', 'মামলার নথি আপলোড বা পরিবর্তন করার অনুমতি শুধু Admin-এর রয়েছে।');
+
     if (newDoc.id) {
-        const { error } = await supabase.from('documents').update({
+      const { error } = await supabase.from('documents').update({
+        folder_type: newDoc.folder_type,
+        doc_name: String(newDoc.doc_name || '').trim(),
+        drive_link: String(newDoc.drive_link || '').trim()
+      }).eq('id', newDoc.id);
+      if (error) {
+        showFeedback('error', 'নথির তথ্য আপডেট হয়নি', error.message);
+      } else {
+        await fetchDocuments(selectedCase.id);
+        setNewDoc({ folder_type: 'Plaint (Arji)', doc_name: '', drive_link: '', id: null });
+        setNewDocFiles([]);
+        if (documentFileInputRef.current) documentFileInputRef.current.value = '';
+        showFeedback('success', 'নথির তথ্য আপডেট হয়েছে', 'মামলার নথির নাম ও ক্যাটাগরি আপডেট করা হয়েছে।');
+      }
+      return;
+    }
+
+    const filesToUpload = Array.isArray(newDocFiles) ? newDocFiles : [];
+    if (filesToUpload.length > 0) {
+      const allowedTypes = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+      const maxFileSize = 20 * 1024 * 1024;
+      const invalidFile = filesToUpload.find(file => !allowedTypes.includes(file.type) || file.size > maxFileSize || file.size <= 0);
+      if (invalidFile) {
+        return showFeedback('warning', 'ফাইল যাচাই করুন', `${invalidFile.name}: শুধু PDF/JPG/PNG/WEBP/GIF ফাইল (প্রতি ফাইল সর্বোচ্চ ২০ MB) আপলোড করা যাবে।`);
+      }
+
+      setIsUploadingDocuments(true);
+      let uploadedCount = 0;
+      try {
+        for (const file of filesToUpload) {
+          const { data: signingData, error: signingError } = await supabase.functions.invoke('cloudinary-media', {
+            body: {
+              action: 'sign-upload',
+              caseId: String(selectedCase.id),
+              fileName: file.name,
+              mimeType: file.type,
+              fileSize: file.size,
+              folderType: newDoc.folder_type
+            }
+          });
+          if (signingError) throw signingError;
+          if (!signingData?.signature || !signingData?.uploadUrl || !signingData?.params) {
+            throw new Error('Cloudinary upload signature পাওয়া যায়নি। Supabase Edge Function ও Cloudinary secrets যাচাই করুন।');
+          }
+
+          const uploadBody = new FormData();
+          uploadBody.append('file', file);
+          uploadBody.append('api_key', signingData.apiKey);
+          Object.entries(signingData.params).forEach(([key, value]) => uploadBody.append(key, String(value)));
+          uploadBody.append('signature', signingData.signature);
+
+          const cloudinaryResponse = await fetch(signingData.uploadUrl, { method: 'POST', body: uploadBody });
+          const cloudinaryData = await cloudinaryResponse.json();
+          if (!cloudinaryResponse.ok) {
+            throw new Error(cloudinaryData?.error?.message || 'Cloudinary-তে ফাইল আপলোড করা যায়নি।');
+          }
+
+          const resourceType = cloudinaryData.resource_type || signingData.resourceType;
+          const format = cloudinaryData.format || (file.type === 'application/pdf' ? 'pdf' : String(file.name.split('.').pop() || '').toLowerCase());
+          const documentPayload = {
+            case_id: selectedCase.id,
             folder_type: newDoc.folder_type,
-            doc_name: newDoc.doc_name,
-            drive_link: newDoc.drive_link
-        }).eq('id', newDoc.id);
-        if(error) alert(error.message);
-        else { 
-            fetchDocuments(selectedCase.id);
-            setNewDoc({ folder_type: 'Plaint (Arji)', doc_name: '', drive_link: '', id: null });
+            doc_name: filesToUpload.length > 1 ? file.name : (String(newDoc.doc_name || '').trim() || file.name),
+            drive_link: '',
+            storage_provider: 'cloudinary',
+            cloudinary_public_id: cloudinaryData.public_id,
+            cloudinary_resource_type: resourceType,
+            cloudinary_format: format,
+            cloudinary_bytes: cloudinaryData.bytes || file.size,
+            cloudinary_mime_type: file.type,
+            cloudinary_original_name: file.name,
+            cloudinary_delivery_type: 'authenticated',
+            cloudinary_version: cloudinaryData.version ? String(cloudinaryData.version) : null,
+            cloudinary_uploaded_at: new Date().toISOString()
+          };
+
+          const { error: insertError } = await supabase.from('documents').insert([documentPayload]);
+          if (insertError) {
+            await supabase.functions.invoke('cloudinary-media', {
+              body: { action: 'delete-upload', publicId: cloudinaryData.public_id, resourceType }
+            });
+            throw insertError;
+          }
+          uploadedCount += 1;
         }
+
+        await fetchDocuments(selectedCase.id);
+        setNewDoc({ folder_type: 'Plaint (Arji)', doc_name: '', drive_link: '', id: null });
+        setNewDocFiles([]);
+        if (documentFileInputRef.current) documentFileInputRef.current.value = '';
+        showFeedback('success', 'ফাইল আপলোড সম্পন্ন', `${uploadedCount}টি ফাইল Cloudinary-তে নিরাপদভাবে সংরক্ষিত হয়েছে এবং মামলার নথিতে যুক্ত হয়েছে।`);
+      } catch (error) {
+        await fetchDocuments(selectedCase.id);
+        showFeedback('error', uploadedCount > 0 ? 'আংশিক আপলোড সম্পন্ন' : 'ফাইল আপলোড হয়নি',
+          uploadedCount > 0
+            ? `${uploadedCount}টি ফাইল সংরক্ষিত হয়েছে। পরবর্তী ফাইলে সমস্যা: ${error.message || 'Unknown error'}`
+            : (error.message || 'ফাইল আপলোডের সময় সমস্যা হয়েছে।'));
+      } finally {
+        setIsUploadingDocuments(false);
+      }
+      return;
+    }
+
+    if (!String(newDoc.drive_link || '').trim()) {
+      return showFeedback('warning', 'ফাইল নির্বাচন করুন', 'PDF/Image ফাইল নির্বাচন করুন অথবা পুরোনো External Link যুক্ত করুন।');
+    }
+
+    const { id, ...docData } = newDoc;
+    const { error } = await supabase.from('documents').insert([{
+      ...docData,
+      drive_link: String(newDoc.drive_link || '').trim(),
+      case_id: selectedCase.id
+    }]);
+    if (error) {
+      showFeedback('error', 'লিংক সংরক্ষণ হয়নি', error.message);
     } else {
-        const { id, ...docData } = newDoc;
-        const { error } = await supabase.from('documents').insert([{ ...docData, case_id: selectedCase.id }]);
-        if(error) alert(error.message);
-        else { 
-            fetchDocuments(selectedCase.id);
-            setNewDoc({ folder_type: 'Plaint (Arji)', doc_name: '', drive_link: '', id: null }); 
-        }
+      await fetchDocuments(selectedCase.id);
+      setNewDoc({ folder_type: 'Plaint (Arji)', doc_name: '', drive_link: '', id: null });
+      setNewDocFiles([]);
+      if (documentFileInputRef.current) documentFileInputRef.current.value = '';
+      showFeedback('success', 'লিংক সংরক্ষিত হয়েছে', 'পুরোনো External Link মামলার নথিতে যুক্ত হয়েছে।');
     }
   };
 
+  const handleOpenDocument = async (documentRecord) => {
+    if (!isAdmin) return showFeedback('error', 'অনুমতি নেই', 'মামলার নথি শুধু Admin দেখতে পারবেন।');
+    if (!documentRecord?.cloudinary_public_id) {
+      if (documentRecord?.drive_link) {
+        window.open(documentRecord.drive_link, '_blank', 'noopener,noreferrer');
+      } else {
+        showFeedback('warning', 'ফাইল পাওয়া যায়নি', 'এই নথির সঙ্গে কোনো ফাইল বা লিংক সংরক্ষিত নেই।');
+      }
+      return;
+    }
+
+    setIsOpeningDocument(documentRecord.id);
+    try {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      const accessToken = sessionData?.session?.access_token;
+      if (!accessToken) throw new Error('আপনার Admin session পাওয়া যায়নি। আবার লগইন করুন।');
+
+      const response = await fetch(`${supabaseUrl}/functions/v1/cloudinary-media`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+          'apikey': supabaseAnonKey,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ action: 'view', documentId: documentRecord.id })
+      });
+
+      if (!response.ok) {
+        const errorBody = await response.json().catch(() => ({}));
+        throw new Error(errorBody.error || `ফাইল লোড করা যায়নি (HTTP ${response.status})`);
+      }
+
+      const fileBlob = await response.blob();
+      if (previewDocument?.url) URL.revokeObjectURL(previewDocument.url);
+      const objectUrl = URL.createObjectURL(fileBlob);
+      setPreviewDocument({
+        document: documentRecord,
+        url: objectUrl,
+        mimeType: fileBlob.type || documentRecord.cloudinary_mime_type || 'application/octet-stream'
+      });
+    } catch (error) {
+      showFeedback('error', 'ফাইল খোলা যায়নি', error.message || 'Cloudinary থেকে ফাইল লোড করা যায়নি।');
+    } finally {
+      setIsOpeningDocument(null);
+    }
+  };
+
+  const closeDocumentPreview = () => setPreviewDocument(null);
+
   const handleDeleteDoc = async (id) => {
-    if(confirm("Are you sure you want to delete this document?")) {
-        const { error } = await supabase.from('documents').delete().eq('id', id);
-        if(error) alert(error.message);
-        else fetchDocuments(selectedCase.id);
+    if (!isAdmin) return showFeedback('error', 'অনুমতি নেই', 'মামলার নথি ডিলিট করার অনুমতি শুধু Admin-এর রয়েছে।');
+    const targetDocument = documents.find(doc => String(doc.id) === String(id));
+    if (!confirm('এই নথিটি এবং Cloudinary-তে থাকা ফাইলটি স্থায়ীভাবে ডিলিট করবেন?')) return;
+
+    try {
+      if (targetDocument?.cloudinary_public_id) {
+        const { error: cloudinaryError } = await supabase.functions.invoke('cloudinary-media', {
+          body: { action: 'delete-document', documentId: id }
+        });
+        if (cloudinaryError) throw cloudinaryError;
+      }
+
+      const { error } = await supabase.from('documents').delete().eq('id', id);
+      if (error) throw error;
+      await fetchDocuments(selectedCase.id);
+      showFeedback('success', 'নথি ডিলিট হয়েছে', 'নথির রেকর্ড এবং Cloudinary ফাইল মুছে ফেলা হয়েছে।');
+    } catch (error) {
+      showFeedback('error', 'নথি ডিলিট হয়নি', error.message || 'নথি ডিলিট করার সময় সমস্যা হয়েছে।');
     }
   };
 
@@ -1488,27 +1672,29 @@ const AdminDashboard = ({ session, userRole, onLogout }) => {
   const getFilteredAccounts = () => {
     return accounts.filter(a => {
         const linkedCase = a.case_id ? cases.find(c => String(c.id) === String(a.case_id)) : null;
-        const query = accountSearch.toLowerCase();
-        const matchSearch = accountSearch === '' ||
-            (a.client_name?.toLowerCase().includes(query) ||
-             a.description?.toLowerCase().includes(query) ||
-             a.category?.toLowerCase().includes(query) ||
-             linkedCase?.case_no?.toLowerCase().includes(query) ||
-             linkedCase?.party_name?.toLowerCase().includes(query) ||
-             a.voucher_no?.toLowerCase().includes(query));
-        
-        let matchDate = true;
-        if(startDate && endDate) {
-            matchDate = a.date >= startDate && a.date <= endDate;
-        } else if(startDate) {
-            matchDate = a.date >= startDate;
-        }
-        return matchSearch && matchDate;
+        const query = accountSearch.trim().toLowerCase();
+        const searchableValues = [
+          a.client_name, a.description, a.category, a.voucher_no, a.txn_type,
+          a.payment_status, a.amount, a.date,
+          linkedCase?.case_no, linkedCase?.party_name, linkedCase?.court_name,
+          linkedCase?.court_type, linkedCase?.file_no, linkedCase?.case_nature
+        ];
+        const matchSearch = query === '' || searchableValues.some(value =>
+          String(value ?? '').toLowerCase().includes(query)
+        );
+        const matchDate = (!startDate || a.date >= startDate) && (!endDate || a.date <= endDate);
+        const matchYear = accountYear === 'all' || String(a.date || '').slice(0, 4) === accountYear;
+        return matchSearch && matchDate && matchYear;
     });
   };
 
  const filteredTxns = getFilteredAccounts();
-  
+  const accountFilterLabel = [
+    accountYear === 'all' ? 'All years' : accountYear,
+    (startDate || endDate) ? `${startDate || 'Beginning'} – ${endDate || 'Present'}` : '',
+    accountSearch.trim() ? `Search: "${accountSearch.trim()}"` : ''
+  ].filter(Boolean).join(' · ');
+
   // --- NEW SAVINGS & TODAY'S CALCULATIONS ---
   // 1. Total Savings Calculation (From all accounts, not just filtered)
   const globalSavingsDeposit = accounts.filter(a => a.category === 'Savings' && a.txn_type === 'Expense' && a.payment_status === 'Paid').reduce((sum, a) => sum + Number(a.amount), 0);
@@ -1529,7 +1715,8 @@ const AdminDashboard = ({ session, userRole, onLogout }) => {
     String(new Date().getFullYear()),
     ...accounts.map(a => String(a.date || '').slice(0, 4)).filter(y => /^\d{4}$/.test(y))
   ])).sort((a, b) => b.localeCompare(a));
-  const yearTxns = accounts.filter(a => accountYear === 'all' || String(a.date || '').slice(0, 4) === accountYear);
+  // Every financial summary below follows the exact rows currently visible in the ledger.
+  const yearTxns = filteredTxns;
   const calcYearTotal = (type, status = 'Paid', excludeSavings = true) =>
     yearTxns.filter(a => a.txn_type === type && a.payment_status === status && (!excludeSavings || a.category !== 'Savings'))
       .reduce((sum, a) => sum + Number(a.amount || 0), 0);
@@ -1543,12 +1730,9 @@ const AdminDashboard = ({ session, userRole, onLogout }) => {
 
   // Selected-period summary follows the ledger date filters and the existing
   // reporting convention: paid transactions only, excluding savings movements.
-  const monthlySummaryTxns = accounts.filter(a => {
-    if (startDate || endDate) {
-      return (!startDate || a.date >= startDate) && (!endDate || a.date <= endDate);
-    }
-    return accountYear === 'all' || String(a.date || '').slice(0, 4) === accountYear;
-  }).filter(a => a.payment_status === 'Paid' && a.category !== 'Savings');
+  const monthlySummaryTxns = filteredTxns.filter(a =>
+    a.payment_status === 'Paid' && a.category !== 'Savings'
+  );
 
   const monthlyIncome = monthlySummaryTxns
     .filter(a => a.txn_type === 'Income')
@@ -1582,8 +1766,16 @@ const AdminDashboard = ({ session, userRole, onLogout }) => {
     startDate.slice(0, 7) === endDate.slice(0, 7) &&
     startDate.endsWith('-01') &&
     Number(endDate.slice(8, 10)) === new Date(Number(endDate.slice(0, 4)), Number(endDate.slice(5, 7)), 0).getDate());
-  const summaryIncomeLabel = isFullCalendarMonth ? 'Monthly Income' : 'Selected Period Income';
-  const summaryExpenseLabel = isFullCalendarMonth ? 'Monthly Expense' : 'Selected Period Expense';
+  const summaryIncomeLabel = isFullCalendarMonth && !accountSearch.trim()
+    ? 'Monthly Income'
+    : accountSearch.trim()
+      ? 'Filtered Income'
+      : (accountYear !== 'all' && !startDate && !endDate ? 'Yearly Income' : 'Selected Period Income');
+  const summaryExpenseLabel = isFullCalendarMonth && !accountSearch.trim()
+    ? 'Monthly Expense'
+    : accountSearch.trim()
+      ? 'Filtered Expense'
+      : (accountYear !== 'all' && !startDate && !endDate ? 'Yearly Expense' : 'Selected Period Expense');
 
   // Cash in hand for the selected year includes paid savings movements, matching the existing ledger convention.
   const totalFilteredIncome = yearTxns.filter(a => a.txn_type === 'Income' && a.payment_status === 'Paid').reduce((sum, a) => sum + Number(a.amount || 0), 0);
@@ -1596,6 +1788,8 @@ const AdminDashboard = ({ session, userRole, onLogout }) => {
   const caseIncomeTransactions = caseFinanceTransactions.filter(a => a.txn_type === 'Income');
   const caseExpenseTransactions = caseFinanceTransactions.filter(a => a.txn_type === 'Expense');
   const sumAmounts = (rows) => rows.reduce((sum, row) => sum + Number(row.amount || 0), 0);
+  const statementIncomeTotal = sumAmounts(filteredTxns.filter(a => a.txn_type === 'Income'));
+  const statementExpenseTotal = sumAmounts(filteredTxns.filter(a => a.txn_type === 'Expense'));
   const caseFinanceTotals = {
     totalIncome: sumAmounts(caseIncomeTransactions),
     received: sumAmounts(caseIncomeTransactions.filter(a => a.payment_status === 'Paid')),
@@ -1619,11 +1813,13 @@ const AdminDashboard = ({ session, userRole, onLogout }) => {
       const last = new Date(now.getFullYear(), now.getMonth() + 1, 0);
       const firstDay = getLocalStr(first);
       const lastDay = getLocalStr(last);
+      setAccountYear(String(now.getFullYear()));
       setStartDate(firstDay);
       setEndDate(lastDay);
   };
   const setYearFilter = () => {
       const now = new Date();
+      setAccountYear(String(now.getFullYear()));
       setStartDate(`${now.getFullYear()}-01-01`);
       setEndDate(`${now.getFullYear()}-12-31`);
   };
@@ -2209,7 +2405,7 @@ const AdminDashboard = ({ session, userRole, onLogout }) => {
                   </div>
                   <div className="col-span-1">
                       <label className="text-xs font-bold text-slate-500 uppercase">হিসাবের বছর</label>
-                      <select value={accountYear} onChange={e => setAccountYear(e.target.value)} className="w-full p-2 border rounded text-sm text-slate-900 bg-white min-w-0">
+                      <select value={accountYear} onChange={e => { setAccountYear(e.target.value); setStartDate(''); setEndDate(''); }} className="w-full p-2 border rounded text-sm text-slate-900 bg-white min-w-0">
                         <option value="all">সব বছর</option>
                         {accountYears.map(year => <option key={year} value={year}>{year}</option>)}
                       </select>
@@ -2225,7 +2421,7 @@ const AdminDashboard = ({ session, userRole, onLogout }) => {
                   <div className="col-span-1 flex items-end gap-2">
                       <button onClick={setMonthFilter} className="flex-1 bg-blue-50 text-blue-800 text-xs font-bold py-2.5 rounded hover:bg-blue-100">This Month</button>
                       <button onClick={setYearFilter} className="flex-1 bg-blue-50 text-blue-800 text-xs font-bold py-2.5 rounded hover:bg-blue-100">This Year</button>
-                      <button onClick={() => {setStartDate(''); setEndDate(''); setAccountSearch('')}} className="p-2.5 bg-gray-200 text-gray-600 rounded hover:bg-gray-300"><RefreshCw size={16}/></button>
+                      <button onClick={() => {setStartDate(''); setEndDate(''); setAccountSearch(''); setAccountYear(String(new Date().getFullYear()));}} className="p-2.5 bg-gray-200 text-gray-600 rounded hover:bg-gray-300"><RefreshCw size={16}/></button>
                   </div>
               </div>
 
@@ -2274,14 +2470,14 @@ const AdminDashboard = ({ session, userRole, onLogout }) => {
               <div className="lex-finance-stat-grid grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div className="bg-white p-4 rounded shadow border-l-4 border-green-500 flex flex-col justify-between">
                     <div>
-                        <p className="text-xs font-bold text-gray-500 uppercase flex items-center gap-2"><TrendingUp size={14}/> Total Income · {accountYear === 'all' ? 'All years' : accountYear}</p>
+                        <p className="text-xs font-bold text-gray-500 uppercase flex items-center gap-2"><TrendingUp size={14}/> Total Income · {accountFilterLabel}</p>
                         <p className="lex-finance-amount text-2xl font-bold text-slate-900 mt-1">৳{formatMoney(accStats.income)}</p>
                     </div>
                     <p className="lex-finance-paid-note text-xs text-green-600 font-bold mt-2 bg-green-50 inline-block px-2 py-1 rounded">প্রাপ্ত: ৳{formatMoney(accStats.income)}</p>
                 </div>
                 <div className="bg-white p-4 rounded shadow border-l-4 border-red-500 flex flex-col justify-between">
                     <div>
-                        <p className="text-xs font-bold text-gray-500 uppercase flex items-center gap-2"><TrendingDown size={14}/> Total Expense · {accountYear === 'all' ? 'All years' : accountYear}</p>
+                        <p className="text-xs font-bold text-gray-500 uppercase flex items-center gap-2"><TrendingDown size={14}/> Total Expense · {accountFilterLabel}</p>
                         <p className="lex-finance-amount text-2xl font-bold text-slate-900 mt-1">৳{formatMoney(accStats.expense)}</p>
                     </div>
                     <p className="lex-finance-paid-note text-xs text-red-600 font-bold mt-2 bg-red-50 inline-block px-2 py-1 rounded">পরিশোধিত: ৳{formatMoney(accStats.expense)}</p>
@@ -2305,7 +2501,7 @@ const AdminDashboard = ({ session, userRole, onLogout }) => {
               <div className="hidden print-only mb-6 text-center border-b pb-4">
                   <h1 className="text-3xl font-serif font-bold text-slate-900">LEXSWORD CHAMBERS</h1>
                   <p className="text-sm text-gray-600">Financial Report</p>
-                  <p className="text-xs mt-2">Period: {startDate || 'All Time'} to {endDate || 'Present'}</p>
+                  <p className="text-xs mt-2">Filter: {accountSearch.trim() ? `Keyword: ${accountSearch.trim()} · ` : ''}{startDate || (accountYear !== 'all' ? `${accountYear}-01-01` : 'All Time')} to {endDate || (accountYear !== 'all' ? `${accountYear}-12-31` : 'Present')}</p>
               </div>
 
               <div className="lex-ledger-panel bg-white rounded shadow overflow-x-auto">
@@ -2346,8 +2542,18 @@ const AdminDashboard = ({ session, userRole, onLogout }) => {
                     </tbody>
                     <tfoot className="bg-slate-50 font-bold text-slate-900 border-t-2 border-slate-300">
                         <tr>
-                            <td colSpan="7" className="p-3 text-right">NET TOTAL (Cash):</td>
-                            <td className="p-3 text-right">৳{cashInHand}</td>
+                            <td colSpan="7" className="p-3 text-right">STATEMENT TOTAL INCOME:</td>
+                            <td className="p-3 text-right text-green-700">৳{formatMoney(statementIncomeTotal)}</td>
+                            <td className="no-print"></td>
+                        </tr>
+                        <tr>
+                            <td colSpan="7" className="p-3 text-right">STATEMENT TOTAL EXPENSE:</td>
+                            <td className="p-3 text-right text-red-700">৳{formatMoney(statementExpenseTotal)}</td>
+                            <td className="no-print"></td>
+                        </tr>
+                        <tr className="border-t border-slate-300">
+                            <td colSpan="7" className="p-3 text-right">NET TOTAL (PAID CASH):</td>
+                            <td className="p-3 text-right">৳{formatMoney(cashInHand)}</td>
                             <td className="no-print"></td>
                         </tr>
                     </tfoot>
@@ -2723,57 +2929,155 @@ const AdminDashboard = ({ session, userRole, onLogout }) => {
                   )}
                 </section>
 
-                <div>
-                   <div className="flex justify-between items-center mb-4 border-b pb-2">
-                     <h4 className="font-bold text-lg flex items-center gap-2 text-slate-900"><FolderOpen className="text-[#c5a059]"/> Professional Digital Case File Manager</h4>
-                     <button onClick={() => fetchDocuments(selectedCase.id)} className="text-xs underline text-slate-600">Sync Files</button>
-                   </div>
-                   
-                   {isAdmin && (
-                     <div className="bg-blue-50 p-4 rounded flex gap-2 items-end mb-4 border border-blue-200">
-                        <div className="flex-1 space-y-1">
-                           <label className="text-xs font-bold text-slate-600">Folder</label>
-                           <select className="w-full p-2 border rounded text-sm text-slate-900 bg-white" value={newDoc.folder_type} onChange={e => setNewDoc({...newDoc, folder_type: e.target.value})}>
-                               <option>Plaint (Arji)</option><option>Written Statement (Jabab)</option>
-                              <option>Complaint (Nalishi)</option><option>Judgment</option><option>Evidence</option><option>Affidavit</option><option>Order Sheet</option><option>Misc</option>
-                           </select>
+                {isAdmin && (
+                  <section className="space-y-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
+                      <div>
+                        <h4 className="font-bold text-lg flex items-center gap-2 text-slate-900"><FolderOpen className="text-[#c5a059]"/> Professional Digital Case File Manager</h4>
+                        <p className="text-xs text-slate-500 mt-1">Admin-only secure file library · Cloudinary storage</p>
+                      </div>
+                      <button type="button" onClick={() => fetchDocuments(selectedCase.id)} disabled={documentsLoading} className="text-xs font-bold underline text-slate-600 disabled:opacity-50">
+                        {documentsLoading ? 'Loading...' : 'Sync Files'}
+                      </button>
+                    </div>
+
+                    <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 space-y-3">
+                      <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                        <div className="space-y-1">
+                          <label className="text-xs font-bold text-slate-600">Document Folder</label>
+                          <select className="w-full p-2.5 border border-slate-300 rounded-lg text-sm text-slate-900 bg-white" value={newDoc.folder_type} onChange={e => setNewDoc({...newDoc, folder_type: e.target.value})} disabled={isUploadingDocuments}>
+                            <option>Plaint (Arji)</option><option>Written Statement (Jabab)</option>
+                            <option>Complaint (Nalishi)</option><option>Judgment</option><option>Evidence</option><option>Affidavit</option><option>Order Sheet</option><option>Misc</option>
+                          </select>
                         </div>
-                        <div className="flex-1 space-y-1">
-                           <label className="text-xs font-bold text-slate-600">Doc Name</label>
-                           <input placeholder="e.g. Certified Copy" className="w-full p-2 border rounded text-sm text-slate-900" value={newDoc.doc_name} onChange={e => setNewDoc({...newDoc, doc_name: e.target.value})}/>
+                        <div className="space-y-1">
+                          <label className="text-xs font-bold text-slate-600">Document Name (Optional)</label>
+                          <input placeholder="e.g. Certified Copy" className="w-full p-2.5 border border-slate-300 rounded-lg text-sm text-slate-900 bg-white" value={newDoc.doc_name || ''} onChange={e => setNewDoc({...newDoc, doc_name: e.target.value})} disabled={isUploadingDocuments}/>
                         </div>
-                        <div className="flex-[2] space-y-1">
-                           <label className="text-xs font-bold text-slate-600">Drive Link</label>
-                           <input placeholder="https://..." className="w-full p-2 border rounded text-sm text-slate-900" value={newDoc.drive_link} onChange={e => setNewDoc({...newDoc, drive_link: e.target.value})}/>
+                        <div className="md:col-span-2 space-y-1">
+                          <label className="text-xs font-bold text-slate-600">Select PDF / Image Files</label>
+                          <input
+                            ref={documentFileInputRef}
+                            type="file"
+                            multiple
+                            accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,application/pdf,image/jpeg,image/png,image/webp,image/gif"
+                            onChange={e => setNewDocFiles(Array.from(e.target.files || []))}
+                            disabled={Boolean(newDoc.id) || isUploadingDocuments}
+                            className="w-full p-2 border border-slate-300 rounded-lg text-sm text-slate-700 bg-white file:mr-3 file:rounded-md file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white"
+                          />
+                          <p className="text-[11px] text-slate-500">PDF, JPG, PNG, WEBP or GIF · Maximum 20 MB per file · Multiple files supported</p>
                         </div>
-                        <button onClick={handleSaveDoc} className="bg-slate-900 text-white px-4 py-2 rounded text-sm font-bold hover:bg-[#c5a059]">
-                            {newDoc.id ? 'UPDATE' : 'ADD'}
-                        </button>
-                     </div>
-                   )}
-                   
-                   <div className="space-y-2">
-                      {documents.map(d => (
-                         <div key={d.id} className="flex flex-col md:flex-row justify-between gap-4 items-start md:items-center bg-white border border-slate-200 p-4 rounded-xl shadow-sm hover:shadow-md transition">
-                           <div className="flex items-center gap-3">
-                               <Folder className="text-yellow-500" size={18}/>
-                               <div><p className="font-bold text-sm text-slate-900">{d.folder_type}</p><p className="text-xs text-slate-500">{d.doc_name}</p></div>
-                           </div>
-                            <div className="flex items-center gap-2">
-                                <a href={d.drive_link} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-blue-600 font-bold text-xs border border-blue-200 px-3 py-1 rounded hover:bg-blue-50">OPEN <ExternalLink size={12}/></a>
-                                {isAdmin && (
-                                   <>
-                                     <button onClick={() => setNewDoc(d)} className="text-blue-600 hover:bg-blue-100 p-1 rounded" title="Edit Link/Folder"><Edit3 size={16}/></button>
-                                     <button onClick={() => handleDeleteDoc(d.id)} className="text-red-600 hover:bg-red-100 p-1 rounded" title="Delete Doc"><Trash2 size={16}/></button>
-                                   </>
-                                )}
+                        <div className="md:col-span-3 space-y-1">
+                          <label className="text-xs font-bold text-slate-600">External / Existing Drive Link (Optional)</label>
+                          <input placeholder="https://... (for an existing external document link)" className="w-full p-2.5 border border-slate-300 rounded-lg text-sm text-slate-900 bg-white" value={newDoc.drive_link || ''} onChange={e => setNewDoc({...newDoc, drive_link: e.target.value})} disabled={isUploadingDocuments || Boolean(newDoc.id && newDoc.cloudinary_public_id)}/>
+                        </div>
+                        <div className="flex items-end gap-2">
+                          <button type="button" onClick={handleSaveDoc} disabled={isUploadingDocuments} className="w-full bg-slate-900 text-white px-4 py-2.5 rounded-lg text-sm font-bold hover:bg-[#c5a059] disabled:opacity-60">
+                            {isUploadingDocuments ? 'Uploading...' : newDoc.id ? 'UPDATE RECORD' : newDocFiles.length ? `UPLOAD ${newDocFiles.length} FILE(S)` : 'SAVE LINK'}
+                          </button>
+                          {newDoc.id && (
+                            <button type="button" onClick={() => { setNewDoc({ folder_type: 'Plaint (Arji)', doc_name: '', drive_link: '', id: null }); setNewDocFiles([]); if (documentFileInputRef.current) documentFileInputRef.current.value = ''; }} className="px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-600">
+                              CANCEL
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      {newDocFiles.length > 0 && (
+                        <div className="flex flex-wrap gap-2">
+                          {newDocFiles.map((file, index) => (
+                            <span key={`${file.name}-${index}`} className="inline-flex items-center gap-2 rounded-full bg-white border border-blue-200 px-3 py-1 text-[11px] text-slate-700">
+                              <FileText size={13}/> {file.name} · {(file.size / 1024 / 1024).toFixed(2)} MB
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {documentsLoading ? (
+                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-8 text-center text-sm text-slate-500">মামলার নথি লোড হচ্ছে...</div>
+                    ) : documents.length === 0 ? (
+                      <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center">
+                        <FolderOpen className="mx-auto text-slate-400 mb-2" size={28}/>
+                        <p className="font-bold text-slate-700">এই মামলায় কোনো নথি সংরক্ষিত নেই</p>
+                        <p className="text-xs text-slate-500 mt-1">উপরের ফর্ম থেকে PDF বা Image আপলোড করুন।</p>
+                      </div>
+                    ) : (
+                      <div className="space-y-5">
+                        {Array.from(new Set(documents.map(d => d.folder_type || 'Misc'))).map(folderName => (
+                          <section key={folderName} className="space-y-2">
+                            <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
+                              <Folder size={16} className="text-amber-500"/>
+                              <h5 className="font-bold text-sm text-slate-800">{folderName}</h5>
+                              <span className="text-[10px] text-slate-500">{documents.filter(d => (d.folder_type || 'Misc') === folderName).length} file(s)</span>
                             </div>
-                         </div>
-                      ))}
-                   </div>
-                </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                              {documents.filter(d => (d.folder_type || 'Misc') === folderName).map(d => (
+                                <article key={d.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+                                  <div className="flex min-w-0 items-start gap-3">
+                                    <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+                                      <FileText size={20}/>
+                                    </span>
+                                    <div className="min-w-0">
+                                      <p className="font-bold text-sm text-slate-900 break-words">{d.doc_name || d.cloudinary_original_name || 'Case document'}</p>
+                                      <p className="text-[11px] text-slate-500 break-all">{d.cloudinary_original_name || (d.drive_link ? 'External document link' : 'Stored case document')}</p>
+                                      <p className="text-[10px] text-slate-400 mt-1">
+                                        {d.cloudinary_bytes ? `${(Number(d.cloudinary_bytes) / 1024 / 1024).toFixed(2)} MB · ` : ''}
+                                        {d.cloudinary_public_id ? 'Private Cloudinary file' : 'External link'}
+                                      </p>
+                                    </div>
+                                  </div>
+                                  <div className="flex shrink-0 items-center gap-1">
+                                    <button type="button" onClick={() => handleOpenDocument(d)} disabled={isOpeningDocument === d.id} className="inline-flex items-center gap-1 rounded-lg border border-blue-200 px-3 py-2 text-xs font-bold text-blue-700 hover:bg-blue-50 disabled:opacity-50">
+                                      <Eye size={14}/> {isOpeningDocument === d.id ? 'Loading...' : 'VIEW'}
+                                    </button>
+                                    <button type="button" onClick={() => { setNewDoc({...d}); setNewDocFiles([]); if (documentFileInputRef.current) documentFileInputRef.current.value = ''; }} className="rounded-lg p-2 text-blue-600 hover:bg-blue-50" title="Edit document details"><Edit3 size={16}/></button>
+                                    <button type="button" onClick={() => handleDeleteDoc(d.id)} className="rounded-lg p-2 text-red-600 hover:bg-red-50" title="Delete document and Cloudinary file"><Trash2 size={16}/></button>
+                                  </div>
+                                </article>
+                              ))}
+                            </div>
+                          </section>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                )}
              </div>
            </div>
+        </div>
+      )}
+
+      {previewDocument && (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/80 p-3 sm:p-5">
+          <section className="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <header className="flex items-center justify-between gap-3 border-b border-slate-200 bg-slate-900 px-4 py-3 text-white">
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-[#c5a059]">LEXSWORD · SECURE CASE DOCUMENT</p>
+                <h3 className="truncate font-bold">{previewDocument.document?.doc_name || previewDocument.document?.cloudinary_original_name || 'Case document'}</h3>
+              </div>
+              <button type="button" onClick={closeDocumentPreview} className="rounded-lg p-2 text-white hover:bg-white/10" aria-label="Close document preview"><X/></button>
+            </header>
+            <div className="min-h-[55vh] flex-1 overflow-auto bg-slate-100 p-2 sm:p-4">
+              {previewDocument.mimeType?.startsWith('image/') ? (
+                <img src={previewDocument.url} alt={previewDocument.document?.doc_name || 'Case document'} className="mx-auto max-h-[75vh] max-w-full rounded-lg object-contain shadow"/>
+              ) : (previewDocument.mimeType === 'application/pdf' || String(previewDocument.document?.cloudinary_original_name || previewDocument.document?.doc_name || '').toLowerCase().endsWith('.pdf')) ? (
+                <iframe src={previewDocument.url} title={previewDocument.document?.doc_name || 'PDF preview'} className="h-[72vh] w-full rounded-lg border border-slate-300 bg-white"/>
+              ) : (
+                <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-center text-slate-600">
+                  <FileText size={42}/>
+                  <p className="font-semibold">এই ফাইলটি সরাসরি প্রিভিউ করা যাচ্ছে না।</p>
+                  <p className="text-sm">নিচের Download বাটন ব্যবহার করে ফাইলটি খুলুন।</p>
+                </div>
+              )}
+            </div>
+            <footer className="flex items-center justify-between gap-3 border-t border-slate-200 bg-white px-4 py-3">
+              <span className="text-[11px] text-slate-500">এই ফাইলটি Admin session-এর মাধ্যমে নিরাপদে লোড করা হয়েছে।</span>
+              <div className="flex gap-2">
+                <a href={previewDocument.url} download={previewDocument.document?.cloudinary_original_name || previewDocument.document?.doc_name || 'case-document'} className="rounded-lg bg-blue-50 px-4 py-2 text-xs font-bold text-blue-700 hover:bg-blue-100">DOWNLOAD</a>
+                <button type="button" onClick={closeDocumentPreview} className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-[#c5a059]">CLOSE</button>
+              </div>
+            </footer>
+          </section>
         </div>
       )}
 
