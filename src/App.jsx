@@ -1422,10 +1422,10 @@ const AdminDashboard = ({ session, userRole, onLogout }) => {
     const filesToUpload = Array.isArray(newDocFiles) ? newDocFiles : [];
     if (filesToUpload.length > 0) {
       const allowedTypes = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-      const maxFileSize = 20 * 1024 * 1024;
+      const maxFileSize = 200 * 1024 * 1024;
       const invalidFile = filesToUpload.find(file => !allowedTypes.includes(file.type) || file.size > maxFileSize || file.size <= 0);
       if (invalidFile) {
-        return showFeedback('warning', 'ফাইল যাচাই করুন', `${invalidFile.name}: শুধু PDF/JPG/PNG/WEBP/GIF ফাইল (প্রতি ফাইল সর্বোচ্চ ২০ MB) আপলোড করা যাবে।`);
+        return showFeedback('warning', 'ফাইল যাচাই করুন', `${invalidFile.name}: শুধু PDF/JPG/PNG/WEBP/GIF ফাইল (প্রতি ফাইল সর্বোচ্চ ২০০ MB) আপলোড করা যাবে।`);
       }
 
       setIsUploadingDocuments(true);
@@ -1447,16 +1447,52 @@ const AdminDashboard = ({ session, userRole, onLogout }) => {
             throw new Error('Cloudinary upload signature পাওয়া যায়নি। Supabase Edge Function ও Cloudinary secrets যাচাই করুন।');
           }
 
-          const uploadBody = new FormData();
-          uploadBody.append('file', file);
-          uploadBody.append('api_key', signingData.apiKey);
-          Object.entries(signingData.params).forEach(([key, value]) => uploadBody.append(key, String(value)));
-          uploadBody.append('signature', signingData.signature);
+          // Cloudinary requires chunked uploads for files larger than 100 MB.
+          // Upload in 20 MB chunks so files up to 200 MB can be handled reliably.
+          const chunkSize = 20 * 1024 * 1024;
+          const uploadId = crypto.randomUUID();
+          let chunkStart = 0;
+          let cloudinaryData = null;
 
-          const cloudinaryResponse = await fetch(signingData.uploadUrl, { method: 'POST', body: uploadBody });
-          const cloudinaryData = await cloudinaryResponse.json();
-          if (!cloudinaryResponse.ok) {
-            throw new Error(cloudinaryData?.error?.message || 'Cloudinary-তে ফাইল আপলোড করা যায়নি।');
+          while (chunkStart < file.size) {
+            const chunkEndExclusive = Math.min(chunkStart + chunkSize, file.size);
+            const chunkEnd = chunkEndExclusive - 1;
+            const fileChunk = file.slice(chunkStart, chunkEndExclusive);
+
+            const uploadBody = new FormData();
+            uploadBody.append('file', fileChunk, file.name);
+            uploadBody.append('api_key', signingData.apiKey);
+            Object.entries(signingData.params).forEach(([key, value]) => uploadBody.append(key, String(value)));
+            uploadBody.append('signature', signingData.signature);
+
+            const cloudinaryResponse = await fetch(signingData.uploadUrl, {
+              method: 'POST',
+              headers: {
+                'X-Unique-Upload-Id': uploadId,
+                'Content-Range': `bytes ${chunkStart}-${chunkEnd}/${file.size}`
+              },
+              body: uploadBody
+            });
+            const chunkResponse = await cloudinaryResponse.json().catch(() => ({}));
+
+            if (!cloudinaryResponse.ok) {
+              const cloudinaryMessage = chunkResponse?.error?.message || `Cloudinary upload failed (HTTP ${cloudinaryResponse.status}).`;
+              if (cloudinaryResponse.status === 413) {
+                throw new Error('Cloudinary আপনার Account-এর বর্তমান upload size limit অতিক্রম করেছে। Account Usage Limits পরীক্ষা করুন।');
+              }
+              throw new Error(cloudinaryMessage);
+            }
+
+            // Cloudinary returns done:false for intermediate chunks and the
+            // complete asset details after the final chunk.
+            if (chunkEndExclusive === file.size) {
+              cloudinaryData = chunkResponse;
+            }
+            chunkStart = chunkEndExclusive;
+          }
+
+          if (!cloudinaryData?.public_id) {
+            throw new Error('Cloudinary final upload response পাওয়া যায়নি। ফাইলটি সম্পূর্ণ আপলোড হয়েছে কি না যাচাই করুন।');
           }
 
           const resourceType = cloudinaryData.resource_type || signingData.resourceType;
@@ -2965,7 +3001,7 @@ const AdminDashboard = ({ session, userRole, onLogout }) => {
                             disabled={Boolean(newDoc.id) || isUploadingDocuments}
                             className="w-full p-2 border border-slate-300 rounded-lg text-sm text-slate-700 bg-white file:mr-3 file:rounded-md file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white"
                           />
-                          <p className="text-[11px] text-slate-500">PDF, JPG, PNG, WEBP or GIF · Maximum 20 MB per file · Multiple files supported</p>
+                          <p className="text-[11px] text-slate-500">PDF, JPG, PNG, WEBP or GIF · Maximum 200 MB per file · Multiple files supported</p>
                         </div>
                         <div className="md:col-span-3 space-y-1">
                           <label className="text-xs font-bold text-slate-600">External / Existing Drive Link (Optional)</label>
