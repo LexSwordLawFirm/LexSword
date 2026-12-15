@@ -235,8 +235,8 @@ Deno.serve(async (req: Request) => {
       if (!allowedTypes.has(mimeType)) {
         throw new HttpError(400, "Only PDF, JPG, PNG, WEBP and GIF files are allowed.");
       }
-      if (!Number.isFinite(fileSize) || fileSize <= 0 || fileSize > 20 * 1024 * 1024) {
-        throw new HttpError(400, "Each file must be larger than zero and no bigger than 20 MB.");
+      if (!Number.isFinite(fileSize) || fileSize <= 0 || fileSize > 200 * 1024 * 1024) {
+        throw new HttpError(400, "Each file must be larger than zero and no bigger than 200 MB.");
       }
 
       const isPdf = mimeType === "application/pdf";
