@@ -62,7 +62,6 @@
   .lexspeak-app header .max-w-7xl { padding:9px 12px!important; }
   .lexspeak-app header .w-10 { width:38px!important;height:38px!important; }
   .lexspeak-app header b { font-size:13px; }
-  .lexspeak-app header .text-\\[10px\\] { font-size:9px!important; }
   .lexspeak-app header .rounded-lg { min-height:40px; }
   .lexspeak-content { padding:10px!important; padding-bottom:28px!important; }
   .lexspeak-tabs { top:62px; gap:6px!important; padding:7px; margin-bottom:13px!important; border-radius:14px; }
@@ -374,3 +373,79 @@
   .ls-step-title { font-size:18px; }
   .ls-vocab-grid { grid-template-columns:1fr; }
 }
+
+/* Academy 180. Scope layout and type to this view. */
+.ls3-public {min-height:100dvh;background:radial-gradient(ellipse at 76% 32%,#203e56,transparent 45%),#0b1a30;color:#fdfcf6}
+.ls3-wrap {width:min(1160px,91%);margin:auto;padding:26px 0 44px}
+.ls3-brand,.ls3-public header,.ls3-public button,.ls3-waves,.ls3-line,.ls3-word,.ls3-settings summary {display:flex;align-items:center;gap:10px}
+.ls3-brand {font-size:23px;line-height:1.12;font-weight:800;letter-spacing:-1px}
+.ls3-brand small {display:block;font-size:9px;letter-spacing:.22em;font-weight:600;opacity:.7;margin-top:4px}
+.ls3-public header,.ls3-line {justify-content:space-between}
+.ls3-public header {padding-bottom:22px;border-bottom:1px solid #ffffff24}
+.ls3-public header button {color:#ced9e8;font-size:14px}
+.ls3-public main {display:grid;grid-template-columns:1.1fr .9fr;gap:8%;align-items:center;padding:clamp(52px,8vh,114px) 0}
+.ls3-tag {display:flex;justify-content:space-between;font-size:11px;letter-spacing:.19em;font-weight:750;color:#f4bd57}
+.ls3-public h1,.ls3-public h1 em {font-family:Georgia,serif!important;font-size:clamp(56px,6.4vw,94px);line-height:1;letter-spacing:-.048em;font-weight:400}
+.ls3-public h1 {margin:22px 0}
+.ls3-public h1 em,.ls3-public article svg {color:#f4bd57}
+.ls3-public main p,.ls3-public section p {max-width:30em;font-size:19px;line-height:1.7;color:#d0dae7}
+.ls3-public .ls3-start {margin-top:27px;border-radius:12px;background:#f4bd57;color:#101c32;padding:14px 24px;font-weight:700;font-size:18px;gap:36px}
+.ls3-public .ls3-start:hover {background:#ffcf78;transform:translateY(-2px)}
+.ls3-public aside {background:#faf9f4;color:#14243b;padding:clamp(24px,3vw,42px);box-shadow:0 22px 80px #03101e66;border-radius:24px;min-width:0}
+.ls3-public aside .ls3-tag {color:#226754}
+.ls3-waves {height:90px;justify-content:center;gap:4px;margin:8px 0}
+.ls3-waves i {flex:1;max-width:5px;border-radius:8px;background:#227864}
+.ls3-public aside h2 {font-size:clamp(20px,2vw,29px);font-weight:700;letter-spacing:-.03em}
+.ls3-public aside h2 em {font-style:normal;color:#176459;background:#dff3e7;border-radius:6px;padding:2px 4px}
+.ls3-public aside p {color:#53647b;margin:8px 0 16px}
+.ls3-public aside button {background:#153454;color:white;border-radius:99px;padding:9px 18px}
+.ls3-public footer {margin-top:24px;padding-top:18px;border-top:1px solid #dce3e4;color:#42576d}
+.ls3-public section {display:grid;grid-template-columns:repeat(3,1fr);gap:48px;border-top:1px solid #ffffff25;padding-top:32px}
+.ls3-public section h3 {font-size:21px;font-weight:700;margin:14px 0 6px}
+.ls3-public section p {font-size:17px;color:#bdccda}
+.ls3-dialog {margin:auto;max-width:min(430px,93vw);width:100%;max-height:92dvh;padding:26px;border-radius:24px;color:#132540;box-shadow:0 32px 100px #010e2377}
+.ls3-dialog::backdrop {background:#051123c9;backdrop-filter:blur(6px)}
+.ls3-app .lexspeak-tabs {top:0}
+.ls3-app .lexspeak-day-button {display:flex;gap:3px;align-items:center;justify-content:center}
+.ls3-app .lexspeak-day-button.is-locked {color:#657589}
+.ls3-flow {scroll-margin-top:92px}
+.ls3-flow .ls-stepper {grid-template-columns:repeat(4,minmax(0,1fr))}
+.ls3-flow .ls-stepper-item {min-height:48px;font-size:15px}
+.ls3-flow .ls-pattern-card p,.ls3-flow .ls-exercise-card label>b,.ls3-flow .ls-option,.ls3-flow .ls-correct-box,.ls3-flow .ls-input,.ls3-flow .ls-textarea,.ls3-app .ls-primary,.ls3-app .ls-secondary {font-size:16px;line-height:1.6}
+.ls3-flow .ls-pattern-card h4 {font-size:21px}
+.ls3-flow .ls-pattern-card p {color:#475a73}
+.ls3-flow .ls-step-panel {font-size:17px;line-height:1.65}
+.ls3-flow :is(button,input,textarea):disabled {cursor:default}
+.ls3-flow .ls-option:disabled:not(.is-selected) {color:#687991}
+.ls3-line {padding:16px 0;border-top:1px solid #dce4ed;margin-top:10px}
+.ls3-line p {margin:3px 0}
+.ls3-line>div:last-child {flex:none}
+.ls3-word {color:#176459;font-weight:600;font-size:15px;display:inline-flex;flex-wrap:wrap}
+.ls3-app .ls-error-box,.ls3-note {margin-top:12px;padding:14px;border-radius:14px;font-size:16px;color:#963929;background:#fff1e9}
+.ls3-note {color:#315268;background:#f1f6fa}
+.ls3-app summary {cursor:pointer}
+.ls3-settings {min-width:0;max-width:100%;color:#415875}
+.ls3-settings summary {font-size:14px}
+.ls3-settings[open] {background:white;padding:15px;border-radius:16px}
+.ls3-settings p {padding-top:10px}
+.ls3-app .lexspeak-lesson-main {min-width:0;overflow-wrap:anywhere}
+.ls3-app .ls-hold-button {touch-action:none;-webkit-touch-callout:none;user-select:none}
+@media(max-width:800px){
+ .ls3-public main,.ls3-public section {grid-template-columns:1fr;gap:32px}
+ .ls3-public main {padding:40px 0}
+ .ls3-public h1,.ls3-public h1 em {font-size:clamp(45px,13vw,72px)}
+ .ls3-public main p {font-size:17px}
+ .ls3-wrap {width:89%}
+ .ls3-flow .ls-stepper {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ls3-flow .ls-stepper-item {font-size:14px;padding:6px}
+ .ls3-line {flex-wrap:wrap;align-items:start}
+ .ls3-brand {font-size:19px}
+ .ls3-brand svg {width:36px}
+ .ls3-flow .ls-primary,.ls3-flow .ls-secondary {font-size:15px;padding:8px 11px}
+ .ls3-app .lexspeak-lesson-hero h1 {line-height:1.55}
+}
+.ls3-app progress {appearance:none;height:7px;background:#e7edf6;border:none;border-radius:20px;overflow:hidden}
+.ls3-app progress::-webkit-progress-bar {background:#e7edf6}
+.ls3-app progress::-webkit-progress-value {background:#25816b}
+.ls3-app progress::-moz-progress-bar {background:#25816b}
+.ls3-app .ls-step-panel fieldset {border:0;padding:0}
