@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from './supabaseClient';
-import { LESSONS, MONTHS, PASS_MARK } from './lexspeak/lexspeakCurriculum';
+import { LESSONS, MONTHS, PASS_MARK } from './Lexspeak/lexspeakCurriculum';
 import { buildDailySpeakingTasks, scoreTranscript, buildRoleplayScenarios } from './lexspeak/lexspeakOfflineEngine';
 import {
   ArrowLeft, BookOpen, Lock, LogOut, Mic, MicOff, Volume2, CalendarDays,
