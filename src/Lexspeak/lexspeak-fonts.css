@@ -1,17 +1,14 @@
-/* Kalpurush Bengali web font. Loaded from the official Bangla Web Fonts CDN. */
+/* Kalpurush Bengali web font. Official Bangla Web Fonts CDN. */
 @import url('https://fonts.maateen.me/kalpurush/font.css');
+@import url('https://cdn.msar.me/fonts/kalpurush/font.css');
 
-/* Keep the Latin UI clean while ensuring Bengali glyphs resolve to Kalpurush.
-   !important is intentional: the host LexSword Tailwind font utilities must not override it. */
 .lexspeak-root,
 .lexspeak-root * {
-  font-family: Inter, 'Kalpurush', 'Noto Sans Bengali', 'Hind Siliguri', sans-serif !important;
+  font-family: Inter, 'Kalpurush', 'Noto Sans Bengali', sans-serif !important;
 }
-
 .lexspeak-root .bn-text,
-.lexspeak-root [lang='bn'],
-.lexspeak-root [data-language='bn'] {
-  font-family: 'Kalpurush', 'Noto Sans Bengali', 'Hind Siliguri', sans-serif !important;
+.lexspeak-root [lang="bn"],
+.lexspeak-root [data-bn="true"] {
+  font-family: 'Kalpurush', 'Noto Sans Bengali', serif !important;
   font-weight: 400;
-  line-height: 1.85;
 }
