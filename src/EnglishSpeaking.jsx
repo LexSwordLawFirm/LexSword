@@ -475,6 +475,19 @@ export default function EnglishSpeaking({ onBack }) {
               <article className="lexspeak-rule-card"><span className="lexspeak-step-label">STEP 01 · UNDERSTAND</span><h3 className="font-bold flex gap-2 items-center mt-1"><BookOpen size={18}/> Today’s language pattern</h3><p className="text-slate-700 leading-7 mt-3">{lesson.rule}</p><p className="bn-text text-slate-700 leading-8 mt-3 p-3 rounded-xl bg-blue-50/80">{lesson.rule_bn}</p></article>
               <article className="lexspeak-listen-card"><span className="lexspeak-step-label">STEP 02 · LISTEN & NOTICE</span><h3 className="font-bold flex gap-2 items-center mt-1"><Volume2 size={18}/> Model sentences</h3>{lesson.examples.map((x,i)=><div className="flex gap-2 items-center justify-between border-b last:border-0 py-2" key={i}><div className="min-w-0"><p className="text-sm font-semibold">{x}</p>{lesson.exampleTranslations?.[i]&&<p className="bn-text text-sm text-slate-600 mt-1">{lesson.exampleTranslations[i]}</p>}</div><button onClick={()=>speak(x)} className="lexspeak-icon-button" aria-label="শুনুন"><Play size={17}/></button></div>)}</article>
             </section>
+            <section className="lexspeak-vocabulary-card bg-white border rounded-2xl p-5 mt-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div><span className="lexspeak-step-label">STEP 02A · DAILY WORD BANK</span><h3 className="font-bold text-lg mt-1">আজকের ১০টি প্রয়োজনীয় শব্দ</h3></div>
+                <span className="text-xs text-slate-500">শুনুন · অর্থ বুঝুন · বাক্যে ব্যবহার করুন</span>
+              </div>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                {(lesson.vocabulary||[]).map((v,i)=><article key={`${v.word}-${i}`} className="rounded-xl border bg-amber-50/50 p-3 flex items-center justify-between gap-2">
+                  <div className="min-w-0"><b className="text-sm">{v.word}</b><p className="bn-text text-sm text-slate-600 mt-1">{v.meaning}</p></div>
+                  <button onClick={()=>speak(v.word)} className="lexspeak-icon-button shrink-0" aria-label={`${v.word} শুনুন`}><Volume2 size={16}/></button>
+                </article>)}
+              </div>
+              <p className="text-xs text-slate-500 mt-3">আজকের Model Sentence ও Speaking Task-এ এই শব্দগুলো ব্যবহার করুন। আগের দিনের শব্দও Recall Review-তে ফিরে আসবে।</p>
+            </section>
             {spacedReviewLessons.length>0&&<section className="lexspeak-recall-card">
               <div className="flex flex-wrap items-center justify-between gap-2"><div><span className="lexspeak-step-label">SPACED RETRIEVAL · MEMORY REFRESH</span><h3 className="font-bold text-lg mt-1">আগের পাঠ মনে করে বলুন</h3></div><span className="text-xs text-slate-500">Day 1 · 3 · 7 · 14 · 30 · 60</span></div>
               <p className="text-sm text-slate-600 mt-2">প্রথমে বাংলা অর্থ দেখে ইংরেজি বাক্যটি মুখে বলুন। তারপর উত্তর খুলে মিলিয়ে নিন—শুধু আবার পড়ে যাবেন না।</p>
@@ -482,8 +495,39 @@ export default function EnglishSpeaking({ onBack }) {
             </section>}
             <section className="lexspeak-quiz-card" aria-labelledby="daily-rule-quiz-title">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3"><div><p className="lexspeak-step-label">STEP 03 · RETRIEVE & CHECK</p><h3 id="daily-rule-quiz-title" className="font-bold mt-1 text-lg">আজকের নিয়মের কুইজ</h3></div><span className="rounded-full bg-amber-100 text-amber-900 px-3 py-1 text-xs font-bold">Pass mark {PASS_MARK}%</span></div>
-              <p className="text-sm text-slate-600 mb-2">এই পাঁচটি প্রশ্ন আজকের নির্দিষ্ট বিষয় ও উদাহরণ থেকে তৈরি। আগে নিজে উত্তর দিন, তারপর ব্যাখ্যা দেখুন।</p>
-              {dailyQuiz.map((q,i)=><div key={i} className="border-b border-slate-200 py-3"><p className="font-semibold text-sm mb-2">{i+1}. {q.q}</p><div className="grid md:grid-cols-3 gap-2">{q.options.map((o,j)=><button type="button" key={j} onClick={()=>{setAnswers(a=>({...a,[i+1]:j}));setQuizResult(null);}} className={cx('lexspeak-answer text-left text-sm p-3 rounded-lg border',answers[i+1]===j?'is-selected':'')}>{String.fromCharCode(65+j)}. {o}</button>)}</div>{quizResult&&<div className={cx('mt-2 rounded-xl p-3 text-sm',answers[i+1]===q.answer?'bg-emerald-50 text-emerald-800':'bg-rose-50 text-rose-800')}><b>{answers[i+1]===q.answer?'সঠিক উত্তর।':'সঠিক উত্তর: '+q.options[q.answer]}</b><p className="mt-1">{q.why}</p></div>}</div>)}
+              <div className="rounded-xl border border-blue-100 bg-blue-50/80 p-3 mb-3">
+                <b className="text-sm text-blue-900">আপনি যদি একেবারে নতুন হন, চিন্তা করবেন না।</b>
+                <p className="text-sm text-blue-800 mt-1">প্রথমে উপরের শব্দ ও নিয়ম শিখুন। প্রতিটি প্রশ্নের নির্দেশনা বাংলায় দেওয়া আছে। অডিও প্রশ্নে শুনুন বাটন চাপুন। ভুল হলে সঠিক উত্তর ও বাংলা ব্যাখ্যা দেখানো হবে।</p>
+              </div>
+              {dailyQuiz.map((q,i)=><div key={`${activeDay}-${i}`} className="border-b border-slate-200 py-4">
+                <div className="flex flex-wrap items-center gap-2 mb-2">
+                  <span className="text-xs font-bold rounded-full bg-white border px-2 py-1">{i+1}/5</span>
+                  <span className="text-xs font-bold text-indigo-700">{({matching:'মিল করুন',fill:'শূন্যস্থান পূরণ',mcq:'সঠিক উত্তর বাছুন',listen:'শুনে উত্তর দিন',order:'সঠিক বাক্য বাছুন'})[q.type] || 'অনুশীলন'}</span>
+                </div>
+                <p className="font-semibold text-sm mb-1">{q.q}</p>
+                {q.instructionBn&&<p className="text-sm text-slate-600 mb-3">{q.instructionBn}</p>}
+                {q.audioText&&<button type="button" onClick={()=>speak(q.audioText)} className="lexspeak-secondary-button mb-3"><Volume2 size={16}/> অডিও শুনুন</button>}
+                {q.sentence&&<div className="rounded-xl bg-indigo-50 border border-indigo-100 p-3 mb-3 text-center"><b className="text-lg tracking-wide">{q.sentence}</b></div>}
+                {(q.type==='matching'||q.type==='fill') ? (
+                  <label className="block max-w-xl">
+                    <span className="text-xs font-bold text-slate-500">{q.type==='matching'?'সঠিক জোড়া নির্বাচন করুন':'শূন্যস্থানে সঠিক শব্দটি বসান'}</span>
+                    <select value={answers[i+1]===undefined?'':answers[i+1]} onChange={e=>{setAnswers(a=>({...a,[i+1]:Number(e.target.value)}));setQuizResult(null);}} className="mt-2 w-full rounded-xl border border-slate-300 bg-white p-3 text-base">
+                      <option value="" disabled>উত্তর নির্বাচন করুন</option>
+                      {q.options.map((o,j)=><option key={j} value={j}>{o}</option>)}
+                    </select>
+                  </label>
+                ) : (
+                  <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-2">
+                    {q.options.map((o,j)=><button type="button" key={j} onClick={()=>{setAnswers(a=>({...a,[i+1]:j}));setQuizResult(null);}} className={cx('lexspeak-answer text-left text-sm p-3 rounded-xl border',answers[i+1]===j?'is-selected':'')}>
+                      <span className="inline-grid place-items-center rounded-full w-6 h-6 bg-slate-100 text-xs font-bold mr-2">{String.fromCharCode(65+j)}</span>{o}
+                    </button>)}
+                  </div>
+                )}
+                {quizResult&&<div className={cx('mt-3 rounded-xl p-3 text-sm',answers[i+1]===q.answer?'bg-emerald-50 text-emerald-800':'bg-rose-50 text-rose-800')}>
+                  <b>{answers[i+1]===q.answer?'সঠিক উত্তর!':'সঠিক উত্তর: '+q.options[q.answer]}</b>
+                  <p className="mt-1">{q.why}</p>
+                </div>}
+              </div>)}
               <div className="flex flex-wrap items-center gap-3 mt-4"><button disabled={busy} onClick={submitDailyQuiz} className="lexspeak-primary-button disabled:opacity-50">{busy?'পরীক্ষা হচ্ছে…':'আজকের কুইজ জমা দিন'}</button>{quizResult&&<span className="text-sm font-bold">{quizResult.score}% · {quizResult.passed?'উত্তীর্ণ':'আবার চেষ্টা করুন'}</span>}</div>
             </section>
             <section className="lexspeak-speaking-cta">
