@@ -1,0 +1,109 @@
+
+.lexspeak-root { --ls-ink:#17243b; --ls-navy:#101b35; --ls-blue:#315bd6; --ls-gold:#f4bd4e; color:var(--ls-ink); }
+.lexspeak-root * { box-sizing:border-box; }
+.lexspeak-root button { -webkit-tap-highlight-color:transparent; transition:transform .18s ease, box-shadow .18s ease, background .18s ease, border-color .18s ease; }
+.lexspeak-root button:focus-visible { outline:3px solid rgba(49,91,214,.3); outline-offset:2px; }
+.lexspeak-app { min-height:100vh; background:linear-gradient(145deg,#f7f9ff 0%,#f5f7fb 55%,#fff9ef 100%); }
+.lexspeak-app header { background:linear-gradient(105deg,#080d20,#142449 70%,#101b35); box-shadow:0 8px 26px rgba(12,24,51,.18); }
+.lexspeak-app header .rounded-xl { box-shadow:0 5px 12px rgba(244,189,78,.16); }
+.lexspeak-content { padding-top:24px!important; padding-bottom:48px!important; }
+.lexspeak-tabs { position:sticky; top:74px; z-index:25; padding:9px; border:1px solid #e6eaf2; border-radius:17px; background:rgba(255,255,255,.88); backdrop-filter:blur(14px); box-shadow:0 8px 22px rgba(25,42,78,.06); overflow-x:auto; flex-wrap:nowrap!important; scrollbar-width:none; }
+.lexspeak-tabs::-webkit-scrollbar { display:none; }
+.lexspeak-tabs button { flex:0 0 auto; min-height:44px; border-radius:12px!important; padding:10px 15px!important; font-size:13px!important; }
+.lexspeak-tabs button:hover { transform:translateY(-1px); }
+.lexspeak-course-sidebar { border-color:#e7ebf3!important; border-radius:22px!important; box-shadow:0 12px 30px rgba(25,42,78,.055); }
+.lexspeak-course-sidebar > div:first-child { position:sticky; top:0; background:#fff; z-index:2; padding-bottom:8px; }
+.lexspeak-course-sidebar button { min-height:38px; border:1px solid rgba(220,227,239,.55); }
+.lexspeak-course-sidebar button:hover { transform:translateY(-2px); box-shadow:0 5px 12px rgba(27,45,80,.09); }
+.lexspeak-lesson-main > section { border-color:#e7ebf3!important; border-radius:22px!important; box-shadow:0 9px 26px rgba(27,45,80,.045); animation:ls-rise .42s both; }
+.lexspeak-lesson-main > section:nth-child(1) { animation-delay:.02s; }
+.lexspeak-lesson-main > section:nth-child(2) { animation-delay:.07s; }
+.lexspeak-lesson-main > section:nth-child(3) { animation-delay:.12s; }
+.lexspeak-lesson-main > section:nth-child(4) { animation-delay:.17s; }
+.lexspeak-lesson-main > section:first-child { position:relative; overflow:hidden; background:linear-gradient(120deg,#101c3a,#263f79)!important; }
+.lexspeak-lesson-main > section:first-child:after { content:""; position:absolute; width:210px; height:210px; right:-80px; top:-110px; border-radius:50%; border:1px solid rgba(255,255,255,.12); box-shadow:0 0 0 25px rgba(255,255,255,.035),0 0 0 55px rgba(255,255,255,.025); pointer-events:none; }
+.lexspeak-rule-card { background:linear-gradient(145deg,#fff,#f1f6ff)!important; }
+.lexspeak-listen-card { background:linear-gradient(145deg,#fff,#effaf5)!important; }
+.lexspeak-rule-card h3,.lexspeak-listen-card h3 { color:#172b51; font-size:17px; }
+.lexspeak-rule-card p { line-height:1.85!important; }
+.lexspeak-listen-card > div { border-color:#e6eee9!important; gap:12px; }
+.lexspeak-listen-card > div:nth-of-type(odd) { background:rgba(255,255,255,.55); border-radius:10px; padding-left:9px; padding-right:9px; }
+.lexspeak-icon-button { display:grid; place-items:center; flex:0 0 40px; width:40px; height:40px; border-radius:13px; color:#176b51; background:#dff5e9; }
+.lexspeak-icon-button:hover { transform:scale(1.06); background:#c9eedb; }
+.lexspeak-quiz-card { background:linear-gradient(145deg,#fffdf8,#fff4e4)!important; border-color:#f3e5c9!important; }
+.lexspeak-quiz-card h3 { display:flex; align-items:center; gap:9px; color:#8c5015; font-size:19px; }
+.lexspeak-quiz-card h3:before { content:"✓"; display:grid; place-items:center; width:31px; height:31px; border-radius:10px; color:#92520d; background:#ffe5b7; font-size:17px; }
+.lexspeak-quiz-card .border-b { border-color:#f1e4d1!important; padding-top:16px!important; padding-bottom:16px!important; }
+.lexspeak-answer { min-height:48px; border-radius:13px!important; background:rgba(255,255,255,.86); line-height:1.5; }
+.lexspeak-answer:hover { border-color:#d69a39!important; background:#fff9ed; transform:translateY(-1px); }
+.lexspeak-answer.is-selected { border:2px solid #c9892f!important; background:#ffedcf!important; color:#74400d; font-weight:700; box-shadow:0 4px 12px rgba(201,137,47,.12); }
+.lexspeak-primary-button,.lexspeak-secondary-button,.lexspeak-success-button,.lexspeak-record-button { display:inline-flex; align-items:center; justify-content:center; gap:9px; min-height:48px; padding:12px 19px; border-radius:14px; font-size:14px; font-weight:750; box-shadow:0 5px 13px rgba(21,39,76,.1); }
+.lexspeak-primary-button { color:#fff; background:linear-gradient(110deg,#1b2e59,#3156a5); }
+.lexspeak-primary-button:hover { transform:translateY(-2px); box-shadow:0 9px 18px rgba(35,68,140,.2); }
+.lexspeak-secondary-button { color:#233c75; border:1px solid #dce5f5; background:#edf3ff; }
+.lexspeak-success-button { color:#fff; background:linear-gradient(110deg,#087c59,#16a477); }
+.lexspeak-record-button { color:#17243b; background:#ffe2a1; border:1px solid #f5ca70; }
+.lexspeak-record-button.is-recording { color:#fff; background:#d83e52; border-color:#d83e52; animation:ls-pulse 1s infinite; }
+.lexspeak-practice-section { background:linear-gradient(145deg,#fff,#f4f0ff)!important; }
+.lexspeak-practice-card { min-height:104px; border-color:#e7e1f4!important; border-radius:15px!important; background:rgba(255,255,255,.85); }
+.lexspeak-practice-card:hover { transform:translateY(-2px); box-shadow:0 8px 18px rgba(78,56,125,.08); }
+.lexspeak-root input,.lexspeak-root textarea,.lexspeak-root select { border-radius:12px; border-color:#dce3ee; }
+.lexspeak-root textarea:focus,.lexspeak-root input:focus,.lexspeak-root select:focus { outline:none; border-color:#7692df; box-shadow:0 0 0 4px rgba(49,91,214,.09); }
+@keyframes ls-rise { from {opacity:0;transform:translateY(10px)} to {opacity:1;transform:translateY(0)} }
+@keyframes ls-pulse { 0%,100% {box-shadow:0 0 0 0 rgba(216,62,82,.24)} 50% {box-shadow:0 0 0 8px rgba(216,62,82,0)} }
+@media (max-width: 1023px) {
+  .lexspeak-content { padding:14px!important; }
+  .lexspeak-course-sidebar { max-height:230px; overflow:auto; }
+  .lexspeak-course-sidebar > div:first-child { position:sticky; top:-1px; }
+  .lexspeak-lesson-main > section:first-child { padding:22px!important; }
+  .lexspeak-lesson-main > section:first-child h1 { font-size:27px!important; line-height:1.2; }
+}
+@media (max-width: 640px) {
+  .lexspeak-app header .max-w-7xl { padding:9px 12px!important; }
+  .lexspeak-app header .w-10 { width:38px!important;height:38px!important; }
+  .lexspeak-app header b { font-size:13px; }
+  .lexspeak-app header .text-\\[10px\\] { font-size:9px!important; }
+  .lexspeak-app header .rounded-lg { min-height:40px; }
+  .lexspeak-content { padding:10px!important; padding-bottom:28px!important; }
+  .lexspeak-tabs { top:62px; gap:6px!important; padding:7px; margin-bottom:13px!important; border-radius:14px; }
+  .lexspeak-tabs button { min-height:40px; padding:9px 12px!important; font-size:12px!important; }
+  .lexspeak-course-sidebar { max-height:190px; padding:12px!important; border-radius:17px!important; }
+  .lexspeak-course-sidebar .grid { gap:4px!important; }
+  .lexspeak-course-sidebar .grid button { height:32px!important; min-height:32px; font-size:11px; }
+  .lexspeak-lesson-main { gap:13px!important; }
+  .lexspeak-lesson-main > section { border-radius:17px!important; padding:16px!important; }
+  .lexspeak-lesson-main > section:first-child { padding:20px 17px!important; }
+  .lexspeak-lesson-main > section:first-child h1 { font-size:25px!important; }
+  .lexspeak-lesson-main > section:first-child p { font-size:13px; line-height:1.6; }
+  .lexspeak-rule-card,.lexspeak-listen-card { padding:15px!important; }
+  .lexspeak-rule-card h3,.lexspeak-listen-card h3 { font-size:16px; }
+  .lexspeak-quiz-card h3 { font-size:17px; }
+  .lexspeak-answer { min-height:46px; padding:11px!important; font-size:13px!important; }
+  .lexspeak-primary-button,.lexspeak-secondary-button,.lexspeak-success-button,.lexspeak-record-button { min-height:46px; padding:11px 14px; font-size:13px; }
+  .lexspeak-practice-card { min-height:88px; padding:12px!important; }
+  .lexspeak-lesson-main .grid.md\\:grid-cols-2 { grid-template-columns:minmax(0,1fr)!important; }
+  .lexspeak-root .flex.gap-2.mt-3 { flex-wrap:wrap; }
+  .lexspeak-root .flex.gap-2.mt-3 button { flex:1 1 calc(50% - 8px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lexspeak-root *, .lexspeak-root *:before, .lexspeak-root *:after { animation-duration:.01ms!important; transition-duration:.01ms!important; scroll-behavior:auto!important; }
+}
+
+/* Final mobile-app polish */
+.lexspeak-app, .lexspeak-root { min-height:100dvh; }
+.lexspeak-root { padding-bottom: env(safe-area-inset-bottom); }
+.lexspeak-lesson-main { min-width:0; }
+.lexspeak-lesson-main > section { min-width:0; }
+.lexspeak-quiz-card { scroll-margin-top:100px; }
+.lexspeak-quiz-card .lexspeak-answer:active { transform:scale(.985); }
+.lexspeak-root button:disabled { cursor:not-allowed; transform:none!important; box-shadow:none!important; }
+@media (max-width:640px) {
+  .lexspeak-content { width:100%; max-width:100%; }
+  .lexspeak-course-sidebar { max-height:176px; }
+  .lexspeak-course-sidebar .grid { grid-template-columns:repeat(5,minmax(0,1fr))!important; }
+  .lexspeak-tabs { position:sticky; top:60px; }
+  .lexspeak-tabs button { min-width:max-content; }
+  .lexspeak-quiz-card .grid { grid-template-columns:minmax(0,1fr)!important; }
+  .lexspeak-quiz-card .lexspeak-answer { width:100%; text-align:left; }
+  .lexspeak-primary-button,.lexspeak-secondary-button,.lexspeak-success-button,.lexspeak-record-button { min-height:48px; }
+}

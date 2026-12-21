@@ -24,20 +24,84 @@ const TASKS = [
  t=>`Record yourself explaining ${t}. Listen and identify one strength and one improvement.`,
  t=>`Without notes, speak for 60 seconds about ${t}.`
 ];
+
+const CORE_CONTENT = {
+  1: {
+    title: "Greetings and introductions",
+    objective: "আজ আপনি am, is, are ব্যবহার করে নিজের ও অন্যের পরিচয় এবং অবস্থা বলতে শিখবেন।",
+    rule: "Use AM with I. Use IS with he, she, it or one person/thing. Use ARE with you, we, they or plural nouns. Pattern: Subject + am/is/are + information.",
+    rule_bn: "I-এর সঙ্গে AM, He/She/It বা একজন ব্যক্তি/একটি বস্তুর সঙ্গে IS এবং You/We/They বা একাধিক ব্যক্তির সঙ্গে ARE বসে। যেমন: I am a lawyer. She is a student. They are ready. এখানে am/is/are দিয়ে পরিচয়, অবস্থা বা অবস্থান বোঝানো হয়।",
+    examples: [
+      "I am a lawyer.","I am from Bangladesh.","I am ready.","You are welcome.","You are very helpful.",
+      "He is a judge.","She is a student.","It is important.","We are colleagues.","They are in court.",
+      "The client is here.","The documents are ready.","My office is in Dhaka.","I am happy to meet you.","Are you ready?"
+    ],
+    exampleTranslations: [
+      "আমি একজন আইনজীবী।","আমি বাংলাদেশ থেকে এসেছি।","আমি প্রস্তুত।","আপনাকে স্বাগতম।","আপনি খুব সহায়ক।",
+      "তিনি একজন বিচারক।","তিনি একজন শিক্ষার্থী।","এটি গুরুত্বপূর্ণ।","আমরা সহকর্মী।","তারা আদালতে আছে।",
+      "মক্কেল এখানে আছেন।","নথিগুলো প্রস্তুত।","আমার অফিস ঢাকায়।","আপনার সঙ্গে দেখা হয়ে ভালো লাগছে।","আপনি কি প্রস্তুত?"
+    ],
+    vocabulary: ["lawyer","judge","client","ready","colleague"],
+    quiz: [
+      {q:"Choose the correct sentence.",options:["I is a lawyer.","I am a lawyer.","I are a lawyer."],answer:1,why:"I-এর সঙ্গে am বসে। তাই: I am a lawyer."},
+      {q:"She ___ a student.",options:["are","is","am"],answer:1,why:"She একবচন third-person subject; এর সঙ্গে is বসে।"},
+      {q:"___ they ready?",options:["Are","Is","Am"],answer:0,why:"They-এর সঙ্গে are বসে। প্রশ্নে verb subject-এর আগে এসেছে: Are they ready?"},
+      {q:"The documents ___ on the table.",options:["is","are","am"],answer:1,why:"Documents বহুবচন; তাই are।"},
+      {q:"Choose the correct introduction.",options:["He are my colleague.","He is my colleague.","He am my colleague."],answer:1,why:"He-এর সঙ্গে is বসে।"}
+    ]
+  },
+  2: {
+    title: "Introducing yourself professionally",
+    objective: "গতকালের am/is/are নিয়ম ব্যবহার করে Negative sentence এবং Yes/No question তৈরি করতে শিখবেন।",
+    rule: "To make a negative sentence, add NOT after am/is/are. To ask a Yes/No question, move am/is/are before the subject. Patterns: I am not… / He is not… / They are not… / Are you…? / Is she…?",
+    rule_bn: "আজ নতুন করে am/is/are মুখস্থ নয়। গতকালের নিয়মকে কাজে লাগাবেন। Negative করতে am/is/are-এর পরে not বসান: I am not late. She is not busy. প্রশ্ন করতে am/is/are-কে Subject-এর আগে আনুন: Are you ready? Is he your client? কথায় is not = isn't এবং are not = aren't বলা যায়।",
+    examples: [
+      "I am not busy.","I am not late.","He is not my client.","She isn't available now.","They are not in the office.",
+      "We aren't afraid.","Are you a lawyer?","Is she your client?","Are they ready for the hearing?","Is the document complete?",
+      "No, I am not.","Yes, she is.","No, they aren't.","Are you from Dhaka?","Is your office nearby?"
+    ],
+    exampleTranslations: [
+      "আমি ব্যস্ত নই।","আমার দেরি হয়নি।","তিনি আমার মক্কেল নন।","তিনি এখন সময় দিতে পারবেন না।","তারা অফিসে নেই।",
+      "আমরা ভয় পাচ্ছি না।","আপনি কি আইনজীবী?","তিনি কি আপনার মক্কেল?","তারা কি শুনানির জন্য প্রস্তুত?","নথিটি কি সম্পূর্ণ?",
+      "না, আমি নই।","হ্যাঁ, তিনি।","না, তারা নয়।","আপনি কি ঢাকার?","আপনার অফিস কি কাছাকাছি?"
+    ],
+    vocabulary: ["available","busy","complete","hearing","nearby"],
+    quiz: [
+      {q:"Choose the correct negative sentence.",options:["I not am busy.","I am not busy.","I are not busy."],answer:1,why:"Negative করতে am-এর পরে not বসে।"},
+      {q:"___ you ready?",options:["Is","Are","Am"],answer:1,why:"You-এর সঙ্গে are; প্রশ্নে Are আগে আসে।"},
+      {q:"She ___ available today.",options:["isn't","aren't","am not"],answer:0,why:"She-এর সঙ্গে is not বা isn't বসে।"},
+      {q:"Choose the correct question.",options:["He is your client?","Is he your client?","Are he your client?"],answer:1,why:"Yes/No প্রশ্নে is subject-এর আগে বসে।"},
+      {q:"Choose the correct short answer: 'Are they ready?'",options:["Yes, they is.","Yes, they are.","Yes, they am."],answer:1,why:"They-এর short answer-এ are ব্যবহার হয়।"}
+    ]
+  }
+};
+
+const makeTopicQuiz = (title, day) => [
+  {q:`Which sentence best fits today's topic: ${title}?`,options:[`I practising ${title.toLowerCase()}.`,`I would like to practise ${title.toLowerCase()}.`,`I am practise ${title.toLowerCase()}.`],answer:1,why:"Use a complete and natural sentence with 'would like to + base verb'."},
+  {q:"Which phrase asks for clarification politely?",options:["What?","Could you explain that, please?","You explain."],answer:1,why:"A polite request uses could you and please."},
+  {q:"Choose the correct sentence.",options:["I can explain the point.","I can explains the point.","I can explaining the point."],answer:0,why:"After can, use the base form of the verb."},
+  {q:"Which connector introduces a reason?",options:["Although","Because","However"],answer:1,why:"Because introduces a reason."},
+  {q:"A useful spoken answer should:",options:["Avoid the question","Give a clear point and a relevant detail","Use unrelated difficult words"],answer:1,why:"A direct point with relevant support is clear and effective."}
+];
+
 export const LESSONS = TOPICS.flatMap((monthTopics, mi) => monthTopics.map((title, di) => {
  const day=mi*30+di+1;
- return {day,month:mi+1,week:Math.ceil(day/7),title,level:mi<2?"Beginner":mi<4?"Intermediate":"Advanced",
- objective:`Build practical speaking ability in ${title.toLowerCase()} through a short rule, model examples, retrieval practice and real-life speaking.`,
- rule:day<=60?"Build a clear sentence with a subject and a verb. Add the object or extra information when needed. Practise affirmative, negative and question forms.":day<=120?"Use a complete idea, connect it logically and check tense, word order and polite register. Prefer clear, short sentences before complex ones.":"Organise your response: state the point, explain the reason, support it with an example and conclude briefly.",
- examples:[`I would like to explain ${title.toLowerCase()}.`,"Could you please clarify this point?","The next step is to review the relevant information."],
- vocabulary:[title.toLowerCase(),"explain","clarify","respond","relevant"],
- practice:TASKS.map((fn,i)=>({number:i+1,type:TYPES[i],prompt:fn(title)})),
- quiz:[
- {q:`Which is the clearest way to introduce "${title}"?`,options:["I explain now this.","I would like to explain this point.","I am explain this point."],answer:1,why:"Use a natural, complete sentence."},
- {q:"Which phrase politely asks someone to repeat?",options:["Say again.","Could you please repeat that?","You repeat it."],answer:1,why:"This is a polite and natural request."},
- {q:"The document was missing; ___, we requested another copy.",options:["therefore","although","unless"],answer:0,why:"Therefore introduces a result."},
- {q:"Which response is professionally polite?",options:["You are wrong.","I see your point; however, I have a different view.","No, stop."],answer:1,why:"Acknowledge the other view before disagreeing."},
- {q:"A clear spoken answer should normally contain:",options:["Unrelated details","A point and supporting explanation","Only difficult words"],answer:1,why:"A supported point is easier to follow."}
- ]};
+ const core=CORE_CONTENT[day];
+ const defaultRule=day<=60
+   ?"Build a clear sentence with a subject and a verb. Add the object or extra information when needed. Practise affirmative, negative and question forms."
+   :day<=120
+   ?"Use a complete idea, connect it logically and check tense, word order and polite register. Prefer clear, short sentences before complex ones."
+   :"Organise your response: state the point, explain the reason, support it with an example and conclude briefly.";
+ return {
+   day,month:mi+1,week:Math.ceil(day/7),title:core?.title||title,level:mi<2?"Beginner":mi<4?"Intermediate":"Advanced",
+   objective:core?.objective||`Build practical speaking ability in ${title.toLowerCase()} through a short rule, model examples, retrieval practice and real-life speaking.`,
+   rule:core?.rule||defaultRule,
+   rule_bn:core?.rule_bn||"প্রথমে উদাহরণ শুনুন, অর্থ বুঝুন, তারপর বাক্যের গঠন লক্ষ্য করুন। আজকের নিয়মটি নিজের জীবনের অন্তত তিনটি বাক্যে ব্যবহার করুন।",
+   examples:core?.examples||[`I would like to discuss ${title.toLowerCase()}.`,"Could you please clarify this point?","The next step is to review the relevant information."],
+   exampleTranslations:core?.exampleTranslations||["আমি এই বিষয়টি আলোচনা করতে চাই।","আপনি কি দয়া করে বিষয়টি পরিষ্কার করবেন?","পরবর্তী ধাপ হলো প্রাসঙ্গিক তথ্য পর্যালোচনা করা।"],
+   vocabulary:core?.vocabulary||[title.toLowerCase(),"explain","clarify","respond","relevant"],
+   practice:TASKS.map((fn,i)=>({number:i+1,type:TYPES[i],prompt:fn(core?.title||title)})),
+   quiz:core?.quiz||makeTopicQuiz(title,day)
+ };
 }));
 export const PASS_MARK=80;
