@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { englishSupabase as supabase } from './englishSupabaseClient';
-import TeachingLesson from './Lexspeak/TeachingLesson';
 import './Lexspeak/lexspeak-fonts.css';
+import './Lexspeak/lexspeak-ui.css';
 import { LESSONS, MONTHS, PASS_MARK } from './Lexspeak/lexspeakCurriculum';
 import { buildDailySpeakingTasks, scoreTranscript, buildRoleplayScenarios } from './Lexspeak/lexspeakOfflineEngine';
 import {
@@ -38,7 +38,9 @@ const periodKey = (type) => {
 const isSunday = () => new Date().getDay() === 0;
 const isMonthEnd = () => { const d=new Date(); return d.getDate()===new Date(d.getFullYear(),d.getMonth()+1,0).getDate(); };
 
-export default function EnglishSpeaking({ onBack, session: incomingSession }) {
+export default function EnglishSpeaking({ onBack }) {
+  // LexSpeak has its own Supabase auth storage. It must never inherit or overwrite
+  // the LexSword client/admin portal session.
   const [session,setSession] = useState(null);
   const [authMode,setAuthMode] = useState('signin');
   const [authBusy,setAuthBusy] = useState(false);
@@ -56,7 +58,6 @@ export default function EnglishSpeaking({ onBack, session: incomingSession }) {
   const [activeDay,setActiveDay] = useState(1);
   const [answers,setAnswers] = useState({});
   const [quizResult,setQuizResult] = useState(null);
-  const [lessonStudyReady,setLessonStudyReady] = useState(false);
   const [busy,setBusy] = useState(false);
   const [notice,setNotice] = useState('');
   const [search,setSearch] = useState('');
@@ -85,7 +86,9 @@ export default function EnglishSpeaking({ onBack, session: incomingSession }) {
   const chunksRef = useRef([]);
   const audioRef = useRef(null);
 
-  const lesson = {...LESSONS[activeDay-1], ...(lessonOverrides[activeDay]||{})};
+  const baseLesson = LESSONS[activeDay-1];
+  const lesson = {...baseLesson, ...(lessonOverrides[activeDay]||{})};
+  const dailyQuiz = lesson.quiz || baseLesson.quiz || [];
   const doneCount = Object.values(progress).filter(p=>p?.passed).length;
   const tasks = useMemo(()=>buildDailySpeakingTasks(lesson?.title,activeDay),[lesson,activeDay]);
   const scenarios = useMemo(()=>buildRoleplayScenarios(),[]);
@@ -103,8 +106,10 @@ export default function EnglishSpeaking({ onBack, session: incomingSession }) {
   useEffect(()=>{
     let alive=true;
     supabase.auth.getSession().then(({data})=>{ if(alive) setSession(data.session || null); });
-    const {data: listener}=supabase.auth.onAuthStateChange((_event,nextSession)=>{ if(alive) setSession(nextSession); });
-    return ()=>{ alive=false; listener?.subscription?.unsubscribe(); };
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,nextSession)=>{
+      if(alive) setSession(nextSession || null);
+    });
+    return ()=>{ alive=false; subscription.unsubscribe(); };
   },[]);
   useEffect(()=>{
     if(!session?.user) return;
@@ -137,7 +142,12 @@ export default function EnglishSpeaking({ onBack, session: incomingSession }) {
     ]);
     const map={}; (p.data||[]).forEach(x=>map[x.day_number]=x);
     const vmap={}; (vp.data||[]).forEach(x=>vmap[x.vocabulary_id]=x);
-    const lmap={}; (l.data||[]).forEach(x=>lmap[x.day_number]={title:x.title,objective:x.objective,rule:x.rule_text,examples:x.examples});
+    const lmap={}; (l.data||[]).forEach(x=>{
+      const marked=String(x.rule_text||'').startsWith('[LEXSPEAK_ADMIN_EDIT]');
+      // Day 1-2 are curated in the code; ignore the old generic DB seed rows.
+      if(x.day_number<=2 && !marked) return;
+      lmap[x.day_number]={title:x.title,objective:x.objective,rule:String(x.rule_text||'').replace(/^\[LEXSPEAK_ADMIN_EDIT\]\s*/,'') ,examples:x.examples};
+    });
     setProgress(map); setAttendance(a.data||[]); setAttempts(r.data||[]); setVocab(v.data||[]); setVocabProgress(vmap); setLessonOverrides(lmap);
     const firstUnpassed=LESSONS.find(item=>!map[item.day]?.passed);
     if(firstUnpassed) setActiveDay(firstUnpassed.day);
@@ -184,12 +194,11 @@ export default function EnglishSpeaking({ onBack, session: incomingSession }) {
     if(!('speechSynthesis' in window)) { setSpeechStatus('এই ব্রাউজারে Text-to-Speech নেই।'); return; }
     window.speechSynthesis.cancel();
     const utterance=new SpeechSynthesisUtterance(text);
-    utterance.lang='en-GB'; utterance.rate=0.88; utterance.pitch=0.92;
+    utterance.lang='en-US'; utterance.rate=0.88;
     const voices=window.speechSynthesis.getVoices();
-    const english=voices.filter(v=>/^en(-|_)/i.test(v.lang));
-    const maleHints=/david|mark|guy|daniel|george|james|thomas|alex|male/i;
-    const preferred=english.find(v=>maleHints.test(v.name)) || english.find(v=>/^en-GB/i.test(v.lang)) || english[0];
-    if(preferred) utterance.voice=preferred;
+    const englishVoices=voices.filter(v=>/^en(-|_)/i.test(v.lang));
+    const maleVoice=englishVoices.find(v=>/male|david|mark|daniel|james|guy|alex|fred|tom/i.test(v.name));
+    utterance.voice=maleVoice || englishVoices.find(v=>/en-US/i.test(v.lang)) || englishVoices[0] || null;
     window.speechSynthesis.speak(utterance);
   };
   const startRecognition = () => {
@@ -269,7 +278,7 @@ export default function EnglishSpeaking({ onBack, session: incomingSession }) {
   const saveLesson = async (e) => {
     e.preventDefault();
     const {error}=await supabase.from('english_learning_lessons').update({
-      title:editLesson.title,objective:editLesson.objective,rule_text:editLesson.rule_text,updated_at:new Date().toISOString()
+      title:editLesson.title,objective:editLesson.objective,rule_text:editDay<=2?`[LEXSPEAK_ADMIN_EDIT] ${editLesson.rule_text}`:editLesson.rule_text,updated_at:new Date().toISOString()
     }).eq('day_number',editDay);
     if(error) setNotice(error.message); else { setLessonOverrides(v=>({...v,[editDay]:{title:editLesson.title,objective:editLesson.objective,rule:editLesson.rule_text}})); setNotice('Lesson content updated.'); }
   };
@@ -281,13 +290,13 @@ export default function EnglishSpeaking({ onBack, session: incomingSession }) {
   const chooseLesson = async (day) => {
     const allowed=await unlockAllowed(day);
     if(!allowed) { setNotice('এই Lesson এখনো Locked। আগের Lesson পাস করুন এবং প্রয়োজনীয় Review সম্পন্ন করুন।'); return; }
-    setActiveDay(day); setAnswers({}); setQuizResult(null); setLessonStudyReady(false); setTab('learn');
+    setActiveDay(day); setAnswers({}); setQuizResult(null); setTab('learn');
   };
   const filteredProfiles=adminProfiles.filter(p=>`${p.email||''} ${p.display_name||''}`.toLowerCase().includes(search.toLowerCase()));
   const totalLearners=adminProfiles.length;
 
   if(!session?.user) return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 md:p-8">
+    <div className="lexspeak-root min-h-screen bg-slate-950 text-slate-100 p-4 md:p-8">
       <div className="max-w-5xl mx-auto">
         <button onClick={onBack} className="flex items-center gap-2 text-slate-300 mb-8"><ArrowLeft size={18}/> LexSword-এ ফিরে যান</button>
         <div className="grid md:grid-cols-2 gap-8 items-center">
@@ -299,7 +308,7 @@ export default function EnglishSpeaking({ onBack, session: incomingSession }) {
             <input className="w-full border rounded-lg p-3 mb-4" type="password" minLength="6" placeholder="Password (minimum 6 characters)" value={password} onChange={e=>setPassword(e.target.value)} required/>
             {authError&&<p className="text-red-600 text-sm mb-3">{authError}</p>}{notice&&<p className="text-emerald-700 text-sm mb-3">{notice}</p>}
             <button disabled={authBusy} className="w-full bg-amber-500 hover:bg-amber-400 rounded-lg p-3 font-bold disabled:opacity-50">{authBusy?'Please wait…':authMode==='signin'?'Enter Academy':'Create learner account'}</button>
-            <p className="text-xs text-slate-500 mt-4">একই Supabase Auth ব্যবহার হবে। Admin account-ও একই সঙ্গে Learner হিসেবে কাজ করবে।</p>
+            <p className="text-xs text-slate-500 mt-4">একই Supabase Project-এর আলাদা Academy session ব্যবহার হবে। Admin account-ও একই সঙ্গে Learner হিসেবে কাজ করবে।</p>
           </form>
         </div>
       </div>
@@ -307,7 +316,7 @@ export default function EnglishSpeaking({ onBack, session: incomingSession }) {
   );
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800">
+    <div className="lexspeak-root min-h-screen bg-slate-50 text-slate-800">
       <header className="bg-slate-950 text-white sticky top-0 z-40 shadow-lg">
         <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3"><div className="w-10 h-10 rounded-xl bg-amber-400 text-slate-950 grid place-items-center font-black">LS</div><div><b className="tracking-widest">LEXSPEAK</b><p className="text-[10px] text-slate-400">PRACTICAL ENGLISH ACADEMY</p></div></div>
@@ -315,22 +324,22 @@ export default function EnglishSpeaking({ onBack, session: incomingSession }) {
           <div className="flex gap-2"><button onClick={onBack} className="border border-white/20 rounded-lg px-3 py-2 text-xs">LexSword</button><button onClick={signOut} className="bg-white/10 rounded-lg p-2" title="Sign out"><LogOut size={17}/></button></div>
         </div>
       </header>
-      <div className="max-w-7xl mx-auto p-4 md:p-6">
-        <div className="flex flex-wrap gap-2 mb-6">
+      <div className="lexspeak-content max-w-7xl mx-auto p-4 md:p-6">
+        <div className="lexspeak-tabs flex flex-wrap gap-2 mb-6">
           {[['learn','My Learning',BookOpen],['practice','Speaking Lab',Mic],['review','Reviews',CalendarDays],['vocabulary','Vocabulary',BookMarked],...(isAdmin?[['admin','Admin Dashboard',Shield]]:[])].map(([id,label,Icon])=><button key={id} onClick={()=>setTab(id)} className={cx('flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold',tab===id?'bg-slate-900 text-white shadow':'bg-white border text-slate-600')}><Icon size={17}/>{label}</button>)}
         </div>
         {notice&&<div className="mb-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 p-3 flex justify-between gap-3 text-sm">{notice}<button onClick={()=>setNotice('')}><X size={16}/></button></div>}
         {tab==='learn'&&<div className="grid lg:grid-cols-[300px_1fr] gap-5">
-          <aside className="bg-white rounded-2xl border p-4 h-fit"><div className="flex justify-between items-center"><h2 className="font-bold">Your Course</h2><span className="text-xs text-slate-500">{doneCount}/180</span></div><div className="h-2 bg-slate-100 rounded-full my-3 overflow-hidden"><div className="h-full bg-amber-400" style={{width:`${doneCount/180*100}%`}}/></div>{MONTHS.map((m,mi)=><div key={m} className="mb-4"><p className="text-xs uppercase tracking-wider font-bold text-slate-400 mb-2">Month {mi+1} · {m}</p><div className="grid grid-cols-5 gap-1">{LESSONS.filter(l=>l.month===mi+1).map(l=>{const passed=progress[l.day]?.passed;const locked=l.day>1&&!passed&&!progress[l.day-1]?.passed;return <button key={l.day} onClick={()=>chooseLesson(l.day)} title={`Day ${l.day}: ${l.title}`} className={cx('h-9 rounded-lg text-xs font-bold',passed?'bg-emerald-100 text-emerald-700':l.day===activeDay?'bg-slate-900 text-white':locked?'bg-slate-100 text-slate-400':'bg-amber-100 text-amber-800')}>{passed?<Check size={13} className="mx-auto"/>:locked?<Lock size={12} className="mx-auto"/>:l.day}</button>})}</div></div>)}</aside>
-          <main className="space-y-5">
+          <aside className="lexspeak-course-sidebar bg-white rounded-2xl border p-4 h-fit"><div className="flex justify-between items-center"><h2 className="font-bold">Your Course</h2><span className="text-xs text-slate-500">{doneCount}/180</span></div><div className="h-2 bg-slate-100 rounded-full my-3 overflow-hidden"><div className="h-full bg-amber-400" style={{width:`${doneCount/180*100}%`}}/></div>{MONTHS.map((m,mi)=><div key={m} className="mb-4"><p className="text-xs uppercase tracking-wider font-bold text-slate-400 mb-2">Month {mi+1} · {m}</p><div className="grid grid-cols-5 gap-1">{LESSONS.filter(l=>l.month===mi+1).map(l=>{const passed=progress[l.day]?.passed;const locked=l.day>1&&!passed&&!progress[l.day-1]?.passed;return <button key={l.day} onClick={()=>chooseLesson(l.day)} title={`Day ${l.day}: ${l.title}`} className={cx('h-9 rounded-lg text-xs font-bold',passed?'bg-emerald-100 text-emerald-700':l.day===activeDay?'bg-slate-900 text-white':locked?'bg-slate-100 text-slate-400':'bg-amber-100 text-amber-800')}>{passed?<Check size={13} className="mx-auto"/>:locked?<Lock size={12} className="mx-auto"/>:l.day}</button>})}</div></div>)}</aside>
+          <main className="lexspeak-lesson-main space-y-5">
             <section className="bg-gradient-to-r from-slate-950 to-slate-800 text-white rounded-2xl p-6 md:p-8"><div className="text-amber-300 text-xs font-bold tracking-[.2em]">DAY {lesson.day} · MONTH {lesson.month} · {lesson.level.toUpperCase()}</div><h1 className="text-3xl font-bold mt-2">{lesson.title}</h1><p className="text-slate-300 mt-2">{lesson.objective}</p><div className="flex gap-3 mt-5 flex-wrap"><span className="bg-white/10 px-3 py-2 rounded-lg text-sm">{completedTasks}/20 practice tasks</span><span className="bg-white/10 px-3 py-2 rounded-lg text-sm">{progress[activeDay]?.passed?'Quiz passed':'Quiz required · 80%'}</span></div></section>
-            <TeachingLesson key={`${session.user.id}-${activeDay}`} userId={session.user.id} dayNumber={activeDay} lesson={lesson} onReady={setLessonStudyReady} onSpeak={speak} />
-            <section className="bg-white border rounded-2xl p-5"><div className="flex justify-between items-center"><h3 className="font-bold">20 Speaking Practices</h3><span className="text-xs text-slate-500">Daily practice</span></div><div className="grid md:grid-cols-2 gap-2 mt-4">{tasks.map(t=><button key={t.id} onClick={()=>{setSelectedTask(t.number);setTab('practice');}} className="text-left border rounded-xl p-3 hover:border-amber-400"><span className="text-[10px] text-amber-700 font-bold">{String(t.number).padStart(2,'0')} · {t.type}</span><p className="text-sm mt-1">{t.prompt}</p></button>)}</div></section>
-            {lessonStudyReady ? <section className="bg-white border rounded-2xl p-5"><h3 className="font-bold mb-3">Daily Quiz · Pass mark {PASS_MARK}%</h3>{QUIZ.map((q,i)=><div key={i} className="border-b py-3"><p className="font-medium text-sm mb-2">{i+1}. {q.q}</p><div className="grid md:grid-cols-3 gap-2">{q.options.map((o,j)=><button key={j} onClick={()=>setAnswers(a=>({...a,[i+1]:j}))} className={cx('text-left text-sm p-2 rounded-lg border',answers[i+1]===j?'border-amber-500 bg-amber-50':'')}>{String.fromCharCode(65+j)}. {o}</button>)}</div></div>)}<button disabled={busy} onClick={submitDailyQuiz} className="mt-4 bg-slate-950 text-white rounded-xl px-5 py-3 font-bold disabled:opacity-50">Submit quiz</button>{quizResult&&<span className="ml-3 text-sm font-bold">{quizResult.score}% · {quizResult.passed?'PASSED':'TRY AGAIN'}</span>}</section> : <section className="bg-amber-50 border border-amber-200 rounded-2xl p-5"><h3 className="font-bold">আগে পাঠ সম্পূর্ণ করুন</h3><p className="text-sm text-slate-700 mt-1">শেখার প্রতিটি ধাপ, উদাহরণ, Listening, Recall এবং Practice শেষ হলে Quiz খুলবে।</p></section>}
+            <section className="grid md:grid-cols-2 gap-4"><article className="lexspeak-rule-card bg-white border rounded-2xl p-5"><h3 className="font-bold flex gap-2 items-center"><BookOpen size={18}/> Today’s rule</h3><p className="text-slate-600 leading-7 mt-3">{lesson.rule}</p>{lesson.rule_bn&&<p className="bn-text text-slate-700 leading-8 mt-3 p-3 rounded-xl bg-blue-50/80">{lesson.rule_bn}</p>}</article><article className="lexspeak-listen-card bg-white border rounded-2xl p-5"><h3 className="font-bold flex gap-2 items-center"><Volume2 size={18}/> Listen and repeat</h3>{lesson.examples.map((x,i)=><div className="flex gap-2 items-center justify-between border-b last:border-0 py-2" key={i}><div className="min-w-0"><p className="text-sm font-semibold">{x}</p>{lesson.exampleTranslations?.[i]&&<p className="bn-text text-sm text-slate-600 mt-1">{lesson.exampleTranslations[i]}</p>}</div><button onClick={()=>speak(x)} className="lexspeak-icon-button" aria-label="শুনুন"><Play size={17}/></button></div>)}</article></section>
+            <section className="lexspeak-quiz-card bg-white border rounded-2xl p-5" aria-labelledby="daily-rule-quiz-title"><div className="flex flex-wrap items-center justify-between gap-2 mb-3"><div><p className="text-xs font-bold tracking-wider text-amber-700">STEP 03 · CHECK YOUR UNDERSTANDING</p><h3 id="daily-rule-quiz-title" className="font-bold mt-1">আজকের নিয়মের কুইজ</h3></div><span className="rounded-full bg-amber-100 text-amber-900 px-3 py-1 text-xs font-bold">Pass mark {PASS_MARK}%</span></div><p className="text-sm text-slate-600 mb-2">শুধু আজকের শেখা নিয়ম থেকেই প্রশ্ন করা হয়েছে। প্রতিটি প্রশ্নের উত্তর নির্বাচন করে জমা দিন।</p>{dailyQuiz.map((q,i)=><div key={i} className="border-b py-3"><p className="font-semibold text-sm mb-2">{i+1}. {q.q}</p><div className="grid md:grid-cols-3 gap-2">{q.options.map((o,j)=><button type="button" key={j} onClick={()=>{setAnswers(a=>({...a,[i+1]:j}));setQuizResult(null);}} className={cx('lexspeak-answer text-left text-sm p-3 rounded-lg border',answers[i+1]===j?'is-selected':'')}>{String.fromCharCode(65+j)}. {o}</button>)}</div>{quizResult&&<div className={cx('mt-2 rounded-xl p-3 text-sm',answers[i+1]===q.answer?'bg-emerald-50 text-emerald-800':'bg-rose-50 text-rose-800')}><b>{answers[i+1]===q.answer?'সঠিক উত্তর।':'সঠিক উত্তর: '+q.options[q.answer]}</b><p className="mt-1">{q.why}</p></div>}</div>)}<div className="flex flex-wrap items-center gap-3 mt-4"><button disabled={busy} onClick={submitDailyQuiz} className="lexspeak-primary-button disabled:opacity-50">{busy?'পরীক্ষা হচ্ছে…':'কুইজ জমা দিন'}</button>{quizResult&&<span className="text-sm font-bold">{quizResult.score}% · {quizResult.passed?'উত্তীর্ণ':'আবার চেষ্টা করুন'}</span>}</div></section>
+<section className="lexspeak-practice-section bg-white border rounded-2xl p-5"><div className="flex justify-between items-center"><h3 className="font-bold">Speaking Studio · ২০টি অনুশীলন</h3><span className="text-xs text-slate-500">Daily practice</span></div><div className="grid md:grid-cols-2 gap-2 mt-4">{tasks.map(t=><button key={t.id} onClick={()=>{setSelectedTask(t.number);setTab('practice');}} className="lexspeak-practice-card text-left border rounded-xl p-3 hover:border-amber-400"><span className="text-[10px] text-amber-700 font-bold">{String(t.number).padStart(2,'0')} · {t.type}</span><p className="text-sm mt-1">{t.prompt}</p></button>)}</div></section>
           </main>
         </div>}
         {tab==='practice'&&<div className="grid lg:grid-cols-2 gap-5">
-          <section className="bg-white border rounded-2xl p-5"><p className="text-xs text-amber-700 font-bold">SPEAKING LAB · DAY {activeDay}</p><h2 className="text-2xl font-bold mt-2">{tasks[selectedTask-1]?.type}</h2><p className="text-slate-600 mt-2">{tasks[selectedTask-1]?.prompt}</p><div className="flex flex-wrap gap-2 mt-5"><button onClick={()=>speak(tasks[selectedTask-1]?.prompt)} className="bg-slate-900 text-white px-4 py-3 rounded-xl flex gap-2 items-center"><Volume2 size={17}/> Listen</button><button onPointerDown={startRecognition} onPointerUp={stopRecognition} onPointerLeave={()=>{if(recording) stopRecognition();}} className={cx('px-4 py-3 rounded-xl flex gap-2 items-center select-none touch-none',recording?'bg-red-600 text-white':'bg-amber-400 text-slate-950')}><Mic size={17}/>{recording?'Release to stop':'Hold to speak'}</button><button onClick={startRecorder} className="border px-4 py-3 rounded-xl flex gap-2 items-center"><MicOff size={17}/> Record audio</button><button onClick={stopRecorder} className="border px-4 py-3 rounded-xl">Stop recording</button></div><p className="text-xs text-slate-500 mt-3">{speechStatus}</p><textarea value={transcript} onChange={e=>setTranscript(e.target.value)} rows={5} className="w-full border rounded-xl p-3 mt-4" placeholder="Your speech transcript appears here. You can also type it for self-review."/><div className="flex gap-2 mt-3"><button onClick={analyseSpeech} className="bg-emerald-600 text-white px-4 py-3 rounded-xl">Analyse & Save</button><button onClick={()=>{setTranscript('');setFluency(null);}} className="border px-4 py-3 rounded-xl"><RotateCcw size={16}/></button><button onClick={markTaskDone} className="bg-slate-900 text-white px-4 py-3 rounded-xl">Mark practice complete</button></div>{fluency&&<div className="mt-4 rounded-xl bg-emerald-50 p-4"><b>Practice fluency score: {fluency.fluency}/100</b><p className="text-sm mt-1">{fluency.wordCount} words · {fluency.uniqueWords} unique words · {fluency.fillerCount} fillers</p><p className="text-xs text-slate-600 mt-2">এটি Transcript-ভিত্তিক practice indicator, বৈজ্ঞানিক pronunciation diagnosis নয়।</p></div>}<audio ref={audioRef} controls className="w-full mt-3"/></section>
+          <section className="bg-white border rounded-2xl p-5"><p className="text-xs text-amber-700 font-bold">SPEAKING LAB · DAY {activeDay}</p><h2 className="text-2xl font-bold mt-2">{tasks[selectedTask-1]?.type}</h2><p className="text-slate-600 mt-2">{tasks[selectedTask-1]?.prompt}</p><div className="flex flex-wrap gap-2 mt-5"><button onClick={()=>speak(tasks[selectedTask-1]?.prompt)} className="lexspeak-secondary-button flex gap-2 items-center"><Volume2 size={17}/> Listen</button><button onPointerDown={startRecognition} onPointerUp={stopRecognition} onPointerLeave={()=>{if(recording) stopRecognition();}} className={cx('lexspeak-record-button flex gap-2 items-center select-none touch-none',recording?'is-recording':'')}><Mic size={17}/>{recording?'Release to stop':'Hold to speak'}</button><button onClick={startRecorder} className="border px-4 py-3 rounded-xl flex gap-2 items-center"><MicOff size={17}/> Record audio</button><button onClick={stopRecorder} className="border px-4 py-3 rounded-xl">Stop recording</button></div><p className="text-xs text-slate-500 mt-3">{speechStatus}</p><textarea value={transcript} onChange={e=>setTranscript(e.target.value)} rows={5} className="w-full border rounded-xl p-3 mt-4" placeholder="Your speech transcript appears here. You can also type it for self-review."/><div className="flex gap-2 mt-3"><button onClick={analyseSpeech} className="lexspeak-success-button">Analyse & Save</button><button onClick={()=>{setTranscript('');setFluency(null);}} className="border px-4 py-3 rounded-xl"><RotateCcw size={16}/></button><button onClick={markTaskDone} className="lexspeak-primary-button">অনুশীলন সম্পন্ন</button></div>{fluency&&<div className="mt-4 rounded-xl bg-emerald-50 p-4"><b>Practice fluency score: {fluency.fluency}/100</b><p className="text-sm mt-1">{fluency.wordCount} words · {fluency.uniqueWords} unique words · {fluency.fillerCount} fillers</p><p className="text-xs text-slate-600 mt-2">এটি Transcript-ভিত্তিক practice indicator, বৈজ্ঞানিক pronunciation diagnosis নয়।</p></div>}<audio ref={audioRef} controls className="w-full mt-3"/></section>
           <section className="bg-white border rounded-2xl p-5"><h2 className="text-xl font-bold">Guided Role-play</h2><p className="text-sm text-slate-500 mt-1">API-free scripted conversation partner</p><div className="mt-4 bg-slate-50 rounded-xl p-4"><p className="text-xs text-amber-700 font-bold">{scenarios[roleplayIndex]?.category}</p><h3 className="font-bold mt-1">{scenarios[roleplayIndex]?.title}</h3><p className="text-sm mt-2">{scenarios[roleplayIndex]?.opening}</p><p className="text-sm mt-2 text-slate-500">Your task: {scenarios[roleplayIndex]?.task}</p><button onClick={()=>speak(scenarios[roleplayIndex]?.opening)} className="text-amber-700 text-sm mt-3 flex gap-2"><Volume2 size={16}/> Listen to partner</button></div><textarea value={roleplayInput} onChange={e=>setRoleplayInput(e.target.value)} className="w-full border rounded-xl p-3 mt-3" rows={4} placeholder="Write or dictate your response..."/><button onClick={async()=>{const text=roleplayInput.trim();const feedback=text.length>80?'Good response. Try to make your point more concise, then support it with a reason and an example.':'Try adding a clear point, one reason and a specific example. Ask a follow-up question to continue the conversation.';setRoleplayReply(feedback);if(text){const {error}=await supabase.rpc('lexspeak_save_roleplay',{p_scenario_id:scenarios[roleplayIndex].id,p_prompt:scenarios[roleplayIndex].task,p_response:text,p_feedback:feedback});if(error)setNotice(error.message);else setNotice('Role-play response saved.');}}} className="mt-2 bg-slate-900 text-white px-4 py-3 rounded-xl">Check & save response</button>{roleplayReply&&<div className="bg-amber-50 rounded-xl p-3 mt-3 text-sm">{roleplayReply}</div>}<button onClick={()=>{setRoleplayIndex((roleplayIndex+1)%scenarios.length);setRoleplayInput('');setRoleplayReply('');}} className="mt-3 border rounded-xl px-4 py-2">Next scenario <ChevronRight size={16}/></button></section>
         </div>}
         {tab==='review'&&<div className="grid md:grid-cols-2 gap-5"><section className="bg-white border rounded-2xl p-5"><h2 className="text-xl font-bold">Review Centre</h2><p className="text-sm text-slate-500 mt-1">Weekly review is due every Sunday; monthly review is due on the final day. Missed reviews remain due. 80% required.</p><div className="mt-4 space-y-3"><div className="border rounded-xl p-4"><b>Weekly Review · Sunday</b><p className="text-sm text-slate-500">{dueWeekly?'Due now':'Not due / already passed'}</p><button disabled={!dueWeekly} onClick={()=>submitReview('weekly')} className="mt-2 bg-slate-900 text-white rounded-lg px-4 py-2 disabled:opacity-40">Submit weekly review</button></div><div className="border rounded-xl p-4"><b>Monthly Review · Last day of month</b><p className="text-sm text-slate-500">{dueMonthly?'Due now':'Not due / already passed'}</p><button disabled={!dueMonthly} onClick={()=>submitReview('monthly')} className="mt-2 bg-slate-900 text-white rounded-lg px-4 py-2 disabled:opacity-40">Submit monthly review</button></div></div></section><section className="bg-white border rounded-2xl p-5"><h3 className="font-bold mb-3">Review Quiz</h3>{QUIZ.map((q,i)=><div key={i} className="border-b py-3"><p className="text-sm font-medium">{i+1}. {q.q}</p><div className="grid gap-1 mt-2">{q.options.map((o,j)=><button key={j} onClick={()=>setAnswers(a=>({...a,[i+1]:j}))} className={cx('text-left text-sm p-2 rounded-lg border',answers[i+1]===j?'bg-amber-50 border-amber-400':'')}>{o}</button>)}</div></div>)}</section></div>}
