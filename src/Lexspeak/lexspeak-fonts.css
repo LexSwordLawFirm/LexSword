@@ -1,11 +1,2 @@
-/* Kalpurush is preferred when installed or supplied in the site's public/fonts folder. */
-@font-face {
-  font-family: 'Kalpurush';
-  src: local('Kalpurush'), url('/fonts/Kalpurush.ttf') format('truetype');
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-}
-.lexspeak-root {
-  font-family: 'Kalpurush', 'Noto Sans Bengali', 'Hind Siliguri', sans-serif;
-}
+@font-face { font-family: 'Kalpurush'; src: local('Kalpurush'), url('/fonts/Kalpurush.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
+.lexspeak-root { font-family: 'Kalpurush', 'Noto Sans Bengali', 'Hind Siliguri', sans-serif; }
