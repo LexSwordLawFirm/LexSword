@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { englishSupabase as supabase } from './englishSupabaseClient';
+import TeachingLesson from './Lexspeak/TeachingLesson';
 import './Lexspeak/lexspeak-fonts.css';
 import { LESSONS, MONTHS, PASS_MARK } from './Lexspeak/lexspeakCurriculum';
 import { buildDailySpeakingTasks, scoreTranscript, buildRoleplayScenarios } from './Lexspeak/lexspeakOfflineEngine';
@@ -37,9 +38,7 @@ const periodKey = (type) => {
 const isSunday = () => new Date().getDay() === 0;
 const isMonthEnd = () => { const d=new Date(); return d.getDate()===new Date(d.getFullYear(),d.getMonth()+1,0).getDate(); };
 
-export default function EnglishSpeaking({ onBack }) {
-  // LexSpeak has its own Supabase auth storage. It must never inherit or overwrite
-  // the LexSword client/admin portal session.
+export default function EnglishSpeaking({ onBack, session: incomingSession }) {
   const [session,setSession] = useState(null);
   const [authMode,setAuthMode] = useState('signin');
   const [authBusy,setAuthBusy] = useState(false);
@@ -57,6 +56,7 @@ export default function EnglishSpeaking({ onBack }) {
   const [activeDay,setActiveDay] = useState(1);
   const [answers,setAnswers] = useState({});
   const [quizResult,setQuizResult] = useState(null);
+  const [lessonStudyReady,setLessonStudyReady] = useState(false);
   const [busy,setBusy] = useState(false);
   const [notice,setNotice] = useState('');
   const [search,setSearch] = useState('');
@@ -103,10 +103,8 @@ export default function EnglishSpeaking({ onBack }) {
   useEffect(()=>{
     let alive=true;
     supabase.auth.getSession().then(({data})=>{ if(alive) setSession(data.session || null); });
-    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,nextSession)=>{
-      if(alive) setSession(nextSession || null);
-    });
-    return ()=>{ alive=false; subscription.unsubscribe(); };
+    const {data: listener}=supabase.auth.onAuthStateChange((_event,nextSession)=>{ if(alive) setSession(nextSession); });
+    return ()=>{ alive=false; listener?.subscription?.unsubscribe(); };
   },[]);
   useEffect(()=>{
     if(!session?.user) return;
@@ -186,11 +184,12 @@ export default function EnglishSpeaking({ onBack }) {
     if(!('speechSynthesis' in window)) { setSpeechStatus('এই ব্রাউজারে Text-to-Speech নেই।'); return; }
     window.speechSynthesis.cancel();
     const utterance=new SpeechSynthesisUtterance(text);
-    utterance.lang='en-US'; utterance.rate=0.88;
+    utterance.lang='en-GB'; utterance.rate=0.88; utterance.pitch=0.92;
     const voices=window.speechSynthesis.getVoices();
-    const englishVoices=voices.filter(v=>/^en(-|_)/i.test(v.lang));
-    const maleVoice=englishVoices.find(v=>/male|david|mark|daniel|james|guy|alex|fred|tom/i.test(v.name));
-    utterance.voice=maleVoice || englishVoices.find(v=>/en-US/i.test(v.lang)) || englishVoices[0] || null;
+    const english=voices.filter(v=>/^en(-|_)/i.test(v.lang));
+    const maleHints=/david|mark|guy|daniel|george|james|thomas|alex|male/i;
+    const preferred=english.find(v=>maleHints.test(v.name)) || english.find(v=>/^en-GB/i.test(v.lang)) || english[0];
+    if(preferred) utterance.voice=preferred;
     window.speechSynthesis.speak(utterance);
   };
   const startRecognition = () => {
@@ -282,13 +281,13 @@ export default function EnglishSpeaking({ onBack }) {
   const chooseLesson = async (day) => {
     const allowed=await unlockAllowed(day);
     if(!allowed) { setNotice('এই Lesson এখনো Locked। আগের Lesson পাস করুন এবং প্রয়োজনীয় Review সম্পন্ন করুন।'); return; }
-    setActiveDay(day); setAnswers({}); setQuizResult(null); setTab('learn');
+    setActiveDay(day); setAnswers({}); setQuizResult(null); setLessonStudyReady(false); setTab('learn');
   };
   const filteredProfiles=adminProfiles.filter(p=>`${p.email||''} ${p.display_name||''}`.toLowerCase().includes(search.toLowerCase()));
   const totalLearners=adminProfiles.length;
 
   if(!session?.user) return (
-    <div className="lexspeak-root min-h-screen bg-slate-950 text-slate-100 p-4 md:p-8">
+    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 md:p-8">
       <div className="max-w-5xl mx-auto">
         <button onClick={onBack} className="flex items-center gap-2 text-slate-300 mb-8"><ArrowLeft size={18}/> LexSword-এ ফিরে যান</button>
         <div className="grid md:grid-cols-2 gap-8 items-center">
@@ -300,7 +299,7 @@ export default function EnglishSpeaking({ onBack }) {
             <input className="w-full border rounded-lg p-3 mb-4" type="password" minLength="6" placeholder="Password (minimum 6 characters)" value={password} onChange={e=>setPassword(e.target.value)} required/>
             {authError&&<p className="text-red-600 text-sm mb-3">{authError}</p>}{notice&&<p className="text-emerald-700 text-sm mb-3">{notice}</p>}
             <button disabled={authBusy} className="w-full bg-amber-500 hover:bg-amber-400 rounded-lg p-3 font-bold disabled:opacity-50">{authBusy?'Please wait…':authMode==='signin'?'Enter Academy':'Create learner account'}</button>
-            <p className="text-xs text-slate-500 mt-4">একই Supabase Project-এর আলাদা Academy session ব্যবহার হবে। Admin account-ও একই সঙ্গে Learner হিসেবে কাজ করবে।</p>
+            <p className="text-xs text-slate-500 mt-4">একই Supabase Auth ব্যবহার হবে। Admin account-ও একই সঙ্গে Learner হিসেবে কাজ করবে।</p>
           </form>
         </div>
       </div>
@@ -308,7 +307,7 @@ export default function EnglishSpeaking({ onBack }) {
   );
 
   return (
-    <div className="lexspeak-root min-h-screen bg-slate-50 text-slate-800">
+    <div className="min-h-screen bg-slate-50 text-slate-800">
       <header className="bg-slate-950 text-white sticky top-0 z-40 shadow-lg">
         <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3"><div className="w-10 h-10 rounded-xl bg-amber-400 text-slate-950 grid place-items-center font-black">LS</div><div><b className="tracking-widest">LEXSPEAK</b><p className="text-[10px] text-slate-400">PRACTICAL ENGLISH ACADEMY</p></div></div>
@@ -325,9 +324,9 @@ export default function EnglishSpeaking({ onBack }) {
           <aside className="bg-white rounded-2xl border p-4 h-fit"><div className="flex justify-between items-center"><h2 className="font-bold">Your Course</h2><span className="text-xs text-slate-500">{doneCount}/180</span></div><div className="h-2 bg-slate-100 rounded-full my-3 overflow-hidden"><div className="h-full bg-amber-400" style={{width:`${doneCount/180*100}%`}}/></div>{MONTHS.map((m,mi)=><div key={m} className="mb-4"><p className="text-xs uppercase tracking-wider font-bold text-slate-400 mb-2">Month {mi+1} · {m}</p><div className="grid grid-cols-5 gap-1">{LESSONS.filter(l=>l.month===mi+1).map(l=>{const passed=progress[l.day]?.passed;const locked=l.day>1&&!passed&&!progress[l.day-1]?.passed;return <button key={l.day} onClick={()=>chooseLesson(l.day)} title={`Day ${l.day}: ${l.title}`} className={cx('h-9 rounded-lg text-xs font-bold',passed?'bg-emerald-100 text-emerald-700':l.day===activeDay?'bg-slate-900 text-white':locked?'bg-slate-100 text-slate-400':'bg-amber-100 text-amber-800')}>{passed?<Check size={13} className="mx-auto"/>:locked?<Lock size={12} className="mx-auto"/>:l.day}</button>})}</div></div>)}</aside>
           <main className="space-y-5">
             <section className="bg-gradient-to-r from-slate-950 to-slate-800 text-white rounded-2xl p-6 md:p-8"><div className="text-amber-300 text-xs font-bold tracking-[.2em]">DAY {lesson.day} · MONTH {lesson.month} · {lesson.level.toUpperCase()}</div><h1 className="text-3xl font-bold mt-2">{lesson.title}</h1><p className="text-slate-300 mt-2">{lesson.objective}</p><div className="flex gap-3 mt-5 flex-wrap"><span className="bg-white/10 px-3 py-2 rounded-lg text-sm">{completedTasks}/20 practice tasks</span><span className="bg-white/10 px-3 py-2 rounded-lg text-sm">{progress[activeDay]?.passed?'Quiz passed':'Quiz required · 80%'}</span></div></section>
-            <section className="grid md:grid-cols-2 gap-4"><article className="bg-white border rounded-2xl p-5"><h3 className="font-bold flex gap-2 items-center"><BookOpen size={18}/> Today’s rule</h3><p className="text-slate-600 leading-7 mt-3">{lesson.rule}</p></article><article className="bg-white border rounded-2xl p-5"><h3 className="font-bold flex gap-2 items-center"><Volume2 size={18}/> Listen and repeat</h3>{lesson.examples.map((x,i)=><div className="flex gap-2 items-center justify-between border-b last:border-0 py-2" key={i}><p className="text-sm">{x}</p><button onClick={()=>speak(x)} className="text-amber-600"><Play size={17}/></button></div>)}</article></section>
+            <TeachingLesson key={`${session.user.id}-${activeDay}`} userId={session.user.id} dayNumber={activeDay} lesson={lesson} onReady={setLessonStudyReady} onSpeak={speak} />
             <section className="bg-white border rounded-2xl p-5"><div className="flex justify-between items-center"><h3 className="font-bold">20 Speaking Practices</h3><span className="text-xs text-slate-500">Daily practice</span></div><div className="grid md:grid-cols-2 gap-2 mt-4">{tasks.map(t=><button key={t.id} onClick={()=>{setSelectedTask(t.number);setTab('practice');}} className="text-left border rounded-xl p-3 hover:border-amber-400"><span className="text-[10px] text-amber-700 font-bold">{String(t.number).padStart(2,'0')} · {t.type}</span><p className="text-sm mt-1">{t.prompt}</p></button>)}</div></section>
-            <section className="bg-white border rounded-2xl p-5"><h3 className="font-bold mb-3">Daily Quiz · Pass mark {PASS_MARK}%</h3>{QUIZ.map((q,i)=><div key={i} className="border-b py-3"><p className="font-medium text-sm mb-2">{i+1}. {q.q}</p><div className="grid md:grid-cols-3 gap-2">{q.options.map((o,j)=><button key={j} onClick={()=>setAnswers(a=>({...a,[i+1]:j}))} className={cx('text-left text-sm p-2 rounded-lg border',answers[i+1]===j?'border-amber-500 bg-amber-50':'')}>{String.fromCharCode(65+j)}. {o}</button>)}</div></div>)}<button disabled={busy} onClick={submitDailyQuiz} className="mt-4 bg-slate-950 text-white rounded-xl px-5 py-3 font-bold disabled:opacity-50">Submit quiz</button>{quizResult&&<span className="ml-3 text-sm font-bold">{quizResult.score}% · {quizResult.passed?'PASSED':'TRY AGAIN'}</span>}</section>
+            {lessonStudyReady ? <section className="bg-white border rounded-2xl p-5"><h3 className="font-bold mb-3">Daily Quiz · Pass mark {PASS_MARK}%</h3>{QUIZ.map((q,i)=><div key={i} className="border-b py-3"><p className="font-medium text-sm mb-2">{i+1}. {q.q}</p><div className="grid md:grid-cols-3 gap-2">{q.options.map((o,j)=><button key={j} onClick={()=>setAnswers(a=>({...a,[i+1]:j}))} className={cx('text-left text-sm p-2 rounded-lg border',answers[i+1]===j?'border-amber-500 bg-amber-50':'')}>{String.fromCharCode(65+j)}. {o}</button>)}</div></div>)}<button disabled={busy} onClick={submitDailyQuiz} className="mt-4 bg-slate-950 text-white rounded-xl px-5 py-3 font-bold disabled:opacity-50">Submit quiz</button>{quizResult&&<span className="ml-3 text-sm font-bold">{quizResult.score}% · {quizResult.passed?'PASSED':'TRY AGAIN'}</span>}</section> : <section className="bg-amber-50 border border-amber-200 rounded-2xl p-5"><h3 className="font-bold">আগে পাঠ সম্পূর্ণ করুন</h3><p className="text-sm text-slate-700 mt-1">শেখার প্রতিটি ধাপ, উদাহরণ, Listening, Recall এবং Practice শেষ হলে Quiz খুলবে।</p></section>}
           </main>
         </div>}
         {tab==='practice'&&<div className="grid lg:grid-cols-2 gap-5">
