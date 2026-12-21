@@ -2,8 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { englishSupabase as supabase } from './englishSupabaseClient';
 import './Lexspeak/lexspeak-fonts.css';
 import './Lexspeak/lexspeak-ui.css';
-import { LESSONS, MONTHS, PASS_MARK } from './Lexspeak/lexspeakCurriculum';
-import { buildDailySpeakingTasks, scoreTranscript, buildRoleplayScenarios } from './Lexspeak/lexspeakOfflineEngine';
+import { LESSONS, MONTHS, PASS_MARK, TRACKS, getTrackForDay } from './Lexspeak/lexspeakCurriculum';
+import { scoreTranscript } from './Lexspeak/lexspeakOfflineEngine';
 import {
   ArrowLeft, BookOpen, Lock, LogOut, Mic, MicOff, Volume2, CalendarDays,
   MessageCircle, Shield, Users, BookMarked, ChevronRight, Check, X, Play, RotateCcw
@@ -51,6 +51,14 @@ export default function EnglishSpeaking({ onBack }) {
   const [profile,setProfile] = useState(null);
   const [isAdmin,setIsAdmin] = useState(false);
   const [tab,setTab] = useState('learn');
+  const [placementLevel,setPlacementLevel] = useState('beginner');
+  const [placementAnswers,setPlacementAnswers] = useState({});
+  const [placementSpeaking,setPlacementSpeaking] = useState('');
+  const [placementSpeakingScores,setPlacementSpeakingScores] = useState({clarity:0,fluency:0,accuracy:0,interaction:0});
+  const [placementResult,setPlacementResult] = useState(null);
+  const [reviewType,setReviewType] = useState('weekly');
+  const [revealedRecall,setRevealedRecall] = useState({});
+  const [dailySpeakingRubric,setDailySpeakingRubric] = useState({clarity:0,fluency:0,accuracy:0,taskCompletion:0});
   const [progress,setProgress] = useState({});
   const [lessonOverrides,setLessonOverrides] = useState({});
   const [attendance,setAttendance] = useState([]);
@@ -89,9 +97,10 @@ export default function EnglishSpeaking({ onBack }) {
   const baseLesson = LESSONS[activeDay-1];
   const lesson = {...baseLesson, ...(lessonOverrides[activeDay]||{})};
   const dailyQuiz = lesson.quiz || baseLesson.quiz || [];
+  const reviewQuiz = useMemo(()=>{const span=reviewType==='monthly'?30:7;const pool=LESSONS.filter(l=>l.day<=activeDay&&progress[l.day]?.passed).slice(-span);if(!pool.length)return QUIZ;const indexes=[0,Math.floor((pool.length-1)*.25),Math.floor((pool.length-1)*.5),Math.floor((pool.length-1)*.75),pool.length-1];return indexes.map((ix,i)=>pool[ix].quiz[(activeDay+i)%pool[ix].quiz.length]);},[activeDay,reviewType,progress]);
+  const spacedReviewLessons = useMemo(()=>LESSONS.filter(l=>l.day<activeDay&&progress[l.day]?.passed&&[1,3,7,14,30,60].includes(activeDay-l.day)),[activeDay,progress]);
   const doneCount = Object.values(progress).filter(p=>p?.passed).length;
-  const tasks = useMemo(()=>buildDailySpeakingTasks(lesson?.title,activeDay),[lesson,activeDay]);
-  const scenarios = useMemo(()=>buildRoleplayScenarios(),[]);
+  const tasks = useMemo(()=>lesson?.practice || [],[lesson]);
   const completedTasks = progress[activeDay]?.speaking_tasks_done || 0;
   const nextDay = Math.min(180, Math.max(1, doneCount+1));
   const weeklySunday = new Date(); weeklySunday.setDate(weeklySunday.getDate()-weeklySunday.getDay()); const weeklyStart = new Date(weeklySunday); weeklyStart.setDate(weeklySunday.getDate()-6); const hasWeeklyActivity = attendance.some(a=>{const d=new Date(a.study_date+'T00:00:00');return d>=weeklyStart&&d<=weeklySunday;}); const dueWeekly = hasWeeklyActivity && !attempts.some(a=>a.assessment_type==='weekly' && a.period_key===periodKey('weekly') && a.passed);
@@ -145,11 +154,11 @@ export default function EnglishSpeaking({ onBack }) {
     const lmap={}; (l.data||[]).forEach(x=>{
       const marked=String(x.rule_text||'').startsWith('[LEXSPEAK_ADMIN_EDIT]');
       // Day 1-2 are curated in the code; ignore the old generic DB seed rows.
-      if(x.day_number<=2 && !marked) return;
+      if(!marked) return;
       lmap[x.day_number]={title:x.title,objective:x.objective,rule:String(x.rule_text||'').replace(/^\[LEXSPEAK_ADMIN_EDIT\]\s*/,'') ,examples:x.examples};
     });
     setProgress(map); setAttendance(a.data||[]); setAttempts(r.data||[]); setVocab(v.data||[]); setVocabProgress(vmap); setLessonOverrides(lmap);
-    const firstUnpassed=LESSONS.find(item=>!map[item.day]?.passed);
+    const startDay=Number(session?.user?.user_metadata?.lexspeak_start_day||1); const firstUnpassed=LESSONS.find(item=>item.day>=startDay&&(!map[item.day]?.passed||Number(map[item.day]?.speaking_tasks_done||0)<2));
     if(firstUnpassed) setActiveDay(firstUnpassed.day);
   };
 
@@ -222,13 +231,16 @@ export default function EnglishSpeaking({ onBack }) {
     } catch(e) { setSpeechStatus('Microphone permission দিন এবং HTTPS/localhost ব্যবহার করুন।'); }
   };
   const stopRecorder = () => { recorderRef.current?.stop(); setRecording(false); };
-  const analyseSpeech = async () => {
+  const analyseSpeech = async (taskNumber=selectedTask) => {
     const result=scoreTranscript(transcript,lesson?.examples?.[0]||'');
     setFluency(result);
     if(session?.user) {
-      const {error}=await supabase.rpc('lexspeak_save_speaking',{p_day:activeDay,p_task:selectedTask,p_transcript:transcript,p_duration:0,p_word_count:result.wordCount,p_fluency:result.fluency,p_rating:3,p_feedback:result});
-      if(error) setNotice(error.message); else setNotice('Speaking practice saved to your account.');
+      const {error}=await supabase.rpc('lexspeak_save_speaking',{p_day:activeDay,p_task:taskNumber,p_transcript:transcript,p_duration:0,p_word_count:result.wordCount,p_fluency:result.fluency,p_rating:taskNumber===2?Math.round(Object.values(dailySpeakingRubric).reduce((a,v)=>a+Number(v||0),0)/4):3,p_feedback:{...result,self_assessment:taskNumber===2?dailySpeakingRubric:null}});
+      if(error) { setNotice(error.message); return false; }
+      setNotice('Speaking practice saved to your account.');
+      return true;
     }
+    return false;
   };
   const submitDailyQuiz = async () => {
     if(Object.keys(answers).length!==5) { setNotice('সব ৫টি প্রশ্নের উত্তর দিন।'); return; }
@@ -248,13 +260,17 @@ export default function EnglishSpeaking({ onBack }) {
     else { setQuizResult(data); setNotice(data.passed?'Review passed. Next lessons can be unlocked.':'Review pass হয়নি। আবার চেষ্টা করুন।'); await loadLearnerData(); }
     setBusy(false);
   };
-  const markTaskDone = async () => {
-    const {data,error}=await supabase.from('english_learning_day_progress').select('speaking_tasks_done').eq('user_id',session.user.id).eq('day_number',activeDay).maybeSingle();
-    const count=Math.min(20,(data?.speaking_tasks_done||0)+1);
-    // Speaking task completion is recorded through the speaking RPC as well; this progress field is updated by admin-safe RPC below.
-    const {error:rpcError}=await supabase.rpc('lexspeak_mark_task_done',{p_day:activeDay,p_task:selectedTask});
-    if(error || rpcError) setNotice((error||rpcError).message);
-    else { setNotice('Practice marked complete.'); await loadLearnerData(); }
+  const markTaskDone = async (taskNumber=selectedTask) => {
+    const task = tasks.find(t=>t.number===taskNumber);
+    const words = transcript.trim().split(/\s+/).filter(Boolean).length;
+    const minimum = taskNumber===1 ? 8 : 22;
+    if(taskNumber > 2) { setNotice('ঐচ্ছিক অনুশীলন বাধ্যতামূলক Lesson completion-এ গণনা হবে না।'); return; }
+    if(words < minimum) { setNotice(`এই কাজটি সম্পন্ন করতে অন্তত ${minimum}টি spoken/transcribed word দিন। শুধু বাটন চাপলে সম্পন্ন হবে না।`); return; }
+    if(taskNumber===2 && Object.values(dailySpeakingRubric).reduce((a,v)=>a+Number(v||0),0)<12){setNotice('Speaking Test-এর চারটি rubric-এ নিজেকে ০–৫ নম্বর দিন; মোট অন্তত ১২/২০ প্রয়োজন।');return;}
+    const saved=await analyseSpeech(taskNumber); if(!saved) return;
+    const {error:rpcError}=await supabase.rpc('lexspeak_mark_task_done',{p_day:activeDay,p_task:taskNumber});
+    if(rpcError) setNotice(rpcError.message);
+    else { setNotice(`${task?.type || 'Speaking task'} সম্পন্ন হয়েছে।`); if(taskNumber===1){setTranscript('');setFluency(null);setSelectedTask(2);} await loadLearnerData(); }
   };
   const reviewVocabulary = async (id, rating) => {
     const days = rating <= 1 ? 1 : rating === 2 ? 3 : rating === 3 ? 7 : rating === 4 ? 14 : 30;
@@ -278,19 +294,109 @@ export default function EnglishSpeaking({ onBack }) {
   const saveLesson = async (e) => {
     e.preventDefault();
     const {error}=await supabase.from('english_learning_lessons').update({
-      title:editLesson.title,objective:editLesson.objective,rule_text:editDay<=2?`[LEXSPEAK_ADMIN_EDIT] ${editLesson.rule_text}`:editLesson.rule_text,updated_at:new Date().toISOString()
+      title:editLesson.title,objective:editLesson.objective,rule_text:`[LEXSPEAK_ADMIN_EDIT] ${editLesson.rule_text}`,updated_at:new Date().toISOString()
     }).eq('day_number',editDay);
     if(error) setNotice(error.message); else { setLessonOverrides(v=>({...v,[editDay]:{title:editLesson.title,objective:editLesson.objective,rule:editLesson.rule_text}})); setNotice('Lesson content updated.'); }
   };
   const unlockAllowed = async (day) => {
+    const placementStart=Number(session?.user?.user_metadata?.lexspeak_start_day||1);
+    if(day===placementStart) return true;
     const {data,error}=await supabase.rpc('lexspeak_can_access_day',{p_day:day});
     if(error) { setNotice(error.message); return false; }
     return !!data;
   };
   const chooseLesson = async (day) => {
+    if(day > 1) {
+      const previous = progress[day-1];
+      const placementStart = Number(session?.user?.user_metadata?.lexspeak_start_day || 1);
+      if(day-1 < placementStart) {
+        // Lessons below the placement start are exempt for this learner.
+      } else if(!previous?.passed || Number(previous?.speaking_tasks_done || 0) < 2) {
+        setNotice('পরবর্তী Lesson খুলতে আগের দিনের Rule Quiz, বাধ্যতামূলক Warm-up এবং Speaking Test—তিনটিই সম্পন্ন করুন।');
+        return;
+      }
+    }
     const allowed=await unlockAllowed(day);
-    if(!allowed) { setNotice('এই Lesson এখনো Locked। আগের Lesson পাস করুন এবং প্রয়োজনীয় Review সম্পন্ন করুন।'); return; }
-    setActiveDay(day); setAnswers({}); setQuizResult(null); setTab('learn');
+    if(!allowed) { setNotice('এই Lesson এখনো server-side unlock হয়নি। আগের Lesson ও প্রয়োজনীয় Speaking Test সম্পন্ন করুন।'); return; }
+    setActiveDay(day); setAnswers({}); setQuizResult(null); setSelectedTask(1); setDailySpeakingRubric({clarity:0,fluency:0,accuracy:0,taskCompletion:0}); setTab('learn');
+  };
+
+  const placementBanks = {
+    beginner: [
+      {q:'I ___ a law student.',o:['am','is','are'],a:0},
+      {q:'She ___ in Dhaka.',o:['live','lives','living'],a:1},
+      {q:'___ you ready?',o:['Is','Are','Am'],a:1},
+      {q:'I do not ___ coffee.',o:['likes','liking','like'],a:2},
+      {q:'There ___ two files on the desk.',o:['is','are','am'],a:1},
+      {q:'Yesterday, we ___ the client.',o:['meet','met','meeting'],a:1},
+      {q:'Could you ___ that again, please?',o:['repeat','repeats','repeating'],a:0},
+      {q:'I am interested ___ English.',o:['on','at','in'],a:2},
+      {q:'Which is the polite request?',o:['Give me the file.','Could I have the file, please?','You give file.'],a:1},
+      {q:'Choose the correct sentence.',o:['He does not work here.','He do not works here.','He not work here.'],a:0}
+    ],
+    intermediate: [
+      {q:'When I arrived, the meeting ___.',o:['already started','had already started','has already start'],a:1},
+      {q:'I have worked here ___ 2022.',o:['for','since','during'],a:1},
+      {q:'If I had more time, I ___ another example.',o:['will give','would give','gave'],a:1},
+      {q:'The report ___ yesterday.',o:['was submitted','submitted','has submit'],a:0},
+      {q:'She asked me where I ___.',o:['live','lived','do live'],a:1},
+      {q:'Although the evidence was limited, ___.',o:['we explained the limitation','because we explained','but we explained'],a:0},
+      {q:'The proposal depends ___ the available evidence.',o:['of','on','at'],a:1},
+      {q:'Which phrase politely qualifies disagreement?',o:['You are completely wrong.','I see your point; however…','That is nonsense.'],a:1},
+      {q:'A clear recommendation should include:',o:['a recommendation and a reason','only a strong adjective','unrelated background'],a:0},
+      {q:'Which is a suitable follow-up question?',o:['Could you give a specific example?','What?','Why you say?'],a:0},
+      {q:'The witness said that she ___ the document.',o:['had seen','has saw','did seen'],a:0},
+      {q:'Which sequence is clearest?',o:['Result, first, cause','First, next, finally','Finally, because, first'],a:1}
+    ],
+    advanced: [
+      {q:'A concise oral submission should normally begin with:',o:['a long background story','the issue and the proposition','an unrelated quotation'],a:1},
+      {q:'Which phrase appropriately qualifies uncertain evidence?',o:['The evidence proves everything.','On the material presently available…','There is no possible doubt.'],a:1},
+      {q:'Which sentence distinguishes a precedent?',o:['The cases are different in every way.','The material facts differ because…','The judge was wrong.'],a:1},
+      {q:'Which is the clearest rule-to-fact structure?',o:['Rule, material fact, application, conclusion','Conclusion repeated four times','Facts without a legal issue'],a:0},
+      {q:'A professional response to a judicial question should:',o:['ignore the question','answer directly, explain briefly, then return to the submission','repeat the opening statement'],a:1},
+      {q:'Which phrase makes a careful concession?',o:['I accept that point; however…','That point is irrelevant.','I refuse to discuss it.'],a:0},
+      {q:'Which question is best for a controlled cross-examination?',o:['Tell us everything about your life.','You signed the document on 12 May, correct?','Why are you always careless?'],a:1},
+      {q:'Which is the best neutral witness question?',o:['You were dishonest, weren’t you?','What happened after you arrived?','You agree with me, correct?'],a:1},
+      {q:'Which phrase states the relief precisely?',o:['Please do something.','For those reasons, I invite the court to grant the application.','This matter is very important.'],a:1},
+      {q:'A strong rebuttal should address:',o:['the opponent’s strongest relevant point','the opponent personally','an unrelated weakness'],a:0},
+      {q:'Which phrase best signals a distinction?',o:['Not only…, but also…','With respect, I would distinguish…','I do not care.'],a:1},
+      {q:'Which is an ethical client assurance?',o:['I guarantee you will win.','I can explain the options and risks, but cannot guarantee an outcome.','The court must agree with us.'],a:1},
+      {q:'Which structure supports an impromptu response?',o:['Point, reason, example, point','Adjective, adjective, adjective','Conclusion only'],a:0},
+      {q:'Which statement separates fact from opinion?',o:['In my view, the date is verified.','The record shows the date; my inference is…','Everyone knows it happened.'],a:1},
+      {q:'When explaining an authority, you should:',o:['state its principle and explain its relevance','read the case name only','claim it decides every issue'],a:0},
+      {q:'Which ending is most effective?',o:['Repeat every fact again.','State the precise conclusion or relief sought.','Introduce a new unrelated issue.'],a:1}
+    ]
+  };
+  const placementConfig = {
+    beginner:{label:'Beginner',marks:50,pass:42,minWritten:30,minSpeaking:10,minutes:25,startDay:1},
+    intermediate:{label:'Intermediate',marks:60,pass:56,minWritten:42,minSpeaking:14,minutes:30,startDay:61},
+    advanced:{label:'Advanced',marks:80,pass:75,minWritten:60,minSpeaking:15,minutes:40,startDay:121}
+  };
+  const submitPlacement = async () => {
+    const bank=placementBanks[placementLevel];
+    if(Object.keys(placementAnswers).length!==bank.length || !placementSpeaking.trim()) {
+      setNotice('সব প্রশ্নের উত্তর এবং Speaking response পূরণ করুন।'); return;
+    }
+    const mcq=bank.reduce((sum,q,i)=>sum+(Number(placementAnswers[i])===q.a?1:0),0);
+    const written=Math.round(mcq/bank.length*placementConfig[placementLevel].marks);
+    const words=placementSpeaking.trim().split(/\s+/).filter(Boolean).length;
+    const cfg=placementConfig[placementLevel];
+    const minimumWords=placementLevel==='beginner'?30:placementLevel==='intermediate'?60:100;
+    if(words<minimumWords){setNotice(`Speaking sample-এ অন্তত ${minimumWords}টি English word প্রয়োজন।`);return;}
+    const speakingRubric=Object.values(placementSpeakingScores).reduce((sum,v)=>sum+Number(v||0),0);
+    const total=written+speakingRubric;
+    const threshold=cfg.pass;
+    const passed=total>=threshold && written>=cfg.minWritten && speakingRubric>=cfg.minSpeaking;
+    const startDay=passed?placementConfig[placementLevel].startDay:1;
+    const {error}=await supabase.auth.updateUser({data:{
+      lexspeak_placement_level:passed?placementLevel:'beginner',
+      lexspeak_start_day:startDay,
+      lexspeak_placement_score:total,
+      lexspeak_placement_at:new Date().toISOString()
+    }});
+    if(error) { setNotice(error.message); return; }
+    setPlacementResult({written,speakingRubric,total,passed,startDay,threshold,words});
+    if(passed){setActiveDay(startDay);setAnswers({});setQuizResult(null);} setNotice(passed?'Placement result saved. আপনার recommended pathway নির্ধারিত হয়েছে।':'এই পরীক্ষার pass mark হয়নি। Beginner pathway দিয়ে শুরু করার পর আবার পরীক্ষা দিতে পারবেন।');
   };
   const filteredProfiles=adminProfiles.filter(p=>`${p.email||''} ${p.display_name||''}`.toLowerCase().includes(search.toLowerCase()));
   const totalLearners=adminProfiles.length;
@@ -326,23 +432,124 @@ export default function EnglishSpeaking({ onBack }) {
       </header>
       <div className="lexspeak-content max-w-7xl mx-auto p-4 md:p-6">
         <div className="lexspeak-tabs flex flex-wrap gap-2 mb-6">
-          {[['learn','My Learning',BookOpen],['practice','Speaking Lab',Mic],['review','Reviews',CalendarDays],['vocabulary','Vocabulary',BookMarked],...(isAdmin?[['admin','Admin Dashboard',Shield]]:[])].map(([id,label,Icon])=><button key={id} onClick={()=>setTab(id)} className={cx('flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold',tab===id?'bg-slate-900 text-white shadow':'bg-white border text-slate-600')}><Icon size={17}/>{label}</button>)}
+          {[['learn','My Learning',BookOpen],['practice','Speaking Lab',Mic],['review','Reviews',CalendarDays],['vocabulary','Vocabulary',BookMarked],['placement','Placement Test',Shield],...(isAdmin?[['admin','Admin Dashboard',Shield]]:[])].map(([id,label,Icon])=><button key={id} onClick={()=>{if(id==='practice'&&!progress[activeDay]?.passed){setNotice('প্রথমে আজকের Rule Quiz পাস করুন। তারপর Speaking Studio খুলবে।');return;}setTab(id);}} className={cx('flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold',tab===id?'bg-slate-900 text-white shadow':'bg-white border text-slate-600')}><Icon size={17}/>{label}</button>)}
         </div>
         {notice&&<div className="mb-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 p-3 flex justify-between gap-3 text-sm">{notice}<button onClick={()=>setNotice('')}><X size={16}/></button></div>}
-        {tab==='learn'&&<div className="grid lg:grid-cols-[300px_1fr] gap-5">
-          <aside className="lexspeak-course-sidebar bg-white rounded-2xl border p-4 h-fit"><div className="flex justify-between items-center"><h2 className="font-bold">Your Course</h2><span className="text-xs text-slate-500">{doneCount}/180</span></div><div className="h-2 bg-slate-100 rounded-full my-3 overflow-hidden"><div className="h-full bg-amber-400" style={{width:`${doneCount/180*100}%`}}/></div>{MONTHS.map((m,mi)=><div key={m} className="mb-4"><p className="text-xs uppercase tracking-wider font-bold text-slate-400 mb-2">Month {mi+1} · {m}</p><div className="grid grid-cols-5 gap-1">{LESSONS.filter(l=>l.month===mi+1).map(l=>{const passed=progress[l.day]?.passed;const locked=l.day>1&&!passed&&!progress[l.day-1]?.passed;return <button key={l.day} onClick={()=>chooseLesson(l.day)} title={`Day ${l.day}: ${l.title}`} className={cx('h-9 rounded-lg text-xs font-bold',passed?'bg-emerald-100 text-emerald-700':l.day===activeDay?'bg-slate-900 text-white':locked?'bg-slate-100 text-slate-400':'bg-amber-100 text-amber-800')}>{passed?<Check size={13} className="mx-auto"/>:locked?<Lock size={12} className="mx-auto"/>:l.day}</button>})}</div></div>)}</aside>
+        {tab==='learn'&&<div className="lexspeak-learning-layout">
+          <details className="lexspeak-course-mobile">
+            <summary><span><b>আপনার Course Path</b><small>{doneCount}/180 lessons · Day {activeDay}</small></span><span className="lexspeak-mobile-progress">{Math.round(doneCount/180*100)}%</span></summary>
+            <div className="lexspeak-mobile-course-body">
+              {TRACKS.map(track=><section key={track.id} className="mb-4">
+                <p className="text-xs uppercase tracking-wide font-bold text-slate-500 mb-2">{track.label} · Day {track.startDay}–{track.endDay}</p>
+                <div className="grid grid-cols-8 gap-1">{LESSONS.filter(l=>l.day>=track.startDay&&l.day<=track.endDay).map(l=>{
+                  const passed=progress[l.day]?.passed;
+                  const locked=l.day>1&&!passed&&l.day>Number(session?.user?.user_metadata?.lexspeak_start_day||1)&&(!progress[l.day-1]?.passed||Number(progress[l.day-1]?.speaking_tasks_done||0)<2);
+                  return <button key={l.day} onClick={()=>chooseLesson(l.day)} className={cx('lexspeak-day-button',passed?'is-passed':l.day===activeDay?'is-active':locked?'is-locked':'is-open')}>{passed?<Check size={13}/>:locked?<Lock size={12}/>:l.day}</button>;
+                })}</div>
+              </section>)}
+            </div>
+          </details>
+          <aside className="lexspeak-course-sidebar">
+            <div className="flex justify-between items-center"><h2 className="font-bold">Your Course</h2><span className="text-xs text-slate-500">{doneCount}/180</span></div>
+            <div className="h-2 bg-slate-100 rounded-full my-3 overflow-hidden"><div className="h-full bg-amber-400" style={{width:`${doneCount/180*100}%`}}/></div>
+            {TRACKS.map(track=><div key={track.id} className="mb-5">
+              <p className="text-xs uppercase tracking-wider font-bold text-slate-400 mb-1">{track.label} · {track.startDay}–{track.endDay}</p>
+              <p className="text-xs text-slate-500 mb-2">{track.title}</p>
+              <div className="grid grid-cols-5 gap-1">{LESSONS.filter(l=>l.day>=track.startDay&&l.day<=track.endDay).map(l=>{
+                const passed=progress[l.day]?.passed;
+                const startDay=Number(session?.user?.user_metadata?.lexspeak_start_day||1);
+                const exempt=l.day<startDay;
+                const locked=l.day>1&&!passed&&!exempt&&(!progress[l.day-1]?.passed||Number(progress[l.day-1]?.speaking_tasks_done||0)<2);
+                return <button key={l.day} onClick={()=>chooseLesson(l.day)} title={`Day ${l.day}: ${l.title}`} className={cx('lexspeak-day-button',passed?'is-passed':exempt?'is-exempt':l.day===activeDay?'is-active':locked?'is-locked':'is-open')}>{passed?<Check size={13}/>:exempt?<span>✓</span>:locked?<Lock size={12}/>:l.day}</button>;
+              })}</div>
+            </div>)}
+          </aside>
           <main className="lexspeak-lesson-main space-y-5">
-            <section className="bg-gradient-to-r from-slate-950 to-slate-800 text-white rounded-2xl p-6 md:p-8"><div className="text-amber-300 text-xs font-bold tracking-[.2em]">DAY {lesson.day} · MONTH {lesson.month} · {lesson.level.toUpperCase()}</div><h1 className="text-3xl font-bold mt-2">{lesson.title}</h1><p className="text-slate-300 mt-2">{lesson.objective}</p><div className="flex gap-3 mt-5 flex-wrap"><span className="bg-white/10 px-3 py-2 rounded-lg text-sm">{completedTasks}/20 practice tasks</span><span className="bg-white/10 px-3 py-2 rounded-lg text-sm">{progress[activeDay]?.passed?'Quiz passed':'Quiz required · 80%'}</span></div></section>
-            <section className="grid md:grid-cols-2 gap-4"><article className="lexspeak-rule-card bg-white border rounded-2xl p-5"><h3 className="font-bold flex gap-2 items-center"><BookOpen size={18}/> Today’s rule</h3><p className="text-slate-600 leading-7 mt-3">{lesson.rule}</p>{lesson.rule_bn&&<p className="bn-text text-slate-700 leading-8 mt-3 p-3 rounded-xl bg-blue-50/80">{lesson.rule_bn}</p>}</article><article className="lexspeak-listen-card bg-white border rounded-2xl p-5"><h3 className="font-bold flex gap-2 items-center"><Volume2 size={18}/> Listen and repeat</h3>{lesson.examples.map((x,i)=><div className="flex gap-2 items-center justify-between border-b last:border-0 py-2" key={i}><div className="min-w-0"><p className="text-sm font-semibold">{x}</p>{lesson.exampleTranslations?.[i]&&<p className="bn-text text-sm text-slate-600 mt-1">{lesson.exampleTranslations[i]}</p>}</div><button onClick={()=>speak(x)} className="lexspeak-icon-button" aria-label="শুনুন"><Play size={17}/></button></div>)}</article></section>
-            <section className="lexspeak-quiz-card bg-white border rounded-2xl p-5" aria-labelledby="daily-rule-quiz-title"><div className="flex flex-wrap items-center justify-between gap-2 mb-3"><div><p className="text-xs font-bold tracking-wider text-amber-700">STEP 03 · CHECK YOUR UNDERSTANDING</p><h3 id="daily-rule-quiz-title" className="font-bold mt-1">আজকের নিয়মের কুইজ</h3></div><span className="rounded-full bg-amber-100 text-amber-900 px-3 py-1 text-xs font-bold">Pass mark {PASS_MARK}%</span></div><p className="text-sm text-slate-600 mb-2">শুধু আজকের শেখা নিয়ম থেকেই প্রশ্ন করা হয়েছে। প্রতিটি প্রশ্নের উত্তর নির্বাচন করে জমা দিন।</p>{dailyQuiz.map((q,i)=><div key={i} className="border-b py-3"><p className="font-semibold text-sm mb-2">{i+1}. {q.q}</p><div className="grid md:grid-cols-3 gap-2">{q.options.map((o,j)=><button type="button" key={j} onClick={()=>{setAnswers(a=>({...a,[i+1]:j}));setQuizResult(null);}} className={cx('lexspeak-answer text-left text-sm p-3 rounded-lg border',answers[i+1]===j?'is-selected':'')}>{String.fromCharCode(65+j)}. {o}</button>)}</div>{quizResult&&<div className={cx('mt-2 rounded-xl p-3 text-sm',answers[i+1]===q.answer?'bg-emerald-50 text-emerald-800':'bg-rose-50 text-rose-800')}><b>{answers[i+1]===q.answer?'সঠিক উত্তর।':'সঠিক উত্তর: '+q.options[q.answer]}</b><p className="mt-1">{q.why}</p></div>}</div>)}<div className="flex flex-wrap items-center gap-3 mt-4"><button disabled={busy} onClick={submitDailyQuiz} className="lexspeak-primary-button disabled:opacity-50">{busy?'পরীক্ষা হচ্ছে…':'কুইজ জমা দিন'}</button>{quizResult&&<span className="text-sm font-bold">{quizResult.score}% · {quizResult.passed?'উত্তীর্ণ':'আবার চেষ্টা করুন'}</span>}</div></section>
-<section className="lexspeak-practice-section bg-white border rounded-2xl p-5"><div className="flex justify-between items-center"><h3 className="font-bold">Speaking Studio · ২০টি অনুশীলন</h3><span className="text-xs text-slate-500">Daily practice</span></div><div className="grid md:grid-cols-2 gap-2 mt-4">{tasks.map(t=><button key={t.id} onClick={()=>{setSelectedTask(t.number);setTab('practice');}} className="lexspeak-practice-card text-left border rounded-xl p-3 hover:border-amber-400"><span className="text-[10px] text-amber-700 font-bold">{String(t.number).padStart(2,'0')} · {t.type}</span><p className="text-sm mt-1">{t.prompt}</p></button>)}</div></section>
+            <section className="lexspeak-lesson-hero">
+              <div className="text-amber-300 text-xs font-bold tracking-[.18em]">{lesson.level.toUpperCase()} · DAY {lesson.day} / 180</div>
+              <h1 className="text-2xl md:text-3xl font-bold mt-2">{lesson.title}</h1>
+              <p className="text-slate-200 mt-2 leading-7">{lesson.objective}</p>
+              <div className="flex gap-2 mt-4 flex-wrap"><span className="lexspeak-hero-pill">{lesson.focus}</span><span className="lexspeak-hero-pill">{progress[activeDay]?.passed?'Rule quiz passed':'Rule quiz · 80% required'}</span><span className="lexspeak-hero-pill">Speaking {Math.min(2,Number(progress[activeDay]?.speaking_tasks_done||0))}/2</span></div>
+            </section>
+            <section className="grid md:grid-cols-2 gap-4">
+              <article className="lexspeak-rule-card"><span className="lexspeak-step-label">STEP 01 · UNDERSTAND</span><h3 className="font-bold flex gap-2 items-center mt-1"><BookOpen size={18}/> Today’s language pattern</h3><p className="text-slate-700 leading-7 mt-3">{lesson.rule}</p><p className="bn-text text-slate-700 leading-8 mt-3 p-3 rounded-xl bg-blue-50/80">{lesson.rule_bn}</p></article>
+              <article className="lexspeak-listen-card"><span className="lexspeak-step-label">STEP 02 · LISTEN & NOTICE</span><h3 className="font-bold flex gap-2 items-center mt-1"><Volume2 size={18}/> Model sentences</h3>{lesson.examples.map((x,i)=><div className="flex gap-2 items-center justify-between border-b last:border-0 py-2" key={i}><div className="min-w-0"><p className="text-sm font-semibold">{x}</p>{lesson.exampleTranslations?.[i]&&<p className="bn-text text-sm text-slate-600 mt-1">{lesson.exampleTranslations[i]}</p>}</div><button onClick={()=>speak(x)} className="lexspeak-icon-button" aria-label="শুনুন"><Play size={17}/></button></div>)}</article>
+            </section>
+            {spacedReviewLessons.length>0&&<section className="lexspeak-recall-card">
+              <div className="flex flex-wrap items-center justify-between gap-2"><div><span className="lexspeak-step-label">SPACED RETRIEVAL · MEMORY REFRESH</span><h3 className="font-bold text-lg mt-1">আগের পাঠ মনে করে বলুন</h3></div><span className="text-xs text-slate-500">Day 1 · 3 · 7 · 14 · 30 · 60</span></div>
+              <p className="text-sm text-slate-600 mt-2">প্রথমে বাংলা অর্থ দেখে ইংরেজি বাক্যটি মুখে বলুন। তারপর উত্তর খুলে মিলিয়ে নিন—শুধু আবার পড়ে যাবেন না।</p>
+              <div className="grid sm:grid-cols-2 gap-2 mt-3">{spacedReviewLessons.map(old=><article key={old.day} className="lexspeak-recall-item"><small>DAY {old.day} · {old.title}</small><p className="bn-text mt-1">{old.exampleTranslations?.[0]||old.title}</p>{revealedRecall[old.day]?<div className="mt-2 flex items-center justify-between gap-2"><b className="text-sm">{old.examples[0]}</b><button onClick={()=>speak(old.examples[0])} className="lexspeak-icon-button"><Volume2 size={15}/></button></div>:<button onClick={()=>setRevealedRecall(v=>({...v,[old.day]:true}))} className="lexspeak-reveal-button mt-2">উত্তর দেখুন</button>}</article>)}</div>
+            </section>}
+            <section className="lexspeak-quiz-card" aria-labelledby="daily-rule-quiz-title">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3"><div><p className="lexspeak-step-label">STEP 03 · RETRIEVE & CHECK</p><h3 id="daily-rule-quiz-title" className="font-bold mt-1 text-lg">আজকের নিয়মের কুইজ</h3></div><span className="rounded-full bg-amber-100 text-amber-900 px-3 py-1 text-xs font-bold">Pass mark {PASS_MARK}%</span></div>
+              <p className="text-sm text-slate-600 mb-2">এই পাঁচটি প্রশ্ন আজকের নির্দিষ্ট বিষয় ও উদাহরণ থেকে তৈরি। আগে নিজে উত্তর দিন, তারপর ব্যাখ্যা দেখুন।</p>
+              {dailyQuiz.map((q,i)=><div key={i} className="border-b border-slate-200 py-3"><p className="font-semibold text-sm mb-2">{i+1}. {q.q}</p><div className="grid md:grid-cols-3 gap-2">{q.options.map((o,j)=><button type="button" key={j} onClick={()=>{setAnswers(a=>({...a,[i+1]:j}));setQuizResult(null);}} className={cx('lexspeak-answer text-left text-sm p-3 rounded-lg border',answers[i+1]===j?'is-selected':'')}>{String.fromCharCode(65+j)}. {o}</button>)}</div>{quizResult&&<div className={cx('mt-2 rounded-xl p-3 text-sm',answers[i+1]===q.answer?'bg-emerald-50 text-emerald-800':'bg-rose-50 text-rose-800')}><b>{answers[i+1]===q.answer?'সঠিক উত্তর।':'সঠিক উত্তর: '+q.options[q.answer]}</b><p className="mt-1">{q.why}</p></div>}</div>)}
+              <div className="flex flex-wrap items-center gap-3 mt-4"><button disabled={busy} onClick={submitDailyQuiz} className="lexspeak-primary-button disabled:opacity-50">{busy?'পরীক্ষা হচ্ছে…':'আজকের কুইজ জমা দিন'}</button>{quizResult&&<span className="text-sm font-bold">{quizResult.score}% · {quizResult.passed?'উত্তীর্ণ':'আবার চেষ্টা করুন'}</span>}</div>
+            </section>
+            <section className="lexspeak-speaking-cta">
+              <div><span className="lexspeak-step-label">STEP 04 · SPEAK TO UNLOCK</span><h3 className="text-lg font-bold mt-1">আজকের Speaking Studio</h3><p className="text-sm text-slate-600 mt-1">আজকের নিয়মের ওপর বাধ্যতামূলক Warm-up এবং একটি Speaking Test সম্পন্ন করুন।</p></div>
+              <button onClick={()=>{setSelectedTask(1);setTab('practice');}} className="lexspeak-primary-button">Speaking Studio খুলুন <ChevronRight size={17}/></button>
+            </section>
           </main>
         </div>}
-        {tab==='practice'&&<div className="grid lg:grid-cols-2 gap-5">
-          <section className="bg-white border rounded-2xl p-5"><p className="text-xs text-amber-700 font-bold">SPEAKING LAB · DAY {activeDay}</p><h2 className="text-2xl font-bold mt-2">{tasks[selectedTask-1]?.type}</h2><p className="text-slate-600 mt-2">{tasks[selectedTask-1]?.prompt}</p><div className="flex flex-wrap gap-2 mt-5"><button onClick={()=>speak(tasks[selectedTask-1]?.prompt)} className="lexspeak-secondary-button flex gap-2 items-center"><Volume2 size={17}/> Listen</button><button onPointerDown={startRecognition} onPointerUp={stopRecognition} onPointerLeave={()=>{if(recording) stopRecognition();}} className={cx('lexspeak-record-button flex gap-2 items-center select-none touch-none',recording?'is-recording':'')}><Mic size={17}/>{recording?'Release to stop':'Hold to speak'}</button><button onClick={startRecorder} className="border px-4 py-3 rounded-xl flex gap-2 items-center"><MicOff size={17}/> Record audio</button><button onClick={stopRecorder} className="border px-4 py-3 rounded-xl">Stop recording</button></div><p className="text-xs text-slate-500 mt-3">{speechStatus}</p><textarea value={transcript} onChange={e=>setTranscript(e.target.value)} rows={5} className="w-full border rounded-xl p-3 mt-4" placeholder="Your speech transcript appears here. You can also type it for self-review."/><div className="flex gap-2 mt-3"><button onClick={analyseSpeech} className="lexspeak-success-button">Analyse & Save</button><button onClick={()=>{setTranscript('');setFluency(null);}} className="border px-4 py-3 rounded-xl"><RotateCcw size={16}/></button><button onClick={markTaskDone} className="lexspeak-primary-button">অনুশীলন সম্পন্ন</button></div>{fluency&&<div className="mt-4 rounded-xl bg-emerald-50 p-4"><b>Practice fluency score: {fluency.fluency}/100</b><p className="text-sm mt-1">{fluency.wordCount} words · {fluency.uniqueWords} unique words · {fluency.fillerCount} fillers</p><p className="text-xs text-slate-600 mt-2">এটি Transcript-ভিত্তিক practice indicator, বৈজ্ঞানিক pronunciation diagnosis নয়।</p></div>}<audio ref={audioRef} controls className="w-full mt-3"/></section>
-          <section className="bg-white border rounded-2xl p-5"><h2 className="text-xl font-bold">Guided Role-play</h2><p className="text-sm text-slate-500 mt-1">API-free scripted conversation partner</p><div className="mt-4 bg-slate-50 rounded-xl p-4"><p className="text-xs text-amber-700 font-bold">{scenarios[roleplayIndex]?.category}</p><h3 className="font-bold mt-1">{scenarios[roleplayIndex]?.title}</h3><p className="text-sm mt-2">{scenarios[roleplayIndex]?.opening}</p><p className="text-sm mt-2 text-slate-500">Your task: {scenarios[roleplayIndex]?.task}</p><button onClick={()=>speak(scenarios[roleplayIndex]?.opening)} className="text-amber-700 text-sm mt-3 flex gap-2"><Volume2 size={16}/> Listen to partner</button></div><textarea value={roleplayInput} onChange={e=>setRoleplayInput(e.target.value)} className="w-full border rounded-xl p-3 mt-3" rows={4} placeholder="Write or dictate your response..."/><button onClick={async()=>{const text=roleplayInput.trim();const feedback=text.length>80?'Good response. Try to make your point more concise, then support it with a reason and an example.':'Try adding a clear point, one reason and a specific example. Ask a follow-up question to continue the conversation.';setRoleplayReply(feedback);if(text){const {error}=await supabase.rpc('lexspeak_save_roleplay',{p_scenario_id:scenarios[roleplayIndex].id,p_prompt:scenarios[roleplayIndex].task,p_response:text,p_feedback:feedback});if(error)setNotice(error.message);else setNotice('Role-play response saved.');}}} className="mt-2 bg-slate-900 text-white px-4 py-3 rounded-xl">Check & save response</button>{roleplayReply&&<div className="bg-amber-50 rounded-xl p-3 mt-3 text-sm">{roleplayReply}</div>}<button onClick={()=>{setRoleplayIndex((roleplayIndex+1)%scenarios.length);setRoleplayInput('');setRoleplayReply('');}} className="mt-3 border rounded-xl px-4 py-2">Next scenario <ChevronRight size={16}/></button></section>
+        {tab==='placement'&&<section className="lexspeak-placement-page">
+          <div className="lexspeak-lesson-hero"><span className="text-amber-300 text-xs font-bold tracking-widest">LEXSpeak · ENTRY ASSESSMENT</span><h1 className="text-3xl font-bold mt-2">আপনার উপযুক্ত Level নির্ধারণ করুন</h1><p className="text-slate-200 mt-2">Beginner থেকে শুরু করা বাধ্যতামূলক নয়। আগে নিজের বর্তমান দক্ষতার সঙ্গে মিলিয়ে একটি Placement Test দিন।</p></div>
+          <div className="lexspeak-placement-card">
+            <label className="font-bold">কোন স্তরের পরীক্ষা দেবেন?</label>
+            <div className="grid sm:grid-cols-3 gap-2 mt-3">{Object.entries(placementConfig).map(([key,v])=><button key={key} onClick={()=>{setPlacementLevel(key);setPlacementAnswers({});setPlacementSpeakingScores({clarity:0,fluency:0,accuracy:0,interaction:0});setPlacementResult(null);}} className={cx('lexspeak-placement-level',placementLevel===key?'is-selected':'')}><b>{v.label}</b><span>{v.marks} written marks</span><small>{v.minutes} minutes</small></button>)}</div>
+            <div className="mt-4 rounded-xl bg-slate-50 p-3 text-sm">Pass mark: <b>{placementConfig[placementLevel].pass}/{placementConfig[placementLevel].marks+20}</b> (written test + 4-part self-rated speaking rubric)</div>
+            {placementBanks[placementLevel].map((q,i)=><div key={i} className="py-3 border-b"><p className="font-semibold">{i+1}. {q.q}</p><div className="grid sm:grid-cols-3 gap-2 mt-2">{q.o.map((o,j)=><button key={j} onClick={()=>{setPlacementAnswers(a=>({...a,[i]:j}));setPlacementResult(null);}} className={cx('lexspeak-answer text-left p-3 rounded-lg border',placementAnswers[i]===j?'is-selected':'')}>{String.fromCharCode(65+j)}. {o}</button>)}</div></div>)}
+            <div className="mt-4"><label className="font-bold">Speaking sample · 60–90 seconds</label><p className="text-sm text-slate-500 mt-1">নিজের অভিজ্ঞতা, মতামত বা পেশাগত বিষয় নিয়ে ইংরেজিতে লিখিত Transcript দিন। সম্ভব হলে মাইক্রোফোনে বলে Transcript তৈরি করুন।</p><textarea value={placementSpeaking} onChange={e=>{setPlacementSpeaking(e.target.value);setPlacementResult(null);}} rows={5} className="w-full border rounded-xl p-3 mt-2" placeholder="Type or dictate your English speaking response…"/>
+              <div className="grid sm:grid-cols-2 gap-3 mt-3">{[['clarity','Clarity · বক্তব্য কতটা পরিষ্কার'],['fluency','Fluency · কতটা সাবলীল'],['accuracy','Accuracy · বাক্য কতটা সঠিক'],['interaction','Interaction · প্রশ্নের উত্তর ও প্রসঙ্গ']].map(([key,label])=><label key={key} className="text-sm font-semibold">{label}<select value={placementSpeakingScores[key]} onChange={e=>setPlacementSpeakingScores(v=>({...v,[key]:Number(e.target.value)}))} className="block w-full border rounded-lg p-2 mt-1">{[0,1,2,3,4,5].map(n=><option key={n} value={n}>{n}/5</option>)}</select></label>)}</div>
+              <p className="text-xs text-slate-500 mt-2">এই ২০ নম্বর শিক্ষার্থীর নিজের rubric rating। Advanced placement চূড়ান্ত করতে পরে live oral assessment/পরীক্ষকের যাচাই প্রয়োজন।</p></div>
+            <button onClick={submitPlacement} className="lexspeak-primary-button mt-4">পরীক্ষা জমা দিন ও ফলাফল দেখুন</button>
+            {placementResult&&<div className="mt-4 rounded-2xl bg-emerald-50 border border-emerald-200 p-4"><b>{placementResult.passed?'পরীক্ষায় উত্তীর্ণ':'এই স্তরের pass mark হয়নি'}</b><p className="text-sm mt-1">Written: {placementResult.written} · Speaking indicator: {placementResult.speakingRubric}/20 · Total: {placementResult.total} · Required: {placementResult.threshold}</p><p className="text-sm mt-2">{placementResult.passed?`Recommended start: Day ${placementResult.startDay}. Speaking অংশটি আপনার self-assessment; এটি স্বাধীন পরীক্ষকের মূল্যায়ন বা CEFR certification নয়।`:'Beginner pathway দিয়ে শুরু করে পরে আবার পরীক্ষা দিন।'}</p>{placementResult.passed&&<button onClick={()=>{setActiveDay(placementResult.startDay);setTab('learn');}} className="lexspeak-primary-button mt-3">প্রস্তাবিত Level শুরু করুন</button>}</div>}
+          </div>
+        </section>}
+        {tab==='practice'&&<div className="lexspeak-speaking-studio">
+          <section className="lexspeak-speaking-header"><div><span className="lexspeak-step-label">DAY {activeDay} · {lesson.level.toUpperCase()}</span><h1 className="text-2xl md:text-3xl font-bold mt-1">Speaking Studio</h1><p className="text-slate-600 mt-2">আজকের Lesson: <b>{lesson.title}</b>। এই Studio-তে অন্য কোনো দিনের বা অন্য বিষয়ের Prompt থাকবে না।</p></div><div className="lexspeak-speaking-progress"><b>{Math.min(2,Number(progress[activeDay]?.speaking_tasks_done||0))}/2</b><span>Mandatory tasks</span></div></section>
+          <div className="lexspeak-speaking-grid">
+            <section className="lexspeak-speaking-card">
+              <div className="flex flex-wrap items-center justify-between gap-2"><div><span className="lexspeak-step-label">MANDATORY 01</span><h2 className="text-xl font-bold mt-1">Warm-up</h2></div><span className="lexspeak-required-pill">Required · 1–2 min</span></div>
+              <p className="text-slate-700 leading-7 mt-3">{lesson.warmup}</p>
+              <div className="lexspeak-target-note"><b>আজকের ভাষা ব্যবহার করুন</b><p>{lesson.chunks?.join(' · ')}</p></div>
+              <div className="lexspeak-audio-actions"><button onClick={()=>speak(lesson.examples.join(' '))} className="lexspeak-secondary-button"><Volume2 size={17}/> Model শুনুন</button><button onPointerDown={startRecognition} onPointerUp={stopRecognition} onPointerLeave={()=>{if(recording) stopRecognition();}} className={cx('lexspeak-record-button',recording?'is-recording':'')}><Mic size={17}/>{recording?'বলুন…':'Hold to speak'}</button><button onClick={startRecorder} className="lexspeak-secondary-button"><MicOff size={17}/> Record audio</button><button onClick={stopRecorder} className="lexspeak-secondary-button">Stop</button></div>
+              <p className="text-xs text-slate-500 mt-2">{speechStatus}</p>
+              <textarea value={transcript} onChange={e=>setTranscript(e.target.value)} rows={4} className="lexspeak-transcript mt-3" placeholder="আপনার বলা ইংরেজি এখানে Transcript হিসেবে আসবে। চাইলে নিজেও লিখতে পারেন।"/>
+              <div className="flex flex-wrap gap-2 mt-3"><button onClick={()=>analyseSpeech(1)} className="lexspeak-success-button">Analyse & Save</button><button onClick={()=>{setTranscript('');setFluency(null);}} className="lexspeak-secondary-button"><RotateCcw size={16}/> আবার বলুন</button><button onClick={()=>markTaskDone(1)} disabled={Number(progress[activeDay]?.speaking_tasks_done||0)>=1} className="lexspeak-primary-button">{Number(progress[activeDay]?.speaking_tasks_done||0)>=1?'Warm-up completed':'Warm-up সম্পন্ন করুন'}</button></div>
+              {fluency&&<div className="lexspeak-feedback"><b>Practice indicator: {fluency.fluency}/100</b><p>{fluency.wordCount} words · {fluency.uniqueWords} unique words · {fluency.fillerCount} fillers</p><small>এটি Transcript-ভিত্তিক অনুশীলন সূচক; উচ্চারণের স্বয়ংক্রিয় নির্ভুল মূল্যায়ন নয়।</small></div>}
+              <audio ref={audioRef} controls className="w-full mt-3"/>
+            </section>
+            <section className="lexspeak-speaking-card">
+              <div className="flex flex-wrap items-center justify-between gap-2"><div><span className="lexspeak-step-label">MANDATORY 02</span><h2 className="text-xl font-bold mt-1">Speaking Test</h2></div><span className="lexspeak-required-pill">Required · 60–120 sec</span></div>
+              <p className="text-slate-700 leading-7 mt-3">{lesson.speakingTest}</p>
+              <div className="lexspeak-test-rubric"><b>নিজের বক্তব্য যাচাই করুন</b><ul><li>আজকের target pattern অন্তত ২ বার ব্যবহার করেছি।</li><li>বিষয় থেকে সরে যাইনি এবং পূর্ণ বাক্য বলেছি।</li><li>একটি কারণ, উদাহরণ বা প্রাসঙ্গিক তথ্য দিয়েছি।</li><li>শেষে বক্তব্যটি পরিষ্কারভাবে শেষ করেছি।</li></ul></div>
+              <div className="grid sm:grid-cols-2 gap-3 mt-3">{[['clarity','Clarity'],['fluency','Fluency'],['accuracy','Accuracy'],['taskCompletion','আজকের Task সম্পন্ন']].map(([key,label])=><label key={key} className="text-sm font-semibold">{label} · ০–৫<select value={dailySpeakingRubric[key]} onChange={e=>setDailySpeakingRubric(v=>({...v,[key]:Number(e.target.value)}))} className="block w-full border rounded-lg p-2 mt-1 bg-white">{[0,1,2,3,4,5].map(n=><option key={n} value={n}>{n}/5</option>)}</select></label>)}</div>
+              <p className="text-xs text-slate-500 mt-2">Self-assessment rubric; এটি স্বয়ংক্রিয় pronunciation বা examiner score নয়।</p>
+              <div className="lexspeak-audio-actions"><button onClick={()=>speak(lesson.speakingTest)} className="lexspeak-secondary-button"><Volume2 size={17}/> Test instruction শুনুন</button><button onPointerDown={startRecognition} onPointerUp={stopRecognition} onPointerLeave={()=>{if(recording) stopRecognition();}} className={cx('lexspeak-record-button',recording?'is-recording':'')}><Mic size={17}/>{recording?'বলুন…':'Hold to speak'}</button></div>
+              <textarea value={transcript} onChange={e=>setTranscript(e.target.value)} rows={5} className="lexspeak-transcript mt-3" placeholder="আপনার Speaking Test-এর বক্তব্য লিখুন বা Speech Recognition দিয়ে বলুন…"/>
+              <div className="flex flex-wrap gap-2 mt-3"><button onClick={()=>analyseSpeech(2)} className="lexspeak-success-button">Analyse & Save</button><button onClick={()=>markTaskDone(2)} disabled={Number(progress[activeDay]?.speaking_tasks_done||0)<1||Number(progress[activeDay]?.speaking_tasks_done||0)>=2} className="lexspeak-primary-button">{Number(progress[activeDay]?.speaking_tasks_done||0)>=2?'Speaking Test completed':Number(progress[activeDay]?.speaking_tasks_done||0)<1?'আগে Warm-up সম্পন্ন করুন':'Speaking Test জমা দিন'}</button></div>
+              <p className="text-xs text-slate-500 mt-2">Speaking Test-এর জন্য অন্তত ২২টি transcript word প্রয়োজন। Transcript length fluency practice indicator; একে উচ্চারণ বা CEFR score হিসেবে দেখানো হবে না।</p>
+            </section>
+          </div>
+          <section className="lexspeak-optional-card"><div><span className="lexspeak-step-label">OPTIONAL · SAME LESSON ONLY</span><h3 className="font-bold text-lg mt-1">আরও অনুশীলন করতে চান?</h3><p className="text-sm text-slate-600">সবগুলোই আজকের একই বিষয়কে ঘিরে। এগুলো বাধ্যতামূলক নয়।</p></div><div className="grid md:grid-cols-3 gap-2 mt-3">{tasks.filter(t=>t.number>2).map(t=><button key={t.number} onClick={()=>{setSelectedTask(t.number);setTranscript('');setNotice(t.prompt);}} className="lexspeak-optional-task"><b>{t.type}</b><span>{t.prompt}</span></button>)}</div></section>
         </div>}
-        {tab==='review'&&<div className="grid md:grid-cols-2 gap-5"><section className="bg-white border rounded-2xl p-5"><h2 className="text-xl font-bold">Review Centre</h2><p className="text-sm text-slate-500 mt-1">Weekly review is due every Sunday; monthly review is due on the final day. Missed reviews remain due. 80% required.</p><div className="mt-4 space-y-3"><div className="border rounded-xl p-4"><b>Weekly Review · Sunday</b><p className="text-sm text-slate-500">{dueWeekly?'Due now':'Not due / already passed'}</p><button disabled={!dueWeekly} onClick={()=>submitReview('weekly')} className="mt-2 bg-slate-900 text-white rounded-lg px-4 py-2 disabled:opacity-40">Submit weekly review</button></div><div className="border rounded-xl p-4"><b>Monthly Review · Last day of month</b><p className="text-sm text-slate-500">{dueMonthly?'Due now':'Not due / already passed'}</p><button disabled={!dueMonthly} onClick={()=>submitReview('monthly')} className="mt-2 bg-slate-900 text-white rounded-lg px-4 py-2 disabled:opacity-40">Submit monthly review</button></div></div></section><section className="bg-white border rounded-2xl p-5"><h3 className="font-bold mb-3">Review Quiz</h3>{QUIZ.map((q,i)=><div key={i} className="border-b py-3"><p className="text-sm font-medium">{i+1}. {q.q}</p><div className="grid gap-1 mt-2">{q.options.map((o,j)=><button key={j} onClick={()=>setAnswers(a=>({...a,[i+1]:j}))} className={cx('text-left text-sm p-2 rounded-lg border',answers[i+1]===j?'bg-amber-50 border-amber-400':'')}>{o}</button>)}</div></div>)}</section></div>}
+        {tab==='review'&&<div className="grid md:grid-cols-2 gap-5">
+          <section className="bg-white border rounded-2xl p-5">
+            <h2 className="text-xl font-bold">Review Centre</h2>
+            <p className="text-sm text-slate-500 mt-1">Weekly review প্রতি রবিবার এবং Monthly review মাসের শেষ দিনে বাধ্যতামূলক। মিস হলে review due থাকবে। Pass mark 80%।</p>
+            <div className="mt-4 space-y-3">
+              <div className="border rounded-xl p-4 bg-blue-50/60"><b>Weekly Review · Sunday</b><p className="text-sm text-slate-500">{dueWeekly?'Due now':'Not due / already passed'}</p><button disabled={!dueWeekly} onClick={()=>{setReviewType('weekly');setAnswers({});setQuizResult(null);}} className="mt-2 lexspk-review-button">Weekly review শুরু করুন</button></div>
+              <div className="border rounded-xl p-4 bg-violet-50/60"><b>Monthly Review · Last day of month</b><p className="text-sm text-slate-500">{dueMonthly?'Due now':'Not due / already passed'}</p><button disabled={!dueMonthly} onClick={()=>{setReviewType('monthly');setAnswers({});setQuizResult(null);}} className="mt-2 lexspk-review-button">Monthly review শুরু করুন</button></div>
+            </div>
+          </section>
+          <section className="bg-white border rounded-2xl p-5">
+            <div className="flex justify-between gap-2 items-center flex-wrap"><div><h3 className="font-bold">Review Quiz</h3><p className="text-xs text-slate-500 mt-1">{reviewType==='weekly'?'সাম্প্রতিক ৭ দিনের পাঠ':'সাম্প্রতিক ৩০ দিনের পাঠ'} থেকে প্রশ্ন</p></div><span className="text-xs font-bold rounded-full bg-amber-100 text-amber-900 px-3 py-1">{reviewType==='weekly'?'Weekly':'Monthly'} · 80%</span></div>
+            {reviewQuiz.map((q,i)=><div key={i} className="border-b py-3"><p className="text-sm font-medium">{i+1}. {q.q}</p><div className="grid gap-1 mt-2">{q.options.map((o,j)=><button key={j} onClick={()=>setAnswers(a=>({...a,[i+1]:j}))} className={cx('text-left text-sm p-3 rounded-lg border',answers[i+1]===j?'bg-amber-50 border-amber-400':'')}>{String.fromCharCode(65+j)}. {o}</button>)}</div></div>)}
+            <button disabled={busy||(reviewType==='weekly'?!dueWeekly:!dueMonthly)} onClick={()=>submitReview(reviewType)} className="lexspeak-primary-button mt-4">Review জমা দিন</button>
+            {quizResult&&<p className="mt-3 text-sm font-bold">{quizResult.score}% · {quizResult.passed?'Review passed':'আবার চেষ্টা করুন'}</p>}
+          </section>
+        </div>}
         {tab==='vocabulary'&&<div className="bg-white border rounded-2xl p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-bold">Contextual Vocabulary</h2><p className="text-sm text-slate-500">শব্দ, Word Family, অর্থ এবং বাস্তব বাক্যে ব্যবহার</p></div><input value={vocabQuery} onChange={e=>setVocabQuery(e.target.value)} placeholder="Search vocabulary…" className="border rounded-lg p-2"/></div><div className="grid md:grid-cols-2 lg:grid-cols-3 gap-3 mt-4">{vocab.filter(v=>`${v.headword} ${v.simple_meaning} ${v.context_area}`.toLowerCase().includes(vocabQuery.toLowerCase())).map(v=><article key={v.id} className="border rounded-xl p-4"><b>{v.headword}</b><span className="text-xs text-amber-700 ml-2">{v.part_of_speech}</span><p className="text-sm mt-1">{v.simple_meaning}</p><p className="text-xs text-slate-500 mt-2">{(v.word_family||[]).join(' · ')}</p><p className="text-sm italic mt-2">“{v.context_sentence}”</p><div className="flex flex-wrap items-center gap-2 mt-3"><button onClick={()=>speak(v.headword)} className="text-amber-700 text-xs">Listen</button><span className="text-[10px] text-slate-400">Recall rating:</span>{[1,3,5].map(r=><button key={r} onClick={()=>reviewVocabulary(v.id,r)} className="border rounded px-2 py-1 text-[10px]">{r===1?'Again':r===3?'Good':'Easy'}</button>)}<span className="text-[10px] text-emerald-700">{vocabProgress[v.id]?.familiarity?`Level ${vocabProgress[v.id].familiarity}`:''}</span></div></article>)}</div>{vocab.length===0&&<p className="text-sm text-slate-500 mt-5">Vocabulary entries Admin যোগ করলে এখানে দেখা যাবে।</p>}</div>}
         {tab==='admin'&&isAdmin&&<div className="space-y-5">
           <div className="grid sm:grid-cols-4 gap-3">{[['Learners',totalLearners,Users],['Lessons passed',adminProgress.filter(p=>p.passed).length,BookOpen],['Speaking submissions',adminSpeaking.length,Mic],['Role-play records',adminRoleplays.length,MessageCircle],['Review attempts',adminAttempts.length,CalendarDays],['Attendance records',adminAttendance.length,CalendarDays],['Vocabulary',vocab.length,BookMarked]].map(([label,val,Icon])=><div key={label} className="bg-white border rounded-2xl p-4"><Icon className="text-amber-600"/><p className="text-2xl font-bold mt-2">{val}</p><p className="text-xs text-slate-500">{label}</p></div>)}</div>
