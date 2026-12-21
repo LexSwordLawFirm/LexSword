@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { supabase } from './supabaseClient';
+import { englishSupabase as supabase } from './englishSupabaseClient';
+import './Lexspeak/lexspeak-fonts.css';
 import { LESSONS, MONTHS, PASS_MARK } from './Lexspeak/lexspeakCurriculum';
 import { buildDailySpeakingTasks, scoreTranscript, buildRoleplayScenarios } from './Lexspeak/lexspeakOfflineEngine';
 import {
@@ -36,8 +37,10 @@ const periodKey = (type) => {
 const isSunday = () => new Date().getDay() === 0;
 const isMonthEnd = () => { const d=new Date(); return d.getDate()===new Date(d.getFullYear(),d.getMonth()+1,0).getDate(); };
 
-export default function EnglishSpeaking({ onBack, session: incomingSession }) {
-  const [session,setSession] = useState(incomingSession || null);
+export default function EnglishSpeaking({ onBack }) {
+  // LexSpeak has its own Supabase auth storage. It must never inherit or overwrite
+  // the LexSword client/admin portal session.
+  const [session,setSession] = useState(null);
   const [authMode,setAuthMode] = useState('signin');
   const [authBusy,setAuthBusy] = useState(false);
   const [authError,setAuthError] = useState('');
@@ -97,7 +100,14 @@ export default function EnglishSpeaking({ onBack, session: incomingSession }) {
   const monthTarget = prevMonthActivity&&!prevMonthPassed ? prevMonthKey : currentMonthKey;
   const dueMonthly = (prevMonthActivity&&!prevMonthPassed) || (isMonthEnd()&&currentMonthActivity&&!currentMonthPassed);
 
-  useEffect(()=>{ setSession(incomingSession || null); },[incomingSession]);
+  useEffect(()=>{
+    let alive=true;
+    supabase.auth.getSession().then(({data})=>{ if(alive) setSession(data.session || null); });
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,nextSession)=>{
+      if(alive) setSession(nextSession || null);
+    });
+    return ()=>{ alive=false; subscription.unsubscribe(); };
+  },[]);
   useEffect(()=>{
     if(!session?.user) return;
     let live=true;
@@ -176,7 +186,12 @@ export default function EnglishSpeaking({ onBack, session: incomingSession }) {
     if(!('speechSynthesis' in window)) { setSpeechStatus('এই ব্রাউজারে Text-to-Speech নেই।'); return; }
     window.speechSynthesis.cancel();
     const utterance=new SpeechSynthesisUtterance(text);
-    utterance.lang='en-US'; utterance.rate=0.88; window.speechSynthesis.speak(utterance);
+    utterance.lang='en-US'; utterance.rate=0.88;
+    const voices=window.speechSynthesis.getVoices();
+    const englishVoices=voices.filter(v=>/^en(-|_)/i.test(v.lang));
+    const maleVoice=englishVoices.find(v=>/male|david|mark|daniel|james|guy|alex|fred|tom/i.test(v.name));
+    utterance.voice=maleVoice || englishVoices.find(v=>/en-US/i.test(v.lang)) || englishVoices[0] || null;
+    window.speechSynthesis.speak(utterance);
   };
   const startRecognition = () => {
     const SR=window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -273,7 +288,7 @@ export default function EnglishSpeaking({ onBack, session: incomingSession }) {
   const totalLearners=adminProfiles.length;
 
   if(!session?.user) return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 md:p-8">
+    <div className="lexspeak-root min-h-screen bg-slate-950 text-slate-100 p-4 md:p-8">
       <div className="max-w-5xl mx-auto">
         <button onClick={onBack} className="flex items-center gap-2 text-slate-300 mb-8"><ArrowLeft size={18}/> LexSword-এ ফিরে যান</button>
         <div className="grid md:grid-cols-2 gap-8 items-center">
@@ -285,7 +300,7 @@ export default function EnglishSpeaking({ onBack, session: incomingSession }) {
             <input className="w-full border rounded-lg p-3 mb-4" type="password" minLength="6" placeholder="Password (minimum 6 characters)" value={password} onChange={e=>setPassword(e.target.value)} required/>
             {authError&&<p className="text-red-600 text-sm mb-3">{authError}</p>}{notice&&<p className="text-emerald-700 text-sm mb-3">{notice}</p>}
             <button disabled={authBusy} className="w-full bg-amber-500 hover:bg-amber-400 rounded-lg p-3 font-bold disabled:opacity-50">{authBusy?'Please wait…':authMode==='signin'?'Enter Academy':'Create learner account'}</button>
-            <p className="text-xs text-slate-500 mt-4">একই Supabase Auth ব্যবহার হবে। Admin account-ও একই সঙ্গে Learner হিসেবে কাজ করবে।</p>
+            <p className="text-xs text-slate-500 mt-4">একই Supabase Project-এর আলাদা Academy session ব্যবহার হবে। Admin account-ও একই সঙ্গে Learner হিসেবে কাজ করবে।</p>
           </form>
         </div>
       </div>
@@ -293,7 +308,7 @@ export default function EnglishSpeaking({ onBack, session: incomingSession }) {
   );
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800">
+    <div className="lexspeak-root min-h-screen bg-slate-50 text-slate-800">
       <header className="bg-slate-950 text-white sticky top-0 z-40 shadow-lg">
         <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3"><div className="w-10 h-10 rounded-xl bg-amber-400 text-slate-950 grid place-items-center font-black">LS</div><div><b className="tracking-widest">LEXSPEAK</b><p className="text-[10px] text-slate-400">PRACTICAL ENGLISH ACADEMY</p></div></div>
