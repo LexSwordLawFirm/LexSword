@@ -1,70 +1,43 @@
-// LexSpeak 180-day curriculum engine. Content is authored as structured learning prompts.
-// Each day has 20 distinct speaking tasks; each weekly block ends with a review checkpoint.
-const phases = [
-{month:1,title:'Confidence & sentence foundations',topics:['Introduce yourself','Greetings and polite expressions','Daily routine','Family and relationships','Home and neighbourhood','Food and ordering','Time, dates and appointments','Numbers and money','Directions and transport','Shopping and services','Likes, dislikes and preferences','Describing people','Describing places','Present simple: habits','Present continuous: now','Be, have and do','Yes/no questions','Wh- questions','Short answers and follow-up','Polite requests','Making and responding to offers','Asking for repetition','Spelling names and addresses','Telephone basics','Talking about yesterday','Talking about tomorrow','Simple explanations','Giving instructions','A one-minute self-introduction','Month-one speaking checkpoint']},
-{month:2,title:'Everyday fluency & grammar patterns',topics:['Past simple: completed events','Past continuous: background events','Future with will','Going to: plans','Present perfect: experience','Comparing people and things','Countable and uncountable nouns','Articles in everyday speech','Prepositions of place','Prepositions of time','Can, could and would','Should and must','Have to and need to','Because, so and therefore','But, although and however','First, next and finally','Explaining a problem','Making a complaint politely','Apologising and responding','Inviting and accepting','Declining politely','Making arrangements','Changing an appointment','Giving a short update','Retelling a story','Asking for clarification','Giving reasons','Expressing certainty and doubt','Two-minute everyday talk','Month-two fluency checkpoint']},
-{month:3,title:'Listening, pronunciation & spontaneous speaking',topics:['Word stress','Sentence stress','Connected speech','Weak forms','Intonation in questions','Intonation in statements','Consonant clarity','Vowel contrasts','Final sounds and plurals','Past-tense endings','Listening for key words','Listening for numbers and dates','Shadowing short phrases','Shadowing a dialogue','Chunking long sentences','Paraphrasing simple ideas','Thinking in idea groups','Speaking without translating','Describing a picture','Comparing two options','Giving directions clearly','Explaining a process','Summarising a short text','Agreeing and disagreeing','Giving an opinion with reasons','Handling interruptions','Speaking under time pressure','Three-minute talk','Recorded self-review','Month-three speaking checkpoint']},
-{month:4,title:'Professional & legal English',topics:['Welcoming a client','Client identity and background','Taking a client history','Asking open questions','Clarifying dates and events','Building a chronology','Explaining confidentiality','Explaining legal fees','Explaining a legal process','Explaining risk and uncertainty','Explaining documents','Requesting missing documents','Writing and discussing instructions','Making a telephone update','Email and meeting language','Addressing the court respectfully','Seeking permission to proceed','Introducing a submission','Making a concise submission','Citing a provision in speech','Referring to a precedent','Making an objection','Responding to an objection','Examination-in-chief questions','Cross-examination questions','Re-examination questions','Explaining an order','Explaining an adjournment','Summarising a case file','Month-four legal English checkpoint']},
-{month:5,title:'Advocacy, negotiation & professional performance',topics:['Opening a negotiation','Identifying interests','Making a proposal','Making a counterproposal','Concessions and trade-offs','Settlement language','Without-prejudice discussion','Managing a difficult client','Managing expectations','Delivering bad news tactfully','Presenting a case theory','Structuring oral submissions','Signposting an argument','Distinguishing a precedent','Addressing weaknesses','Answering judicial questions','Responding under pressure','Handling an unfamiliar question','Professional disagreement','Diplomatic correction','Chairing a meeting','Giving a formal presentation','Using visual aids in speech','Question-and-answer session','Mediation language','Arbitration language','Commercial contract discussion','Professional networking','Five-minute case presentation','Month-five performance checkpoint']},
-{month:6,title:'Advanced fluency & integrated mastery',topics:['Complex sentence control','Conditionals in professional speech','Passive voice in legal explanations','Reported speech and attribution','Hedging and cautious language','Nuance and precise word choice','Abstract reasoning','Evidence-based argument','Analysing conflicting accounts','Explaining causation','Explaining legal remedies','Comparing legal options','Client conference simulation','Witness conference simulation','Negotiation simulation','Moot court: opening','Moot court: submissions','Moot court: judicial questions','Moot court: closing','Fast listening and note-taking','Accent adaptation strategies','Repairing communication breakdown','Spontaneous problem-solving','Impromptu professional talk','Case summary from a brief','Responding to opposing counsel','Ethical communication and tone','Final vocabulary retrieval','Final integrated speaking assessment','Six-month graduation review']}
+// LexSpeak six-month / 180-day curriculum. Generated locally; no AI API required.
+export const MONTHS = ["Foundation & Confidence","Everyday Fluency & Grammar Patterns","Listening, Pronunciation & Spontaneous Speaking","English for Legal Practice","Professional Communication & Advocacy","Advanced Fluency & Integrated Mastery"];
+const TOPICS = [["Greetings and introductions", "Introducing yourself professionally", "Personal information and background", "Family and relationships", "Daily routines", "Describing your workplace", "Talking about your hometown", "Numbers, dates and time", "Making polite requests", "Asking for repetition", "Giving simple directions", "Describing people", "Describing places", "Food and ordering", "Shopping conversations", "Transport and travel", "Appointments and schedules", "Telephone basics", "Talking about interests", "Weather and seasons", "Present simple patterns", "Present continuous patterns", "Be, have and do", "Articles and plural nouns", "Pronouns and possessives", "There is and there are", "Prepositions of place", "Can, could and would", "Short answers and questions", "Foundation speaking review"], ["Past experiences", "Talking about yesterday", "Future plans", "Will and going to", "Past simple patterns", "Present perfect basics", "Question words", "Follow-up questions", "Negatives and short answers", "Countable and uncountable nouns", "Some, any, much and many", "Comparatives and superlatives", "Adverbs of frequency", "Time expressions", "Because and so", "But, although and however", "First, next and finally", "Explaining a process", "Giving reasons", "Giving examples", "Agreeing politely", "Disagreeing politely", "Clarifying meaning", "Checking understanding", "Making suggestions", "Offering help", "Inviting and responding", "Making complaints politely", "Solving everyday problems", "Everyday fluency review"], ["Listening for key words", "Listening for detail", "Sentence stress", "Word stress", "Intonation in questions", "Connected speech", "Difficult consonant pairs", "Vowel clarity", "Shadowing short phrases", "Shadowing full sentences", "Paraphrasing", "Summarising a story", "Retelling events", "Describing a picture", "Explaining an opinion", "One-minute speaking", "Two-minute speaking", "Speaking without notes", "Repairing misunderstandings", "Asking for clarification", "Small talk at work", "Meeting conversations", "Email-to-phone follow-up", "Customer service dialogue", "Giving instructions", "Explaining a problem", "Comparing options", "Narrating an event", "Spontaneous question practice", "Listening and speaking review"], ["Introducing legal services", "Client intake conversation", "Taking a client history", "Asking open questions", "Asking closed questions", "Clarifying dates and facts", "Explaining confidentiality", "Explaining legal procedure simply", "Explaining court stages", "Explaining documents required", "Discussing fees professionally", "Managing client expectations", "Giving a case update", "Explaining a delay", "Making an appointment with a client", "Speaking to court staff", "Courtroom etiquette", "Addressing the court", "Seeking permission to proceed", "Making a short submission", "Stating facts clearly", "Referring to documents", "Introducing an exhibit", "Questioning a witness politely", "Making an objection", "Responding to an objection", "Requesting an adjournment", "Explaining an order", "Explaining next steps", "Legal English review"], ["Negotiation openings", "Identifying interests", "Making proposals", "Responding to proposals", "Finding common ground", "Handling disagreement", "Professional telephone calls", "Chairing a meeting", "Participating in meetings", "Giving a presentation opening", "Signposting a presentation", "Explaining data verbally", "Answering questions", "Handling difficult questions", "Professional networking", "Introducing a colleague", "Giving constructive feedback", "Apologising professionally", "Persuading with reasons", "Supporting an argument", "Distinguishing facts and opinions", "Hedging and cautious language", "Passive voice in context", "Conditionals in practice", "Reported speech", "Complex sentence control", "Debate practice", "Mediation language", "Settlement discussion", "Professional communication review"], ["Advocacy opening statement", "Case theory explanation", "Chronology of events", "Legal issue spotting aloud", "Explaining evidence", "Witness examination practice", "Cross-examination question forms", "Re-examination practice", "Oral argument structure", "Answering judicial questions", "Responding under pressure", "Concise submissions", "Comparing authorities", "Distinguishing a precedent", "Explaining statutory provisions", "Explaining remedies", "Bail hearing role-play", "Civil hearing role-play", "Criminal hearing role-play", "Family matter role-play", "Commercial dispute role-play", "Negotiation simulation", "Client conference simulation", "Full courtroom simulation", "Professional interview", "Impromptu speaking", "Listening under pressure", "Pronunciation self-review", "Final integrated assessment", "Fluency mastery review"]];
+const TYPES = ["Warm-up","Question practice","Sentence building","Everyday situation","Positive / negative","Mini dialogue","Explain simply","Give reasons","Sequence events","Clarification","Polite disagreement","Summarise","Role-play","Repair misunderstanding","Past-present-future","Paraphrase","Opinion","One-minute talk","Record and review","No-notes challenge"];
+const TASKS = [
+ t=>`Speak for 30 seconds: introduce ${t} in your own words.`,
+ t=>`Ask five natural questions about ${t}, then answer them aloud.`,
+ t=>`Make three sentences about ${t}: positive, negative and a question.`,
+ t=>`Describe a real-life situation involving ${t} in four clear sentences.`,
+ t=>`Give one positive and one negative example related to ${t}.`,
+ t=>`Create a six-line dialogue about ${t}. Speak both roles.`,
+ t=>`Explain ${t} to a beginner using short, simple sentences.`,
+ t=>`Give one example, two reasons and one result connected with ${t}.`,
+ t=>`Explain ${t} using: first, next, after that and finally.`,
+ t=>`Ask three polite questions to clarify something about ${t}.`,
+ t=>`Politely disagree with a statement about ${t} and explain why.`,
+ t=>`Summarise a discussion about ${t} in three sentences.`,
+ t=>`Role-play a conversation with a colleague about ${t}.`,
+ t=>`Imagine someone misunderstands you about ${t}. Explain it another way.`,
+ t=>`Make one past, one present and one future sentence about ${t}.`,
+ t=>`Paraphrase this idea in simple English: "${t} requires clear communication."`,
+ t=>`Give a one-minute opinion about why ${t} matters.`,
+ t=>`Speak for one minute about ${t}, with an opening, two points and a closing.`,
+ t=>`Record yourself explaining ${t}. Listen and identify one strength and one improvement.`,
+ t=>`Without notes, speak for 60 seconds about ${t}.`
 ];
-const taskPatterns = [
-  (t)=>`Give a 30-second explanation of ${t.toLowerCase()} in simple English.`,
-  (t)=>`Ask five natural questions about ${t.toLowerCase()}.`,
-  (t)=>`Answer: “Could you explain ${t.toLowerCase()}?”`,
-  (t)=>`Describe a real situation involving ${t.toLowerCase()} in 4–5 sentences.`,
-  (t)=>`Make three positive sentences about ${t.toLowerCase()}.`,
-  (t)=>`Make two negative sentences and correct one common mistake about ${t.toLowerCase()}.`,
-  (t)=>`Create a short question-and-answer dialogue about ${t.toLowerCase()}.`,
-  (t)=>`Explain ${t.toLowerCase()} to a beginner without using difficult words.`,
-  (t)=>`Give an example, a reason and a consequence related to ${t.toLowerCase()}.`,
-  (t)=>`Speak for 45 seconds using “first”, “then” and “finally” about ${t.toLowerCase()}.`,
-  (t)=>`Ask for clarification politely in a conversation about ${t.toLowerCase()}.`,
-  (t)=>`Disagree politely with a statement about ${t.toLowerCase()} and give a reason.`,
-  (t)=>`Summarise a short conversation about ${t.toLowerCase()} in two sentences.`,
-  (t)=>`Role-play: you are explaining ${t.toLowerCase()} to a colleague.`,
-  (t)=>`Role-play: a listener misunderstands ${t.toLowerCase()}; clarify your meaning.`,
-  (t)=>`Use a past, present and future sentence connected to ${t.toLowerCase()}.`,
-  (t)=>`Paraphrase this idea in simpler words: “${t} requires clear communication.”`,
-  (t)=>`Give a 60-second answer about why ${t.toLowerCase()} matters.`,
-  (t)=>`Record yourself speaking about ${t.toLowerCase()}, listen back and identify one improvement.`,
-  (t)=>`Do a no-notes final response: speak for 60 seconds about ${t.toLowerCase()}.`
-];
-export const LEXSPEAK_CURRICULUM = phases.flatMap((p,pi)=>p.topics.map((topic,di)=>({
-  day:pi*30+di+1, month:p.month, phase:p.title, title:topic,
-  objective:`By the end of Day ${pi*30+di+1}, the learner can communicate clearly about ${topic.toLowerCase()} using simple, accurate and natural English.`,
-  method:['Understand the model','Notice the sentence pattern','Listen and shadow','Retrieve without looking','Speak in a realistic situation','Review and self-correct'],
-  speakingTasks:taskPatterns.map((fn,i)=>({id:`d${pi*30+di+1}-s${i+1}`,type:['warmup','question','sentence','scenario'][i%4],prompt:fn(topic)})),
-  weeklyReviewRequired:(di===6||di===13||di===20||di===27||di===29),
-  monthlyReviewRequired:di===29,
-  assessment:{passPercent:80,minimumSpeakingTasks:15,quizRequired:true}
-})));
-
-const courtroomTypes = [
-['Client consultation','A first-time client wants to explain a dispute but gives facts out of order. Ask open questions, establish a timeline and summarise the instructions.'],
-['Bail hearing','Prepare a concise submission on attendance, community ties and proposed conditions. Answer two questions from the bench.'],
-['Civil interim application','Explain urgency, the interim relief sought and the balance of convenience in plain, structured English.'],
-['Criminal trial','Conduct a short examination-in-chief using clear, non-leading questions and appropriate follow-ups.'],
-['Cross-examination','Put one proposition at a time, control the pace and respond professionally to an evasive answer.'],
-['Objection','Make a concise objection, identify its basis and respond respectfully when the court asks for clarification.'],
-['Witness conference','Explain the process to a nervous witness, check understanding and avoid coaching evidence.'],
-['Negotiation','Discuss a settlement proposal, identify interests, make a counterproposal and confirm agreed terms.'],
-['Judicial questions','Answer an unexpected question directly, acknowledge limits and return to the central submission.'],
-['Client update','Explain an adjournment, the next procedural step, the documents required and realistic timing without promising an outcome.']
-];
-export const COURTROOM_ROLEPLAYS = Array.from({length:100},(_,i)=>({
- id:`court-${String(i+1).padStart(3,'0')}`,number:i+1,category:courtroomTypes[i%10][0],
- title:`${courtroomTypes[i%10][0]} — Scenario ${String(i+1).padStart(3,'0')}`,
- situation:`${courtroomTypes[i%10][1]} Additional context: ${['The client is anxious and needs plain language.','The opposing side disputes one important fact.','The hearing time is limited.','A document has arrived late.','The judge asks for a short answer.'][Math.floor(i/10)%5]}`,
- learnerRole:['Advocate','Counsel for the applicant','Counsel for the respondent','Solicitor','Legal adviser'][i%5],
- counterpart:['Client','Judge','Witness','Opposing counsel','Court clerk'][i%5],
- tasks:['Open the conversation professionally.','Ask at least three relevant questions.','Use a clear signposting phrase.','Respond to one challenge or interruption.','Close by summarising the next step.'],
- rubric:{clarity:25,fluency:25,professionalTone:20,legalAccuracy:20,interaction:10}
-})));
-
-export const LEXSPEAK_LEARNING_RULES = {
- passPercent:80, dailySpeakingMinimum:15, weeklyReviewDay:0,
- weeklyReviewDescription:'Every Sunday, complete the review for the current learning week before unlocking the next week.',
- monthlyReviewDescription:'Complete the cumulative monthly review before the next month unlocks.',
- reviewPolicy:'A learner may revise completed material at any time. A failed assessment never deletes prior progress; it simply keeps the next unit locked.'
-};
+export const LESSONS = TOPICS.flatMap((monthTopics, mi) => monthTopics.map((title, di) => {
+ const day=mi*30+di+1;
+ return {day,month:mi+1,week:Math.ceil(day/7),title,level:mi<2?"Beginner":mi<4?"Intermediate":"Advanced",
+ objective:`Build practical speaking ability in ${title.toLowerCase()} through a short rule, model examples, retrieval practice and real-life speaking.`,
+ rule:day<=60?"Build a clear sentence with a subject and a verb. Add the object or extra information when needed. Practise affirmative, negative and question forms.":day<=120?"Use a complete idea, connect it logically and check tense, word order and polite register. Prefer clear, short sentences before complex ones.":"Organise your response: state the point, explain the reason, support it with an example and conclude briefly.",
+ examples:[`I would like to explain ${title.toLowerCase()}.`,"Could you please clarify this point?","The next step is to review the relevant information."],
+ vocabulary:[title.toLowerCase(),"explain","clarify","respond","relevant"],
+ practice:TASKS.map((fn,i)=>({number:i+1,type:TYPES[i],prompt:fn(title)})),
+ quiz:[
+ {q:`Which is the clearest way to introduce "${title}"?`,options:["I explain now this.","I would like to explain this point.","I am explain this point."],answer:1,why:"Use a natural, complete sentence."},
+ {q:"Which phrase politely asks someone to repeat?",options:["Say again.","Could you please repeat that?","You repeat it."],answer:1,why:"This is a polite and natural request."},
+ {q:"The document was missing; ___, we requested another copy.",options:["therefore","although","unless"],answer:0,why:"Therefore introduces a result."},
+ {q:"Which response is professionally polite?",options:["You are wrong.","I see your point; however, I have a different view.","No, stop."],answer:1,why:"Acknowledge the other view before disagreeing."},
+ {q:"A clear spoken answer should normally contain:",options:["Unrelated details","A point and supporting explanation","Only difficult words"],answer:1,why:"A supported point is easier to follow."}
+ ]};
+}));
+export const PASS_MARK=80;
