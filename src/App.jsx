@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from './supabaseClient';
+import EnglishSpeaking from './EnglishSpeaking';
 import { 
   Scale, Gavel, DollarSign, Bell, 
   Calendar as CalIcon, Save, Trash2, 
@@ -35,7 +36,7 @@ const useScrollAnimation = () => {
 // 2. LEXSWORD PUBLIC HOMEPAGE (UPDATED SOFT BLUE THEME & MODERN UX)
 // ==============================================================================
 
-const PublicHome = ({ onLoginClick, loading }) => {
+const PublicHome = ({ onLoginClick, onEnglishClick, loading }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -255,6 +256,7 @@ const handleDisagreeDisclaimer = () => {
                    <p className="font-bold text-lg">+88 01911 008 518</p>
                 </div>
              </a>
+             <button onClick={onEnglishClick} className="border border-[#c5a059] text-[#c5a059] px-4 py-2 rounded-sm font-bold text-xs uppercase tracking-wide hover:bg-[#c5a059] hover:text-white transition">English Speaking</button>
              <button onClick={onLoginClick} className="bg-[#c5a059] text-white px-5 py-2 rounded-sm font-bold text-xs uppercase tracking-wide hover:bg-slate-900 transition shadow-md">
                 {loading ? '...' : 'Login Portal'}
              </button>
@@ -274,6 +276,7 @@ const handleDisagreeDisclaimer = () => {
              <a href="#practice" onClick={()=>setMenuOpen(false)}>Practice Areas</a>
              <a href="#team" onClick={()=>setMenuOpen(false)}>Team</a>
              <a href="#contact" onClick={()=>setMenuOpen(false)}>Contact</a>
+             <button onClick={()=>{setMenuOpen(false);onEnglishClick();}} className="text-[#c5a059]">English Speaking</button>
              <button onClick={onLoginClick} className="text-[#c5a059]">Member Login</button>
           </div>
         )}
@@ -3202,7 +3205,8 @@ export default function App() {
     }
   };
   
-  if (view === 'home') return <PublicHome onLoginClick={() => setView('login')} loading={loading} />;
+  if (view === 'english') return <EnglishSpeaking onBack={() => setView('home')} />;
+  if (view === 'home') return <PublicHome onLoginClick={() => setView('login')} onEnglishClick={() => setView('english')} loading={loading} />;
   
   if (view === 'login') return (
     <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4">
