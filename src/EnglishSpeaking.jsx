@@ -1,45 +1,27 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { englishSupabase as supabase } from './englishSupabaseClient';
+import OfflineSpeakingEngine from './lexspeak/OfflineSpeakingEngine';
+import { LEXSPEAK_CURRICULUM } from './lexspeak/lexspeakCurriculum';
 import { ArrowLeft, BookOpen, CheckCircle2, Lock, LogOut, Mic, Play, RotateCcw, Volume2, Award, CalendarDays, MessageCircle, Shield, Sparkles } from 'lucide-react';
 
-const COURSE = [
-  { month: 1, title: 'Foundation & confidence', units: [
-    ['Start speaking today', 'Introduce yourself; greetings; classroom phrases.', 'I am an advocate. I work in Dhaka. I want to improve my English.'],
-    ['Build sentences', 'Subject + verb + object; affirmative, negative and questions.', 'I read the file. / I do not read the file. / Do you read the file?'],
-    ['Everyday conversation', 'Polite requests, introductions, directions and small talk.', 'Could you please help me? Would you mind repeating that?'],
-    ['Core grammar in use', 'Be, have, do; present simple and present continuous.', 'I am preparing a case. I have a meeting today.'],
-  ]},
-  { month: 2, title: 'Fluency building blocks', units: [
-    ['Past and future', 'Past simple, future forms and time expressions.', 'The court heard the matter yesterday. I will call you tomorrow.'],
-    ['Question power', 'Wh- questions, follow-up questions and clarification.', 'What happened next? Could you explain the reason?'],
-    ['Word families', 'Learn words through roots, prefixes, suffixes and context.', 'act, action, active, actively; decide, decision.'],
-    ['Connect ideas', 'Because, although, however, therefore, first/then/finally.', 'The witness was absent; therefore, the hearing was adjourned.'],
-  ]},
-  { month: 3, title: 'Real-world speaking', units: [
-    ['Telephone & appointments', 'Open, manage and close a phone conversation.', 'May I speak to Mr Rahman? I am calling to confirm the appointment.'],
-    ['Explain a problem', 'Describe events in sequence and ask for a solution.', 'The document was submitted, but the acknowledgement has not arrived.'],
-    ['Listening & shadowing', 'Listen, chunk, imitate rhythm, stress and intonation.', 'Please take a seat. We will begin in a moment.'],
-    ['Speak for two minutes', 'Organise a short talk with opening, points and closing.', 'Today I would like to explain the main issue.'],
-  ]},
-  { month: 4, title: 'English for legal practice', units: [
-    ['Client interview', 'Ask open questions, clarify facts and show empathy.', 'Could you tell me what happened from the beginning?'],
-    ['Courtroom language I', 'Address the court, make submissions and seek permission.', 'May it please the Court. With your Lordship’s permission…'],
-    ['Courtroom language II', 'Examination, objection, evidence and procedural vocabulary.', 'I respectfully object to the question as leading.'],
-    ['Legal explanation', 'Explain procedure and risk in plain English.', 'The next step is to file a written objection within the prescribed time.'],
-  ]},
-  { month: 5, title: 'Professional performance', units: [
-    ['Negotiation', 'State positions, make proposals and reach agreement.', 'Would you be willing to consider an alternative proposal?'],
-    ['Professional presentation', 'Structure, signposting, emphasis and Q&A.', 'There are three issues I wish to address.'],
-    ['Debate & reasoning', 'Agree, disagree, qualify and support a position.', 'I see your point; however, the available evidence suggests…'],
-    ['Advanced accuracy', 'Conditionals, passive voice, reported speech and hedging.', 'If the order had been served, we would have filed the response.'],
-  ]},
-  { month: 6, title: 'Fluency & mastery', units: [
-    ['Spontaneous speaking', 'Think in English using idea groups, not word-by-word translation.', 'Give a clear 90-second response to an unfamiliar question.'],
-    ['Complex legal role-play', 'Client conference, negotiation and mock hearing.', 'Summarise facts, identify issues and propose next steps.'],
-    ['Listening under pressure', 'Different accents, fast speech and clarification strategies.', 'I am sorry, could you repeat the last point more slowly?'],
-    ['Final professional assessment', 'Integrated speaking, listening, vocabulary and practical task.', 'Deliver a five-minute case summary followed by questions.'],
-  ]},
-];
+const COURSE = Array.from({ length: 6 }, (_, monthIndex) => ({
+  month: monthIndex + 1,
+  title: [
+    'Foundation & everyday confidence',
+    'Everyday fluency & grammar patterns',
+    'Listening, pronunciation & spontaneous speaking',
+    'Professional & legal English',
+    'Advocacy, negotiation & professional performance',
+    'Advanced fluency & integrated mastery'
+  ][monthIndex],
+  units: LEXSPEAK_CURRICULUM
+    .filter(day => day.month === monthIndex + 1)
+    .map(day => [
+      day.title,
+      day.objective,
+      `Today I will practise ${day.title.toLowerCase()}. I will speak clearly, give examples and explain my ideas in simple English.`
+    ])
+}));
 
 const questionBank = [
   { q: 'Choose the correct sentence.', options: ['She go to court every day.', 'She goes to court every day.', 'She going to court every day.'], answer: 1, why: 'With he/she/it in the present simple, add -s/-es to the verb.' },
@@ -206,6 +188,13 @@ export default function EnglishSpeaking({ onBack, session, userRole, onLogout })
             {reviewMode==='roleplay'&&<div className="mt-5 rounded-xl border bg-amber-50 p-5"><h3 className="font-bold">Role-play: Client conference</h3><p className="text-sm mt-2">You are the lawyer. A client says: “I received a notice but I do not understand what I should do.” Respond politely, ask two clarifying questions, then explain the next step in simple English.</p><textarea className="w-full mt-3 border rounded-lg p-3 min-h-24" placeholder="Write your response here…"/><p className="text-xs text-slate-500 mt-2">Practice aloud after preparing your response. This starter version does not use an AI examiner.</p></div>}
             {reviewMode==='shadow'&&<div className="mt-5 rounded-xl border p-5"><h3 className="font-bold">Hold to record · Shadowing</h3><p className="text-sm text-slate-500 mt-1">প্রথমে model শুনুন। তারপর button ধরে একই বাক্য বলুন। ছেড়ে দিলে recording বন্ধ হবে।</p><button onPointerDown={beginHold} onPointerUp={endHold} onPointerLeave={endHold} onPointerCancel={endHold} onContextMenu={e=>e.preventDefault()} className={`select-none touch-none mt-4 w-full md:w-auto rounded-xl px-8 py-5 font-bold text-white ${recording?'bg-rose-600':'bg-[#315eb6]'}`}><Mic className="inline mr-2"/>{recording?'Recording… release to stop':'Hold to speak'}</button>{recordUrl&&<audio controls src={recordUrl} className="block mt-4 w-full"/>}</div>}
           </section>
+          <OfflineSpeakingEngine
+            supabase={supabase}
+            userId={user.id}
+            lessonTitle={activeLesson.title}
+            dayNumber={(activeLesson.month - 1) * 30 + activeLesson.index}
+            modelText={activeLesson.example}
+          />
           <section className="bg-white border rounded-2xl p-6"><div className="flex justify-between gap-3"><div><h3 className="text-xl font-black">Quick mastery check</h3><p className="text-sm text-slate-500 mt-1">সব প্রশ্ন সঠিক হলে lesson complete হবে এবং পরের lesson খুলবে।</p></div><Award className="text-[#c5a059]"/></div>{questionBank.map((q,i)=><div key={i} className="mt-5"><p className="font-bold text-sm">{i+1}. {q.q}</p><div className="grid sm:grid-cols-3 gap-2 mt-2">{q.options.map((o,j)=><button key={o} onClick={()=>{setAnswers(a=>({...a,[i]:j}));setQuizDone(false);}} className={`text-left border rounded-lg p-3 text-sm ${answers[i]===j?'border-blue-500 bg-blue-50':''}`}>{o}</button>)}</div>{quizDone&&<p className="text-xs text-slate-500 mt-2">{q.why}</p>}</div>)}<button onClick={submitQuiz} disabled={Object.keys(answers).length!==questionBank.length} className="mt-5 bg-[#172a58] text-white px-5 py-3 rounded-xl text-sm font-bold disabled:opacity-40">Check answers</button>{quizDone&&<p className="inline-block ml-3 text-sm font-bold">{questionBank.every((q,i)=>answers[i]===q.answer)?'Passed — lesson unlocked!':'Not passed yet. Review the explanations and try again.'}</p>}</section>
           <section className="grid md:grid-cols-2 gap-4"><div className="bg-white border rounded-2xl p-5"><div className="flex gap-2 items-center font-bold"><CalendarDays size={18}/> Weekly review</div><p className="text-sm text-slate-500 mt-2">প্রতি সপ্তাহের নির্দিষ্ট দিন—রবিবার—সপ্তাহের সব lesson, vocabulary ও speaking task পুনরালোচনা করুন। Review quiz pass না করলে নতুন সপ্তাহের অগ্রগতি শুরু করবেন না।</p></div><div className="bg-white border rounded-2xl p-5"><div className="flex gap-2 items-center font-bold"><RotateCcw size={18}/> Monthly review</div><p className="text-sm text-slate-500 mt-2">প্রতি মাসের শেষ রবিবার পুরো মাসের পড়া, speaking sample ও cumulative test দিয়ে যাচাই করুন।</p></div></section>
         </div>
