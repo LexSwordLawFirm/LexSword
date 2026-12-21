@@ -264,3 +264,113 @@
 .lexspeak-recall-item small { color:#64748b; font-size:10px; font-weight:800; letter-spacing:.06em; }
 .lexspeak-recall-item p { color:#374967; font-size:13px; line-height:1.65; }
 .lexspeak-reveal-button { border-radius:10px; background:#e9efff; color:#294b9b; font-size:12px; font-weight:800; padding:8px 12px; }
+
+
+/* Step-based mastery learning UI — premium, calm, high-contrast */
+.ls-stepflow { display:grid; gap:18px; min-width:0; }
+.ls-stepflow-head { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:22px 24px; border:1px solid #e5eaf2; border-radius:22px; background:linear-gradient(130deg,#ffffff 0%,#f4f7ff 100%); box-shadow:0 12px 32px rgba(20,35,65,.055); }
+.ls-eyebrow { display:block; color:#64748b; font-size:10px; font-weight:900; letter-spacing:.16em; }
+.ls-stepflow-head h2 { margin-top:5px; color:#14213d; font-size:22px; font-weight:850; letter-spacing:-.025em; }
+.ls-stepflow-head p { margin-top:5px; color:#64748b; font-size:13px; line-height:1.65; }
+.ls-step-counter { min-width:92px; padding:12px 15px; border:1px solid #dfe7f4; border-radius:16px; background:#fff; text-align:center; box-shadow:0 5px 15px #1c31520b; }
+.ls-step-counter b { display:block; color:#1d3c78; font-size:23px; font-variant-numeric:tabular-nums; }
+.ls-step-counter span { color:#718096; font-size:10px; font-weight:700; }
+.ls-stepper { display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:7px; padding:10px; border:1px solid #e5eaf2; border-radius:20px; background:#f8faff; box-shadow:inset 0 1px #fff; }
+.ls-stepper-item { position:relative; display:flex; align-items:center; gap:8px; min-width:0; min-height:64px; padding:9px 8px; border:1px solid #e2e8f0; border-radius:14px; background:#fff; text-align:left; transition:all .18s ease; }
+.ls-stepper-item:hover:not(:disabled) { transform:translateY(-2px); border-color:#a9bce8; box-shadow:0 8px 18px #193c7810; }
+.ls-stepper-item:disabled { cursor:not-allowed; opacity:.62; background:#f1f4f8; }
+.ls-stepper-item.is-active { border-color:#345bd5; background:linear-gradient(140deg,#edf3ff,#fff); box-shadow:0 0 0 2px #345bd51c,0 8px 18px #193c7810; }
+.ls-stepper-item.is-done { border-color:#b8e2ca; background:#f0fbf5; }
+.ls-stepper-icon { display:grid; place-items:center; flex:0 0 30px; width:30px; height:30px; border-radius:10px; color:#48618b; background:#edf2f9; }
+.ls-stepper-item.is-active .ls-stepper-icon { color:#fff; background:#315bd6; }
+.ls-stepper-item.is-done .ls-stepper-icon { color:#147247; background:#d7f5e4; }
+.ls-stepper-copy { display:grid; min-width:0; gap:3px; }
+.ls-stepper-copy small { color:#8995a8; font-size:8px; font-weight:900; letter-spacing:.09em; }
+.ls-stepper-copy b { color:#26364f; font-size:10px; line-height:1.2; overflow-wrap:anywhere; }
+.ls-stepper-arrow { margin-left:auto; flex:0 0 14px; color:#b0bac8; }
+.ls-step-panel { min-width:0; padding:24px; border:1px solid #e5eaf2; border-radius:23px; background:#fff; box-shadow:0 12px 34px rgba(20,35,65,.055); }
+.ls-step-panel-top { display:flex; align-items:center; gap:9px; margin-bottom:17px; }
+.ls-step-number { padding:5px 9px; border-radius:8px; background:#edf3ff; color:#2d51b3; font-size:10px; font-weight:900; letter-spacing:.08em; }
+.ls-step-en { color:#8995a8; font-size:10px; font-weight:900; letter-spacing:.14em; }
+.ls-completed-pill { display:inline-flex; align-items:center; gap:5px; margin-left:auto; padding:5px 9px; border-radius:999px; background:#e8f8ef; color:#18744b; font-size:10px; font-weight:800; }
+.ls-step-title { color:#172640; font-size:21px; font-weight:850; letter-spacing:-.02em; }
+.ls-step-subtitle { margin-top:6px; color:#64748b; font-size:13px; line-height:1.75; }
+.ls-explanation-box { padding:17px 18px; border:1px solid #dce7fa; border-radius:17px; background:linear-gradient(135deg,#f1f6ff,#fbfdff); color:#354660; font-size:14px; line-height:1.8; }
+.ls-explanation-box b { display:block; margin-bottom:6px; color:#1e3b73; font-size:12px; }
+.ls-bangla { margin-top:5px; color:#64748b; font-size:13px; line-height:1.8; }
+.ls-pattern-card { padding:16px; border:1px solid #e4eaf3; border-radius:17px; background:#fbfcff; }
+.ls-pattern-card span { color:#a06b21; font-size:9px; font-weight:900; letter-spacing:.12em; }
+.ls-pattern-card h4 { margin-top:7px; color:#1d3157; font-size:16px; font-weight:850; line-height:1.5; }
+.ls-pattern-card p { margin-top:8px; color:#64748b; font-size:12px; line-height:1.75; }
+.ls-model-row { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 13px; border:1px solid #e8edf4; border-radius:13px; background:#fff; }
+.ls-model-row b { color:#253653; font-size:13px; line-height:1.5; }
+.ls-model-row button,.ls-vocab-item button { display:grid; place-items:center; flex:0 0 34px; width:34px; height:34px; border:1px solid #e1e8f1; border-radius:11px; color:#315bd6; background:#f7f9ff; }
+.ls-vocab-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.ls-vocab-item { display:flex; justify-content:space-between; align-items:center; gap:9px; padding:10px 12px; border:1px solid #e7ebf2; border-radius:13px; background:#fff; }
+.ls-vocab-item b { display:block; color:#26364f; font-size:13px; }
+.ls-vocab-item small { display:block; margin-top:3px; color:#78869a; font-size:11px; }
+.ls-muted-tag { padding:5px 9px; border-radius:999px; color:#65758c; background:#f1f4f8; font-size:10px; font-weight:700; }
+.ls-primary,.ls-secondary,.ls-danger-button { display:inline-flex; justify-content:center; align-items:center; gap:8px; min-height:46px; padding:11px 17px; border-radius:13px; font-size:13px; font-weight:800; transition:all .18s ease; }
+.ls-primary { color:#fff; background:linear-gradient(115deg,#162744,#315bd6); box-shadow:0 8px 18px #315bd628; }
+.ls-primary:hover:not(:disabled) { transform:translateY(-1px); box-shadow:0 12px 22px #315bd638; }
+.ls-primary:disabled { cursor:not-allowed; opacity:.45; box-shadow:none; }
+.ls-secondary { border:1px solid #dce4ef; color:#354660; background:#fff; }
+.ls-secondary:hover { border-color:#9eb3dc; background:#f6f9ff; }
+.ls-hold-button { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; min-height:70px; border:1px solid #edcf86; border-radius:18px; color:#76500d; background:linear-gradient(120deg,#fff5d9,#fffaf0); font-weight:850; user-select:none; touch-action:none; }
+.ls-hold-button:active { background:#fee9ad; transform:scale(.99); }
+.ls-textarea,.ls-input,.ls-select { display:block; width:100%; min-width:0; margin-top:8px; padding:12px 14px; border:1px solid #dbe3ee; border-radius:13px; background:#fff; color:#26364f; outline:none; font-size:13px; line-height:1.6; transition:border-color .16s,box-shadow .16s; }
+.ls-textarea:focus,.ls-input:focus,.ls-select:focus { border-color:#5278df; box-shadow:0 0 0 3px #5278df1c; }
+.ls-hint { color:#748197; font-size:11px; line-height:1.7; }
+.ls-speaking-targets { display:grid; gap:8px; }
+.ls-speaking-targets > div { display:flex; align-items:center; gap:10px; padding:11px 13px; border:1px solid #e4eaf2; border-radius:13px; background:#fbfcff; }
+.ls-speaking-targets > div > span { display:grid; place-items:center; width:25px; height:25px; border-radius:8px; background:#eaf0ff; color:#315bd6; font-size:11px; font-weight:900; }
+.ls-speaking-targets b { flex:1; color:#26364f; font-size:13px; }
+.ls-speaking-targets button { color:#315bd6; }
+.ls-exercise-card { padding:15px; border:1px solid #e4eaf2; border-radius:16px; background:#fbfcff; }
+.ls-exercise-card > b,.ls-exercise-card label > b { color:#2a3c59; font-size:13px; line-height:1.7; }
+.ls-option { width:100%; padding:12px 14px; border:1px solid #dfe6f0; border-radius:12px; background:#fff; color:#34445e; text-align:left; font-size:13px; line-height:1.55; transition:all .16s; }
+.ls-option:hover { border-color:#9db2df; background:#f7f9ff; }
+.ls-option.is-selected { border-color:#315bd6; background:#edf3ff; box-shadow:0 0 0 2px #315bd61a; }
+.ls-correct,.ls-incorrect { margin-top:9px; font-size:12px; line-height:1.65; }
+.ls-correct { color:#147247; }
+.ls-incorrect { color:#b42318; }
+.ls-correct-box,.ls-incorrect-box { margin-top:11px; padding:12px 14px; border-radius:13px; font-size:12px; line-height:1.7; }
+.ls-correct-box { border:1px solid #bce8ce; color:#176b45; background:#effbf4; }
+.ls-incorrect-box { border:1px solid #f3c4c0; color:#a32b25; background:#fff5f4; }
+.ls-model-answer { padding:8px 11px; border-radius:10px; color:#24543d; background:#eaf8ef; font-size:12px; line-height:1.6; }
+.ls-recall-card { padding:16px; border:1px solid #e2e9f4; border-radius:16px; background:linear-gradient(130deg,#f5f8ff,#fff); }
+.ls-recall-card small { color:#7c8ba2; font-size:10px; font-weight:900; letter-spacing:.08em; }
+.ls-recall-card p { margin-top:8px; color:#465872; font-size:13px; line-height:1.7; }
+.ls-recall-card .flex { margin-top:10px; }
+.ls-speaking-status { display:flex; align-items:center; gap:12px; padding:14px 16px; border:1px solid #dfe8f4; border-radius:15px; background:#f7faff; }
+.ls-speaking-status b { color:#1f3d7b; font-size:25px; }
+.ls-speaking-status span { color:#64748b; font-size:12px; }
+.ls-admin-lock-panel { padding:22px; border:1px solid #dfe6f0; border-radius:20px; background:linear-gradient(130deg,#fff,#f6f8ff); box-shadow:0 10px 25px #1527440b; }
+.ls-danger-button { color:#9d2d2d; border:1px solid #efc7c7; background:#fff4f3; }
+.ls-danger-button:hover { background:#ffe8e6; }
+.lexspeak-course-mobile { overflow:hidden; border:1px solid #e3e9f2; border-radius:19px; background:#fff; box-shadow:0 9px 26px #1527440a; }
+.lexspeak-course-mobile summary { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:68px; padding:15px 18px; cursor:pointer; list-style:none; background:linear-gradient(110deg,#fff,#f5f8ff); }
+.lexspeak-course-mobile summary::-webkit-details-marker { display:none; }
+.lexspeak-course-mobile summary:after { content:'⌄'; color:#6c7b92; font-size:19px; font-weight:800; transition:transform .18s; }
+.lexspeak-course-mobile[open] summary:after { transform:rotate(180deg); }
+.lexspeak-course-mobile summary b { display:block; color:#1d2e4b; font-size:14px; }
+.lexspeak-course-mobile summary small { display:block; margin-top:3px; color:#7b8798; font-size:11px; }
+.lexspeak-course-mobile .lexspeak-mobile-course-body { padding:16px; border-top:1px solid #e9edf4; background:#fbfcff; }
+.lexspeak-day-button { min-height:39px; border:1px solid #e5eaf1; border-radius:11px; font-size:11px; }
+.lexspeak-day-button.is-locked { border-color:#e8ecf2; }
+.lexspeak-course-sidebar { padding:19px; }
+@media (max-width:1100px) {
+  .ls-stepper { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
+@media (max-width:640px) {
+  .ls-stepflow-head { align-items:flex-start; padding:17px; }
+  .ls-stepflow-head h2 { font-size:19px; }
+  .ls-step-counter { min-width:72px; padding:9px; }
+  .ls-stepper { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; padding:8px; }
+  .ls-stepper-item { min-height:58px; padding:8px; }
+  .ls-stepper-copy b { font-size:11px; }
+  .ls-stepper-arrow { display:none; }
+  .ls-step-panel { padding:16px; border-radius:18px; }
+  .ls-step-title { font-size:18px; }
+  .ls-vocab-grid { grid-template-columns:1fr; }
+}
