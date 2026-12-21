@@ -3187,9 +3187,10 @@ export default function App() {
       setView('dashboard');
       setLoading(false);
     } else {
-      alert("Error: Profile not found! Please ask the Admin to add your profile in the database.");
-      setLoading(false); 
-      supabase.auth.signOut(); 
+      // Academy-only accounts use the same Supabase Auth session but do not need a LexSword case profile.
+      setUserRole('learner');
+      setView('english');
+      setLoading(false);
     }
   };
 
@@ -3205,7 +3206,7 @@ export default function App() {
     }
   };
   
-  if (view === 'english') return <EnglishSpeaking onBack={() => setView('home')} />;
+  if (view === 'english') return <EnglishSpeaking onBack={() => setView(session && userRole !== 'learner' ? 'dashboard' : 'home')} session={session} />;
   if (view === 'home') return <PublicHome onLoginClick={() => setView('login')} onEnglishClick={() => setView('english')} loading={loading} />;
   
   if (view === 'login') return (
@@ -3229,7 +3230,17 @@ export default function App() {
     </div>
   );
   
-  if (userRole === 'client') return <ClientDashboard session={session} onLogout={() => supabase.auth.signOut()} />;
-   
-  return <AdminDashboard session={session} userRole={userRole} onLogout={() => supabase.auth.signOut()} />;
+  if (userRole === 'client') return (
+    <>
+      <button onClick={() => setView('english')} className="fixed bottom-5 right-5 z-[200] bg-amber-500 text-slate-950 font-bold rounded-full shadow-xl px-4 py-3 text-sm">LexSpeak Academy</button>
+      <ClientDashboard session={session} onLogout={() => supabase.auth.signOut()} />
+    </>
+  );
+
+  return (
+    <>
+      <button onClick={() => setView('english')} className="fixed bottom-5 right-5 z-[200] bg-amber-500 text-slate-950 font-bold rounded-full shadow-xl px-4 py-3 text-sm">LexSpeak Academy</button>
+      <AdminDashboard session={session} userRole={userRole} onLogout={() => supabase.auth.signOut()} />
+    </>
+  );
 }

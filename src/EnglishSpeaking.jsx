@@ -1,204 +1,333 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { englishSupabase as supabase } from './englishSupabaseClient';
-import OfflineSpeakingEngine from './lexspeak/OfflineSpeakingEngine';
-import { LEXSPEAK_CURRICULUM } from './lexspeak/lexspeakCurriculum';
-import { ArrowLeft, BookOpen, CheckCircle2, Lock, LogOut, Mic, Play, RotateCcw, Volume2, Award, CalendarDays, MessageCircle, Shield, Sparkles } from 'lucide-react';
+import { supabase } from './supabaseClient';
+import { LESSONS, MONTHS, PASS_MARK } from './lexspeak/lexspeakCurriculum';
+import { buildDailySpeakingTasks, scoreTranscript, buildRoleplayScenarios } from './lexspeak/lexspeakOfflineEngine';
+import {
+  ArrowLeft, BookOpen, Lock, LogOut, Mic, MicOff, Volume2, CalendarDays,
+  MessageCircle, Shield, Users, BookMarked, ChevronRight, Check, X, Play, RotateCcw
+} from 'lucide-react';
 
-const COURSE = Array.from({ length: 6 }, (_, monthIndex) => ({
-  month: monthIndex + 1,
-  title: [
-    'Foundation & everyday confidence',
-    'Everyday fluency & grammar patterns',
-    'Listening, pronunciation & spontaneous speaking',
-    'Professional & legal English',
-    'Advocacy, negotiation & professional performance',
-    'Advanced fluency & integrated mastery'
-  ][monthIndex],
-  units: LEXSPEAK_CURRICULUM
-    .filter(day => day.month === monthIndex + 1)
-    .map(day => [
-      day.title,
-      day.objective,
-      `Today I will practise ${day.title.toLowerCase()}. I will speak clearly, give examples and explain my ideas in simple English.`
-    ])
-}));
-
-const questionBank = [
-  { q: 'Choose the correct sentence.', options: ['She go to court every day.', 'She goes to court every day.', 'She going to court every day.'], answer: 1, why: 'With he/she/it in the present simple, add -s/-es to the verb.' },
-  { q: 'Complete: “Could you ___ the document, please?”', options: ['send', 'sent', 'sending'], answer: 0, why: 'After could, use the base form of the verb.' },
-  { q: 'Choose the best connector: “The witness was absent; ___, the hearing was adjourned.”', options: ['because', 'therefore', 'although'], answer: 1, why: 'Therefore introduces a result.' },
+const QUIZ = [
+  { q:'Choose the clearest sentence.', options:['I explain now this.','I would like to explain this point.','I am explain this point.'], answer:1, why:'Use a natural complete sentence.' },
+  { q:'Which phrase politely asks someone to repeat?', options:['Say again.','Could you please repeat that?','You repeat it.'], answer:1, why:'This is a polite and natural request.' },
+  { q:'The document was missing; ___, we requested another copy.', options:['therefore','although','unless'], answer:0, why:'Therefore introduces a result.' },
+  { q:'Which response is professionally polite?', options:['You are wrong.','I see your point; however, I have a different view.','No, stop.'], answer:1, why:'Acknowledge the other view before disagreeing.' },
+  { q:'A clear spoken answer should normally contain:', options:['Unrelated details','A point and supporting explanation','Only difficult words'], answer:1, why:'A supported point is easier to follow.' }
 ];
 
-function makeLessons() {
-  return COURSE.flatMap((m, mi) => m.units.map((u, ui) => ({
-    id: `m${mi+1}-l${ui+1}`, month: mi+1, index: ui+1, title: u[0], explanation: u[1], example: u[2],
-    content: [
-      `Today’s goal: ${u[0].toLowerCase()}.`,
-      `Understand the pattern: ${u[1]}`,
-      `Say this aloud three times: ${u[2]}`,
-      'Practice method: listen once, repeat slowly, repeat at natural speed, then make one new sentence of your own.',
-      'Recall challenge: close the lesson and explain the pattern in your own words.'
-    ].join('\n\n')
-  })));
-}
-const LESSONS = makeLessons();
+const cx = (...v) => v.filter(Boolean).join(' ');
+const todayISO = () => new Date().toISOString().slice(0,10);
+const periodKey = (type) => {
+  const d = new Date();
+  if (type === 'weekly') {
+    const lastSunday = new Date(d);
+    lastSunday.setDate(d.getDate() - d.getDay());
+    const x = new Date(Date.UTC(lastSunday.getFullYear(), lastSunday.getMonth(), lastSunday.getDate()));
+    const day = x.getUTCDay() || 7;
+    x.setUTCDate(x.getUTCDate() + 4 - day);
+    const yearStart = new Date(Date.UTC(x.getUTCFullYear(), 0, 1));
+    const week = Math.ceil((((x - yearStart) / 86400000) + 1) / 7);
+    return `${x.getUTCFullYear()}-W${String(week).padStart(2,'0')}`;
+  }
+  const lastDay = new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+  const target = d.getDate()===lastDay ? d : new Date(d.getFullYear(),d.getMonth()-1,1);
+  return `${target.getFullYear()}-${String(target.getMonth()+1).padStart(2,'0')}`;
+};
+const isSunday = () => new Date().getDay() === 0;
+const isMonthEnd = () => { const d=new Date(); return d.getDate()===new Date(d.getFullYear(),d.getMonth()+1,0).getDate(); };
 
-export default function EnglishSpeaking({ onBack, session, userRole, onLogout }) {
-  const [authMode, setAuthMode] = useState('signin');
-  const [authBusy, setAuthBusy] = useState(false);
-  const [authError, setAuthError] = useState('');
-  const [user, setUser] = useState(session?.user || null);
-  const [profile, setProfile] = useState(null);
-  const [progress, setProgress] = useState({});
-  const [activeLesson, setActiveLesson] = useState(LESSONS[0]);
-  const [answers, setAnswers] = useState({});
-  const [quizDone, setQuizDone] = useState(false);
-  const [recording, setRecording] = useState(false);
-  const [recordUrl, setRecordUrl] = useState('');
-  const [reviewMode, setReviewMode] = useState('');
-  const [adminRows, setAdminRows] = useState([]);
-  const [isEnglishAdmin, setIsEnglishAdmin] = useState(false);
+export default function EnglishSpeaking({ onBack, session: incomingSession }) {
+  const [session,setSession] = useState(incomingSession || null);
+  const [authMode,setAuthMode] = useState('signin');
+  const [authBusy,setAuthBusy] = useState(false);
+  const [authError,setAuthError] = useState('');
+  const [email,setEmail] = useState('');
+  const [password,setPassword] = useState('');
+  const [displayName,setDisplayName] = useState('');
+  const [profile,setProfile] = useState(null);
+  const [isAdmin,setIsAdmin] = useState(false);
+  const [tab,setTab] = useState('learn');
+  const [progress,setProgress] = useState({});
+  const [lessonOverrides,setLessonOverrides] = useState({});
+  const [attendance,setAttendance] = useState([]);
+  const [attempts,setAttempts] = useState([]);
+  const [activeDay,setActiveDay] = useState(1);
+  const [answers,setAnswers] = useState({});
+  const [quizResult,setQuizResult] = useState(null);
+  const [busy,setBusy] = useState(false);
+  const [notice,setNotice] = useState('');
+  const [search,setSearch] = useState('');
+  const [adminProfiles,setAdminProfiles] = useState([]);
+  const [adminProgress,setAdminProgress] = useState([]);
+  const [adminAttendance,setAdminAttendance] = useState([]);
+  const [adminSpeaking,setAdminSpeaking] = useState([]);
+  const [adminAttempts,setAdminAttempts] = useState([]);
+  const [adminRoleplays,setAdminRoleplays] = useState([]);
+  const [vocab,setVocab] = useState([]);
+  const [vocabProgress,setVocabProgress] = useState({});
+  const [vocabForm,setVocabForm] = useState({headword:'',part_of_speech:'',simple_meaning:'',word_family:'',context_sentence:'',context_area:'legal',level:'beginner'});
+  const [editDay,setEditDay] = useState(1);
+  const [editLesson,setEditLesson] = useState({title:LESSONS[0].title,objective:LESSONS[0].objective,rule_text:LESSONS[0].rule});
+  const [recording,setRecording] = useState(false);
+  const [transcript,setTranscript] = useState('');
+  const [speechStatus,setSpeechStatus] = useState('');
+  const [fluency,setFluency] = useState(null);
+  const [selectedTask,setSelectedTask] = useState(1);
+  const [roleplayIndex,setRoleplayIndex] = useState(0);
+  const [roleplayInput,setRoleplayInput] = useState('');
+  const [roleplayReply,setRoleplayReply] = useState('');
+  const [vocabQuery,setVocabQuery] = useState('');
+  const recognitionRef = useRef(null);
   const recorderRef = useRef(null);
   const chunksRef = useRef([]);
-  const timerRef = useRef(null);
+  const audioRef = useRef(null);
 
-  const completed = Object.values(progress).filter(x => x?.completed).length;
-  const unlocked = useMemo(() => LESSONS.filter((l, i) => i === 0 || LESSONS.slice(0, i).every(p => progress[p.id]?.completed)), [progress]);
+  const lesson = {...LESSONS[activeDay-1], ...(lessonOverrides[activeDay]||{})};
+  const doneCount = Object.values(progress).filter(p=>p?.passed).length;
+  const tasks = useMemo(()=>buildDailySpeakingTasks(lesson?.title,activeDay),[lesson,activeDay]);
+  const scenarios = useMemo(()=>buildRoleplayScenarios(),[]);
+  const completedTasks = progress[activeDay]?.speaking_tasks_done || 0;
+  const nextDay = Math.min(180, Math.max(1, doneCount+1));
+  const weeklySunday = new Date(); weeklySunday.setDate(weeklySunday.getDate()-weeklySunday.getDay()); const weeklyStart = new Date(weeklySunday); weeklyStart.setDate(weeklySunday.getDate()-6); const hasWeeklyActivity = attendance.some(a=>{const d=new Date(a.study_date+'T00:00:00');return d>=weeklyStart&&d<=weeklySunday;}); const dueWeekly = hasWeeklyActivity && !attempts.some(a=>a.assessment_type==='weekly' && a.period_key===periodKey('weekly') && a.passed);
+  const nowForMonth = new Date(); const prevMonthDate = new Date(nowForMonth.getFullYear(),nowForMonth.getMonth()-1,1); const prevMonthKey = `${prevMonthDate.getFullYear()}-${String(prevMonthDate.getMonth()+1).padStart(2,'0')}`; const currentMonthKey = `${nowForMonth.getFullYear()}-${String(nowForMonth.getMonth()+1).padStart(2,'0')}`;
+  const prevMonthActivity = attendance.some(a=>String(a.study_date||'').startsWith(prevMonthKey));
+  const prevMonthPassed = attempts.some(a=>a.assessment_type==='monthly'&&a.period_key===prevMonthKey&&a.passed);
+  const currentMonthActivity = attendance.some(a=>String(a.study_date||'').startsWith(currentMonthKey));
+  const currentMonthPassed = attempts.some(a=>a.assessment_type==='monthly'&&a.period_key===currentMonthKey&&a.passed);
+  const monthTarget = prevMonthActivity&&!prevMonthPassed ? prevMonthKey : currentMonthKey;
+  const dueMonthly = (prevMonthActivity&&!prevMonthPassed) || (isMonthEnd()&&currentMonthActivity&&!currentMonthPassed);
 
-  useEffect(() => {
-    let alive = true;
-    supabase.auth.getSession().then(({ data }) => {
-      if (alive && data.session?.user) { setUser(data.session.user); loadLearningData(data.session.user); }
-    });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      if (!alive) return;
-      if (nextSession?.user) { setUser(nextSession.user); loadLearningData(nextSession.user); }
-      else { setUser(null); setProgress({}); setProfile(null); }
-    });
-    return () => { alive = false; subscription.unsubscribe(); };
-  }, []);
+  useEffect(()=>{ setSession(incomingSession || null); },[incomingSession]);
+  useEffect(()=>{
+    if(!session?.user) return;
+    let live=true;
+    (async()=>{
+      setBusy(true);
+      const u=session.user;
+      const {data: prof} = await supabase.from('english_learning_profiles').upsert({
+        user_id:u.id,email:u.email,display_name:u.user_metadata?.full_name || u.user_metadata?.name || u.email?.split('@')[0]
+      },{onConflict:'user_id'}).select().single();
+      const {data:admin} = await supabase.from('english_learning_admins').select('user_id').eq('user_id',u.id).maybeSingle();
+      if(!live) return;
+      setProfile(prof || {user_id:u.id,email:u.email});
+      setIsAdmin(!!admin);
+      await loadLearnerData(u.id);
+      setBusy(false);
+    })();
+    return ()=>{live=false;};
+  },[session?.user?.id]);
 
-  async function loadLearningData(currentUser) {
-    const { data: p } = await supabase.from('english_learning_profiles').upsert({
-      user_id: currentUser.id,
-      full_name: currentUser.user_metadata?.full_name || currentUser.email,
-      email: currentUser.email
-    }, { onConflict: 'user_id' }).select().single();
-    const { data: rows } = await supabase.from('english_learning_progress').select('*').eq('user_id', currentUser.id);
-    setProfile(p || null);
-    const map = {};
-    (rows || []).forEach(r => { map[r.lesson_id] = { completed: r.completed, score: r.quiz_score, updated_at: r.updated_at }; });
-    setProgress(map);
-    const { data: adminFlag } = await supabase.from('english_learning_admins').select('user_id').eq('user_id', currentUser.id).maybeSingle();
-    const admin = Boolean(adminFlag);
-    setIsEnglishAdmin(admin);
-    if (admin) {
-      const { data: adminData } = await supabase.from('english_learning_profiles').select('user_id,full_name,created_at');
-      setAdminRows(adminData || []);
-    }
-  }
+  const loadLearnerData = async (uid=session?.user?.id) => {
+    if(!uid) return;
+    const [p,a,r,v,vp,l] = await Promise.all([
+      supabase.from('english_learning_day_progress').select('*').eq('user_id',uid),
+      supabase.from('english_learning_attendance').select('*').eq('user_id',uid).order('study_date',{ascending:false}).limit(90),
+      supabase.from('english_learning_assessment_attempts').select('*').eq('user_id',uid).order('attempted_at',{ascending:false}),
+      supabase.from('english_learning_vocabulary').select('*').order('headword').limit(500),
+      supabase.from('english_learning_vocabulary_progress').select('*').eq('user_id',uid),
+      supabase.from('english_learning_lessons').select('*').eq('is_published',true)
+    ]);
+    const map={}; (p.data||[]).forEach(x=>map[x.day_number]=x);
+    const vmap={}; (vp.data||[]).forEach(x=>vmap[x.vocabulary_id]=x);
+    const lmap={}; (l.data||[]).forEach(x=>lmap[x.day_number]={title:x.title,objective:x.objective,rule:x.rule_text,examples:x.examples});
+    setProgress(map); setAttendance(a.data||[]); setAttempts(r.data||[]); setVocab(v.data||[]); setVocabProgress(vmap); setLessonOverrides(lmap);
+    const firstUnpassed=LESSONS.find(item=>!map[item.day]?.passed);
+    if(firstUnpassed) setActiveDay(firstUnpassed.day);
+  };
 
-  async function handleAuth(e) {
+  const loadAdminData = async () => {
+    if(!isAdmin) return;
+    const [p,g,a,v,s,r,rr] = await Promise.all([
+      supabase.from('english_learning_profiles').select('*').order('created_at',{ascending:false}),
+      supabase.from('english_learning_day_progress').select('*').order('updated_at',{ascending:false}),
+      supabase.from('english_learning_attendance').select('*').order('study_date',{ascending:false}).limit(1000),
+      supabase.from('english_learning_vocabulary').select('*').order('headword').limit(1000),
+      supabase.from('english_learning_speaking_submissions').select('*').order('created_at',{ascending:false}).limit(1000),
+      supabase.from('english_learning_assessment_attempts').select('*').order('attempted_at',{ascending:false}).limit(1000),
+      supabase.from('english_learning_roleplay_submissions').select('*').order('created_at',{ascending:false}).limit(1000)
+    ]);
+    setAdminProfiles(p.data||[]); setAdminProgress(g.data||[]); setAdminAttendance(a.data||[]); setVocab(v.data||[]);
+    setAdminSpeaking(s.data||[]); setAdminAttempts(r.data||[]); setAdminRoleplays(rr.data||[]);
+  };
+  useEffect(()=>{ if(tab==='admin' && isAdmin) loadAdminData(); },[tab,isAdmin]);
+
+  const signInOrUp = async (e) => {
     e.preventDefault(); setAuthBusy(true); setAuthError('');
-    const fd = new FormData(e.currentTarget);
-    const email = String(fd.get('email') || '').trim();
-    const password = String(fd.get('password') || '');
     try {
-      if (authMode === 'signup') {
-        const fullName = String(fd.get('full_name') || '').trim();
-        const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { full_name: fullName } } });
-        if (error) throw error;
-        if (data.session) {
-          setUser(data.user);
-          await supabase.from('english_learning_profiles').upsert({ user_id: data.user.id, full_name: fullName, email });
-          await loadLearningData(data.user);
-        } else setAuthError('অ্যাকাউন্ট তৈরি হয়েছে। ইমেইল যাচাই করে আবার সাইন ইন করুন।');
+      if(authMode==='signup') {
+        const {data,error}=await supabase.auth.signUp({email,password,options:{data:{full_name:displayName}}});
+        if(error) throw error;
+        if(data.session) {
+          await supabase.from('english_learning_profiles').upsert({user_id:data.user.id,email,display_name:displayName},{onConflict:'user_id'});
+          setSession(data.session);
+          setNotice('Account created. You can start learning.');
+        } else setNotice('Registration received. Check your email to confirm your account, then sign in.');
       } else {
-        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-        setUser(data.user); await loadLearningData(data.user);
+        const {data,error}=await supabase.auth.signInWithPassword({email,password});
+        if(error) throw error;
+        setSession(data.session);
       }
-    } catch (err) { setAuthError(err.message || 'প্রবেশ করা যায়নি।'); }
+    } catch(err) { setAuthError(err.message || 'Authentication failed.'); }
     finally { setAuthBusy(false); }
-  }
+  };
 
-  async function markComplete() {
-    if (!user) return;
-    const payload = { user_id: user.id, lesson_id: activeLesson.id, completed: true, quiz_score: 100, updated_at: new Date().toISOString() };
-    const { error } = await supabase.from('english_learning_progress').upsert(payload, { onConflict: 'user_id,lesson_id' });
-    if (error) { alert(`Progress save failed: ${error.message}`); return; }
-    setProgress(prev => ({ ...prev, [activeLesson.id]: { completed: true, score: 100 } }));
-  }
-
-  async function submitQuiz() {
-    const score = questionBank.reduce((n, q, i) => n + (Number(answers[i]) === q.answer ? 1 : 0), 0);
-    setQuizDone(true);
-    if (score === questionBank.length) await markComplete();
-  }
-
-  async function startRecording() {
-    try {
-      if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw new Error('এই ব্রাউজারে voice recording সমর্থিত নয়। Chrome ব্যবহার করুন।');
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const recorder = new MediaRecorder(stream); recorderRef.current = recorder; chunksRef.current = [];
-      recorder.ondataavailable = e => { if (e.data.size) chunksRef.current.push(e.data); };
-      recorder.onstop = () => {
-        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' });
-        setRecordUrl(URL.createObjectURL(blob)); stream.getTracks().forEach(t => t.stop());
-      };
-      recorder.start(); setRecording(true);
-    } catch (e) { alert(e.message || 'Microphone permission পাওয়া যায়নি।'); }
-  }
-  function stopRecording() {
-    if (recorderRef.current?.state === 'recording') recorderRef.current.stop();
-    setRecording(false); clearTimeout(timerRef.current);
-  }
-  function speakExample() {
-    if (!('speechSynthesis' in window)) return alert('Text-to-speech এই ব্রাউজারে নেই।');
+  const signOut = async () => { await supabase.auth.signOut(); setSession(null); setProfile(null); setIsAdmin(false); };
+  const speak = (text) => {
+    if(!('speechSynthesis' in window)) { setSpeechStatus('এই ব্রাউজারে Text-to-Speech নেই।'); return; }
     window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(new SpeechSynthesisUtterance(activeLesson.example));
-  }
-  function beginHold() { if (!recording) startRecording(); }
-  function endHold() { if (recording) stopRecording(); }
+    const utterance=new SpeechSynthesisUtterance(text);
+    utterance.lang='en-US'; utterance.rate=0.88; window.speechSynthesis.speak(utterance);
+  };
+  const startRecognition = () => {
+    const SR=window.SpeechRecognition || window.webkitSpeechRecognition;
+    if(!SR) { setSpeechStatus('এই ব্রাউজারে Speech Recognition নেই। Chrome-এ চেষ্টা করুন অথবা Recording ব্যবহার করুন।'); return; }
+    const rec=new SR(); rec.lang='en-US'; rec.continuous=true; rec.interimResults=true;
+    rec.onresult=(e)=>{ let t=''; for(let i=0;i<e.results.length;i++) t+=e.results[i][0].transcript+' '; setTranscript(t.trim()); };
+    rec.onerror=(e)=>setSpeechStatus(`Speech recognition: ${e.error}`);
+    rec.onend=()=>setRecording(false);
+    recognitionRef.current=rec; rec.start(); setRecording(true); setSpeechStatus('বলুন—আপনার কথা Transcript-এ দেখা যাবে।');
+  };
+  const stopRecognition = () => { recognitionRef.current?.stop(); setRecording(false); };
+  const startRecorder = async () => {
+    if(!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { setSpeechStatus('এই ব্রাউজারে Audio Recording সমর্থিত নয়।'); return; }
+    try {
+      const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      const recorder=new MediaRecorder(stream); chunksRef.current=[];
+      recorder.ondataavailable=e=>{if(e.data.size) chunksRef.current.push(e.data);};
+      recorder.onstop=()=>{ const blob=new Blob(chunksRef.current,{type:recorder.mimeType||'audio/webm'}); if(audioRef.current) audioRef.current.src=URL.createObjectURL(blob); stream.getTracks().forEach(t=>t.stop()); };
+      recorder.start(); recorderRef.current=recorder; setRecording(true); setSpeechStatus('Recording চলছে। কথা শেষ হলে Stop চাপুন।');
+    } catch(e) { setSpeechStatus('Microphone permission দিন এবং HTTPS/localhost ব্যবহার করুন।'); }
+  };
+  const stopRecorder = () => { recorderRef.current?.stop(); setRecording(false); };
+  const analyseSpeech = async () => {
+    const result=scoreTranscript(transcript,lesson?.examples?.[0]||'');
+    setFluency(result);
+    if(session?.user) {
+      const {error}=await supabase.rpc('lexspeak_save_speaking',{p_day:activeDay,p_task:selectedTask,p_transcript:transcript,p_duration:0,p_word_count:result.wordCount,p_fluency:result.fluency,p_rating:3,p_feedback:result});
+      if(error) setNotice(error.message); else setNotice('Speaking practice saved to your account.');
+    }
+  };
+  const submitDailyQuiz = async () => {
+    if(Object.keys(answers).length!==5) { setNotice('সব ৫টি প্রশ্নের উত্তর দিন।'); return; }
+    setBusy(true);
+    const payload=[1,2,3,4,5].map(i=>Number(answers[i]));
+    const {data,error}=await supabase.rpc('lexspeak_submit_daily_quiz',{p_day:activeDay,p_answers:payload});
+    if(error) setNotice(error.message);
+    else { setQuizResult(data); setNotice(data.passed?'অভিনন্দন! আপনি উত্তীর্ণ হয়েছেন। পরবর্তী Lesson খুলে গেছে।':'৮০% পাস নম্বর প্রয়োজন। আবার চেষ্টা করুন।'); await loadLearnerData(); }
+    setBusy(false);
+  };
+  const submitReview = async (type) => {
+    const vals=[1,2,3,4,5].map(i=>Number(answers[i]));
+    if(vals.some(v=>!Number.isFinite(v))) { setNotice('Review-এর সব প্রশ্নের উত্তর দিন।'); return; }
+    setBusy(true);
+    const {data,error}=await supabase.rpc('lexspeak_submit_review',{p_type:type,p_answers:vals});
+    if(error) setNotice(error.message);
+    else { setQuizResult(data); setNotice(data.passed?'Review passed. Next lessons can be unlocked.':'Review pass হয়নি। আবার চেষ্টা করুন।'); await loadLearnerData(); }
+    setBusy(false);
+  };
+  const markTaskDone = async () => {
+    const {data,error}=await supabase.from('english_learning_day_progress').select('speaking_tasks_done').eq('user_id',session.user.id).eq('day_number',activeDay).maybeSingle();
+    const count=Math.min(20,(data?.speaking_tasks_done||0)+1);
+    // Speaking task completion is recorded through the speaking RPC as well; this progress field is updated by admin-safe RPC below.
+    const {error:rpcError}=await supabase.rpc('lexspeak_mark_task_done',{p_day:activeDay,p_task:selectedTask});
+    if(error || rpcError) setNotice((error||rpcError).message);
+    else { setNotice('Practice marked complete.'); await loadLearnerData(); }
+  };
+  const reviewVocabulary = async (id, rating) => {
+    const days = rating <= 1 ? 1 : rating === 2 ? 3 : rating === 3 ? 7 : rating === 4 ? 14 : 30;
+    const next = new Date(); next.setDate(next.getDate()+days);
+    const {error}=await supabase.from('english_learning_vocabulary_progress').upsert({
+      user_id:session.user.id,vocabulary_id:id,familiarity:rating,
+      last_reviewed_at:new Date().toISOString(),next_review_at:next.toISOString()
+    },{onConflict:'user_id,vocabulary_id'});
+    if(error) setNotice(error.message);
+    else { setVocabProgress(v=>({...v,[id]:{familiarity:rating,next_review_at:next.toISOString()}})); setNotice(`Word review saved. Next review in ${days} day(s).`); }
+  };
+  const saveVocab = async (e) => {
+    e.preventDefault();
+    const {error}=await supabase.from('english_learning_vocabulary').insert({
+      headword:vocabForm.headword.trim(),part_of_speech:vocabForm.part_of_speech,
+      simple_meaning:vocabForm.simple_meaning,word_family:vocabForm.word_family.split(',').map(x=>x.trim()).filter(Boolean),
+      context_sentence:vocabForm.context_sentence,context_area:vocabForm.context_area,level:vocabForm.level
+    });
+    if(error) setNotice(error.message); else { setVocabForm({headword:'',part_of_speech:'',simple_meaning:'',word_family:'',context_sentence:'',context_area:'legal',level:'beginner'}); await loadAdminData(); setNotice('Vocabulary entry saved.'); }
+  };
+  const saveLesson = async (e) => {
+    e.preventDefault();
+    const {error}=await supabase.from('english_learning_lessons').update({
+      title:editLesson.title,objective:editLesson.objective,rule_text:editLesson.rule_text,updated_at:new Date().toISOString()
+    }).eq('day_number',editDay);
+    if(error) setNotice(error.message); else { setLessonOverrides(v=>({...v,[editDay]:{title:editLesson.title,objective:editLesson.objective,rule:editLesson.rule_text}})); setNotice('Lesson content updated.'); }
+  };
+  const unlockAllowed = async (day) => {
+    const {data,error}=await supabase.rpc('lexspeak_can_access_day',{p_day:day});
+    if(error) { setNotice(error.message); return false; }
+    return !!data;
+  };
+  const chooseLesson = async (day) => {
+    const allowed=await unlockAllowed(day);
+    if(!allowed) { setNotice('এই Lesson এখনো Locked। আগের Lesson পাস করুন এবং প্রয়োজনীয় Review সম্পন্ন করুন।'); return; }
+    setActiveDay(day); setAnswers({}); setQuizResult(null); setTab('learn');
+  };
+  const filteredProfiles=adminProfiles.filter(p=>`${p.email||''} ${p.display_name||''}`.toLowerCase().includes(search.toLowerCase()));
+  const totalLearners=adminProfiles.length;
 
-  const isAdmin = isEnglishAdmin;
-  if (!user) return <div className="min-h-screen bg-[#f5f7fb] text-slate-900">
-    <header className="flex items-center justify-between px-6 py-5 bg-white border-b"><button onClick={onBack} className="flex items-center gap-2 text-sm font-semibold"><ArrowLeft size={17}/> মূল ওয়েবসাইট</button><div className="font-black tracking-tight text-xl text-[#172a58]">LEX<span className="text-[#c5a059]">SPEAK</span></div></header>
-    <main className="max-w-md mx-auto px-5 py-12"><div className="bg-white rounded-3xl shadow-xl border p-7">
-      <div className="w-14 h-14 rounded-2xl bg-[#172a58] text-white grid place-items-center mb-5"><BookOpen/></div>
-      <p className="text-xs tracking-[.2em] font-bold text-[#b28b48]">ENGLISH SPEAKING ACADEMY</p><h1 className="text-3xl font-black mt-2">{authMode === 'signup' ? 'Create your account' : 'Welcome back'}</h1><p className="text-slate-500 text-sm mt-2">আইনজীবী ও সাধারণ শিক্ষার্থীদের জন্য ৬ মাসের structured speaking course.</p>
-      <div className="grid grid-cols-2 bg-slate-100 rounded-xl p-1 mt-6"><button onClick={()=>setAuthMode('signin')} className={`p-2 rounded-lg text-sm font-bold ${authMode==='signin'?'bg-white shadow':''}`}>Sign in</button><button onClick={()=>setAuthMode('signup')} className={`p-2 rounded-lg text-sm font-bold ${authMode==='signup'?'bg-white shadow':''}`}>Sign up</button></div>
-      <form onSubmit={handleAuth} className="space-y-3 mt-5">{authMode==='signup'&&<input name="full_name" required placeholder="Your full name" className="w-full border rounded-xl p-3"/>}<input name="email" type="email" required placeholder="Email address" className="w-full border rounded-xl p-3"/><input name="password" type="password" minLength="8" required placeholder="Password (at least 8 characters)" className="w-full border rounded-xl p-3"/><button disabled={authBusy} className="w-full bg-[#172a58] text-white rounded-xl p-3 font-bold">{authBusy?'Please wait…':authMode==='signup'?'Create account':'Sign in securely'}</button></form>
-      {authError&&<p className="text-sm text-rose-600 mt-4">{authError}</p>}<p className="text-xs text-slate-400 mt-5">আপনার শেখার অগ্রগতি Supabase-এ আপনার অ্যাকাউন্টের সঙ্গে সংরক্ষিত হবে।</p>
-    </div></main>
-  </div>;
-
-  return <div className="min-h-screen bg-[#f5f7fb] text-slate-900">
-    <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b"><div className="max-w-7xl mx-auto px-4 md:px-8 h-16 flex items-center justify-between"><div className="flex items-center gap-3"><div className="w-10 h-10 rounded-xl bg-[#172a58] text-white grid place-items-center"><BookOpen size={20}/></div><div><div className="font-black text-lg leading-tight">LEX<span className="text-[#c5a059]">SPEAK</span></div><div className="text-[9px] tracking-[.18em] text-slate-400 font-bold">PRACTICAL ENGLISH ACADEMY</div></div></div><div className="flex items-center gap-3"><span className="hidden sm:block text-xs text-slate-500">{user.email}</span><button onClick={async()=>{await supabase.auth.signOut();setUser(null);}} className="text-sm flex gap-2 items-center border rounded-lg px-3 py-2"><LogOut size={15}/> Sign out</button></div></div></header>
-    <main className="max-w-7xl mx-auto p-4 md:p-8">
-      <section className="rounded-3xl p-6 md:p-9 text-white bg-gradient-to-r from-[#172a58] to-[#315eb6] flex flex-col md:flex-row justify-between gap-5"><div><p className="text-xs tracking-[.2em] text-amber-300 font-bold">YOUR SIX-MONTH JOURNEY</p><h1 className="text-3xl md:text-4xl font-black mt-2">Speak clearly. Think confidently.</h1><p className="text-blue-100 mt-2 max-w-xl">প্রতিদিন অল্প অনুশীলন, spaced review, active recall, shadowing এবং বাস্তব role-play।</p></div><div className="bg-white/10 rounded-2xl p-5 min-w-44"><div className="text-sm text-blue-100">Course progress</div><div className="text-4xl font-black mt-1">{Math.round(completed/LESSONS.length*100)}%</div><div className="h-2 bg-white/20 rounded-full mt-3"><div className="h-2 bg-amber-300 rounded-full" style={{width:`${completed/LESSONS.length*100}%`}}/></div><div className="text-xs mt-2">{completed} / {LESSONS.length} lessons complete</div></div></section>
-      <div className="grid lg:grid-cols-[280px_1fr] gap-6 mt-7">
-        <aside className="space-y-4"><div className="bg-white border rounded-2xl p-5"><h2 className="font-extrabold">Learning path</h2><p className="text-xs text-slate-500 mt-1">আগের lesson complete ও quiz pass করলে পরেরটি unlock হবে।</p>{COURSE.map((m,i)=><div key={m.month} className="mt-4"><div className="text-xs font-extrabold text-[#315eb6]">MONTH {m.month} · {m.title}</div>{m.units.map((u,j)=>{const l=LESSONS[i*4+j], open=l.id===LESSONS[0].id||LESSONS.slice(0,LESSONS.indexOf(l)).every(x=>progress[x.id]?.completed);return <button key={l.id} disabled={!open} onClick={()=>{setActiveLesson(l);setAnswers({});setQuizDone(false);setReviewMode('');}} className={`w-full text-left text-sm mt-2 p-2.5 rounded-lg flex items-center gap-2 ${activeLesson.id===l.id?'bg-blue-50 text-blue-800 font-bold':open?'hover:bg-slate-50':'text-slate-300'}`}><span>{progress[l.id]?.completed?<CheckCircle2 size={15} className="text-emerald-600"/>:open?<BookOpen size={15}/>:<Lock size={14}/>}</span><span>{j+1}. {l.title}</span></button>})}</div>)}</div>
-          {isAdmin&&<div className="bg-white border rounded-2xl p-5"><div className="flex gap-2 items-center font-bold"><Shield size={17}/> Admin overview</div><p className="text-xs text-slate-500 mt-2">Learning accounts visible to administrators: {adminRows.length}</p>{adminRows.slice(0,8).map(r=><p key={r.user_id} className="text-xs py-1 border-b">{r.full_name||r.user_id}</p>)}</div>}
-        </aside>
-        <div className="space-y-5">
-          <section className="bg-white border rounded-2xl p-6 md:p-8"><div className="flex flex-wrap justify-between gap-3"><div><p className="text-xs text-[#b28b48] font-bold tracking-widest">MONTH {activeLesson.month} · LESSON {activeLesson.index}</p><h2 className="text-2xl font-black mt-2">{activeLesson.title}</h2><p className="text-slate-500 mt-2">{activeLesson.explanation}</p></div><span className="h-10 px-3 rounded-xl bg-blue-50 text-blue-700 text-xs font-bold flex items-center gap-2"><Sparkles size={15}/> Learn → Practise → Recall</span></div>
-            <div className="bg-slate-50 rounded-xl p-5 mt-6 whitespace-pre-line leading-7 text-sm">{activeLesson.content}<div className="mt-4 p-4 bg-white rounded-lg border-l-4 border-[#c5a059]"><strong>Model sentence</strong><p className="text-lg mt-1">{activeLesson.example}</p></div></div>
-            <div className="flex flex-wrap gap-3 mt-5"><button onClick={speakExample} className="inline-flex gap-2 items-center rounded-xl border px-4 py-3 text-sm font-bold"><Volume2 size={17}/> Listen to model</button><button onClick={()=>setReviewMode(reviewMode==='roleplay'?'':'roleplay')} className="inline-flex gap-2 items-center rounded-xl border px-4 py-3 text-sm font-bold"><MessageCircle size={17}/> Role-play</button><button onClick={()=>setReviewMode(reviewMode==='shadow'?'':'shadow')} className="inline-flex gap-2 items-center rounded-xl bg-[#172a58] text-white px-4 py-3 text-sm font-bold"><Mic size={17}/> Shadowing practice</button></div>
-            {reviewMode==='roleplay'&&<div className="mt-5 rounded-xl border bg-amber-50 p-5"><h3 className="font-bold">Role-play: Client conference</h3><p className="text-sm mt-2">You are the lawyer. A client says: “I received a notice but I do not understand what I should do.” Respond politely, ask two clarifying questions, then explain the next step in simple English.</p><textarea className="w-full mt-3 border rounded-lg p-3 min-h-24" placeholder="Write your response here…"/><p className="text-xs text-slate-500 mt-2">Practice aloud after preparing your response. This starter version does not use an AI examiner.</p></div>}
-            {reviewMode==='shadow'&&<div className="mt-5 rounded-xl border p-5"><h3 className="font-bold">Hold to record · Shadowing</h3><p className="text-sm text-slate-500 mt-1">প্রথমে model শুনুন। তারপর button ধরে একই বাক্য বলুন। ছেড়ে দিলে recording বন্ধ হবে।</p><button onPointerDown={beginHold} onPointerUp={endHold} onPointerLeave={endHold} onPointerCancel={endHold} onContextMenu={e=>e.preventDefault()} className={`select-none touch-none mt-4 w-full md:w-auto rounded-xl px-8 py-5 font-bold text-white ${recording?'bg-rose-600':'bg-[#315eb6]'}`}><Mic className="inline mr-2"/>{recording?'Recording… release to stop':'Hold to speak'}</button>{recordUrl&&<audio controls src={recordUrl} className="block mt-4 w-full"/>}</div>}
-          </section>
-          <OfflineSpeakingEngine
-            supabase={supabase}
-            userId={user.id}
-            lessonTitle={activeLesson.title}
-            dayNumber={(activeLesson.month - 1) * 30 + activeLesson.index}
-            modelText={activeLesson.example}
-          />
-          <section className="bg-white border rounded-2xl p-6"><div className="flex justify-between gap-3"><div><h3 className="text-xl font-black">Quick mastery check</h3><p className="text-sm text-slate-500 mt-1">সব প্রশ্ন সঠিক হলে lesson complete হবে এবং পরের lesson খুলবে।</p></div><Award className="text-[#c5a059]"/></div>{questionBank.map((q,i)=><div key={i} className="mt-5"><p className="font-bold text-sm">{i+1}. {q.q}</p><div className="grid sm:grid-cols-3 gap-2 mt-2">{q.options.map((o,j)=><button key={o} onClick={()=>{setAnswers(a=>({...a,[i]:j}));setQuizDone(false);}} className={`text-left border rounded-lg p-3 text-sm ${answers[i]===j?'border-blue-500 bg-blue-50':''}`}>{o}</button>)}</div>{quizDone&&<p className="text-xs text-slate-500 mt-2">{q.why}</p>}</div>)}<button onClick={submitQuiz} disabled={Object.keys(answers).length!==questionBank.length} className="mt-5 bg-[#172a58] text-white px-5 py-3 rounded-xl text-sm font-bold disabled:opacity-40">Check answers</button>{quizDone&&<p className="inline-block ml-3 text-sm font-bold">{questionBank.every((q,i)=>answers[i]===q.answer)?'Passed — lesson unlocked!':'Not passed yet. Review the explanations and try again.'}</p>}</section>
-          <section className="grid md:grid-cols-2 gap-4"><div className="bg-white border rounded-2xl p-5"><div className="flex gap-2 items-center font-bold"><CalendarDays size={18}/> Weekly review</div><p className="text-sm text-slate-500 mt-2">প্রতি সপ্তাহের নির্দিষ্ট দিন—রবিবার—সপ্তাহের সব lesson, vocabulary ও speaking task পুনরালোচনা করুন। Review quiz pass না করলে নতুন সপ্তাহের অগ্রগতি শুরু করবেন না।</p></div><div className="bg-white border rounded-2xl p-5"><div className="flex gap-2 items-center font-bold"><RotateCcw size={18}/> Monthly review</div><p className="text-sm text-slate-500 mt-2">প্রতি মাসের শেষ রবিবার পুরো মাসের পড়া, speaking sample ও cumulative test দিয়ে যাচাই করুন।</p></div></section>
+  if(!session?.user) return (
+    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 md:p-8">
+      <div className="max-w-5xl mx-auto">
+        <button onClick={onBack} className="flex items-center gap-2 text-slate-300 mb-8"><ArrowLeft size={18}/> LexSword-এ ফিরে যান</button>
+        <div className="grid md:grid-cols-2 gap-8 items-center">
+          <div><div className="text-amber-400 font-bold tracking-[.25em] text-xs">LEXSPEAK · PRACTICAL ENGLISH ACADEMY</div><h1 className="text-4xl md:text-6xl font-bold mt-4">Speak clearly.<br/><span className="text-amber-400">Think confidently.</span></h1><p className="text-slate-300 mt-5 leading-7">ছয় মাসের structured English course—দৈনন্দিন কথোপকথন থেকে professional ও courtroom English পর্যন্ত।</p><div className="grid grid-cols-3 gap-3 mt-8">{[['180','দিন'],['20','Daily Practice'],['80%','Pass Mark']].map(x=><div className="bg-white/5 rounded-xl p-4" key={x[0]}><b className="text-2xl text-amber-300">{x[0]}</b><p className="text-xs text-slate-400">{x[1]}</p></div>)}</div></div>
+          <form onSubmit={signInOrUp} className="bg-white text-slate-900 rounded-2xl p-6 md:p-8 shadow-2xl">
+            <div className="flex gap-2 mb-6"><button type="button" onClick={()=>setAuthMode('signin')} className={cx('flex-1 py-3 rounded-lg font-bold',authMode==='signin'?'bg-slate-900 text-white':'bg-slate-100')}>Sign In</button><button type="button" onClick={()=>setAuthMode('signup')} className={cx('flex-1 py-3 rounded-lg font-bold',authMode==='signup'?'bg-slate-900 text-white':'bg-slate-100')}>Sign Up</button></div>
+            {authMode==='signup'&&<input className="w-full border rounded-lg p-3 mb-3" placeholder="আপনার নাম" value={displayName} onChange={e=>setDisplayName(e.target.value)} required/>}
+            <input className="w-full border rounded-lg p-3 mb-3" type="email" placeholder="Email address" value={email} onChange={e=>setEmail(e.target.value)} required/>
+            <input className="w-full border rounded-lg p-3 mb-4" type="password" minLength="6" placeholder="Password (minimum 6 characters)" value={password} onChange={e=>setPassword(e.target.value)} required/>
+            {authError&&<p className="text-red-600 text-sm mb-3">{authError}</p>}{notice&&<p className="text-emerald-700 text-sm mb-3">{notice}</p>}
+            <button disabled={authBusy} className="w-full bg-amber-500 hover:bg-amber-400 rounded-lg p-3 font-bold disabled:opacity-50">{authBusy?'Please wait…':authMode==='signin'?'Enter Academy':'Create learner account'}</button>
+            <p className="text-xs text-slate-500 mt-4">একই Supabase Auth ব্যবহার হবে। Admin account-ও একই সঙ্গে Learner হিসেবে কাজ করবে।</p>
+          </form>
         </div>
       </div>
-    </main>
-  </div>;
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-800">
+      <header className="bg-slate-950 text-white sticky top-0 z-40 shadow-lg">
+        <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3"><div className="w-10 h-10 rounded-xl bg-amber-400 text-slate-950 grid place-items-center font-black">LS</div><div><b className="tracking-widest">LEXSPEAK</b><p className="text-[10px] text-slate-400">PRACTICAL ENGLISH ACADEMY</p></div></div>
+          <div className="hidden sm:block text-right"><p className="text-sm">{profile?.display_name||session.user.email}</p><p className="text-[10px] text-slate-400">{isAdmin?'SUPER ADMIN · LEARNER':'LEARNER'}</p></div>
+          <div className="flex gap-2"><button onClick={onBack} className="border border-white/20 rounded-lg px-3 py-2 text-xs">LexSword</button><button onClick={signOut} className="bg-white/10 rounded-lg p-2" title="Sign out"><LogOut size={17}/></button></div>
+        </div>
+      </header>
+      <div className="max-w-7xl mx-auto p-4 md:p-6">
+        <div className="flex flex-wrap gap-2 mb-6">
+          {[['learn','My Learning',BookOpen],['practice','Speaking Lab',Mic],['review','Reviews',CalendarDays],['vocabulary','Vocabulary',BookMarked],...(isAdmin?[['admin','Admin Dashboard',Shield]]:[])].map(([id,label,Icon])=><button key={id} onClick={()=>setTab(id)} className={cx('flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold',tab===id?'bg-slate-900 text-white shadow':'bg-white border text-slate-600')}><Icon size={17}/>{label}</button>)}
+        </div>
+        {notice&&<div className="mb-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 p-3 flex justify-between gap-3 text-sm">{notice}<button onClick={()=>setNotice('')}><X size={16}/></button></div>}
+        {tab==='learn'&&<div className="grid lg:grid-cols-[300px_1fr] gap-5">
+          <aside className="bg-white rounded-2xl border p-4 h-fit"><div className="flex justify-between items-center"><h2 className="font-bold">Your Course</h2><span className="text-xs text-slate-500">{doneCount}/180</span></div><div className="h-2 bg-slate-100 rounded-full my-3 overflow-hidden"><div className="h-full bg-amber-400" style={{width:`${doneCount/180*100}%`}}/></div>{MONTHS.map((m,mi)=><div key={m} className="mb-4"><p className="text-xs uppercase tracking-wider font-bold text-slate-400 mb-2">Month {mi+1} · {m}</p><div className="grid grid-cols-5 gap-1">{LESSONS.filter(l=>l.month===mi+1).map(l=>{const passed=progress[l.day]?.passed;const locked=l.day>1&&!passed&&!progress[l.day-1]?.passed;return <button key={l.day} onClick={()=>chooseLesson(l.day)} title={`Day ${l.day}: ${l.title}`} className={cx('h-9 rounded-lg text-xs font-bold',passed?'bg-emerald-100 text-emerald-700':l.day===activeDay?'bg-slate-900 text-white':locked?'bg-slate-100 text-slate-400':'bg-amber-100 text-amber-800')}>{passed?<Check size={13} className="mx-auto"/>:locked?<Lock size={12} className="mx-auto"/>:l.day}</button>})}</div></div>)}</aside>
+          <main className="space-y-5">
+            <section className="bg-gradient-to-r from-slate-950 to-slate-800 text-white rounded-2xl p-6 md:p-8"><div className="text-amber-300 text-xs font-bold tracking-[.2em]">DAY {lesson.day} · MONTH {lesson.month} · {lesson.level.toUpperCase()}</div><h1 className="text-3xl font-bold mt-2">{lesson.title}</h1><p className="text-slate-300 mt-2">{lesson.objective}</p><div className="flex gap-3 mt-5 flex-wrap"><span className="bg-white/10 px-3 py-2 rounded-lg text-sm">{completedTasks}/20 practice tasks</span><span className="bg-white/10 px-3 py-2 rounded-lg text-sm">{progress[activeDay]?.passed?'Quiz passed':'Quiz required · 80%'}</span></div></section>
+            <section className="grid md:grid-cols-2 gap-4"><article className="bg-white border rounded-2xl p-5"><h3 className="font-bold flex gap-2 items-center"><BookOpen size={18}/> Today’s rule</h3><p className="text-slate-600 leading-7 mt-3">{lesson.rule}</p></article><article className="bg-white border rounded-2xl p-5"><h3 className="font-bold flex gap-2 items-center"><Volume2 size={18}/> Listen and repeat</h3>{lesson.examples.map((x,i)=><div className="flex gap-2 items-center justify-between border-b last:border-0 py-2" key={i}><p className="text-sm">{x}</p><button onClick={()=>speak(x)} className="text-amber-600"><Play size={17}/></button></div>)}</article></section>
+            <section className="bg-white border rounded-2xl p-5"><div className="flex justify-between items-center"><h3 className="font-bold">20 Speaking Practices</h3><span className="text-xs text-slate-500">Daily practice</span></div><div className="grid md:grid-cols-2 gap-2 mt-4">{tasks.map(t=><button key={t.id} onClick={()=>{setSelectedTask(t.number);setTab('practice');}} className="text-left border rounded-xl p-3 hover:border-amber-400"><span className="text-[10px] text-amber-700 font-bold">{String(t.number).padStart(2,'0')} · {t.type}</span><p className="text-sm mt-1">{t.prompt}</p></button>)}</div></section>
+            <section className="bg-white border rounded-2xl p-5"><h3 className="font-bold mb-3">Daily Quiz · Pass mark {PASS_MARK}%</h3>{QUIZ.map((q,i)=><div key={i} className="border-b py-3"><p className="font-medium text-sm mb-2">{i+1}. {q.q}</p><div className="grid md:grid-cols-3 gap-2">{q.options.map((o,j)=><button key={j} onClick={()=>setAnswers(a=>({...a,[i+1]:j}))} className={cx('text-left text-sm p-2 rounded-lg border',answers[i+1]===j?'border-amber-500 bg-amber-50':'')}>{String.fromCharCode(65+j)}. {o}</button>)}</div></div>)}<button disabled={busy} onClick={submitDailyQuiz} className="mt-4 bg-slate-950 text-white rounded-xl px-5 py-3 font-bold disabled:opacity-50">Submit quiz</button>{quizResult&&<span className="ml-3 text-sm font-bold">{quizResult.score}% · {quizResult.passed?'PASSED':'TRY AGAIN'}</span>}</section>
+          </main>
+        </div>}
+        {tab==='practice'&&<div className="grid lg:grid-cols-2 gap-5">
+          <section className="bg-white border rounded-2xl p-5"><p className="text-xs text-amber-700 font-bold">SPEAKING LAB · DAY {activeDay}</p><h2 className="text-2xl font-bold mt-2">{tasks[selectedTask-1]?.type}</h2><p className="text-slate-600 mt-2">{tasks[selectedTask-1]?.prompt}</p><div className="flex flex-wrap gap-2 mt-5"><button onClick={()=>speak(tasks[selectedTask-1]?.prompt)} className="bg-slate-900 text-white px-4 py-3 rounded-xl flex gap-2 items-center"><Volume2 size={17}/> Listen</button><button onPointerDown={startRecognition} onPointerUp={stopRecognition} onPointerLeave={()=>{if(recording) stopRecognition();}} className={cx('px-4 py-3 rounded-xl flex gap-2 items-center select-none touch-none',recording?'bg-red-600 text-white':'bg-amber-400 text-slate-950')}><Mic size={17}/>{recording?'Release to stop':'Hold to speak'}</button><button onClick={startRecorder} className="border px-4 py-3 rounded-xl flex gap-2 items-center"><MicOff size={17}/> Record audio</button><button onClick={stopRecorder} className="border px-4 py-3 rounded-xl">Stop recording</button></div><p className="text-xs text-slate-500 mt-3">{speechStatus}</p><textarea value={transcript} onChange={e=>setTranscript(e.target.value)} rows={5} className="w-full border rounded-xl p-3 mt-4" placeholder="Your speech transcript appears here. You can also type it for self-review."/><div className="flex gap-2 mt-3"><button onClick={analyseSpeech} className="bg-emerald-600 text-white px-4 py-3 rounded-xl">Analyse & Save</button><button onClick={()=>{setTranscript('');setFluency(null);}} className="border px-4 py-3 rounded-xl"><RotateCcw size={16}/></button><button onClick={markTaskDone} className="bg-slate-900 text-white px-4 py-3 rounded-xl">Mark practice complete</button></div>{fluency&&<div className="mt-4 rounded-xl bg-emerald-50 p-4"><b>Practice fluency score: {fluency.fluency}/100</b><p className="text-sm mt-1">{fluency.wordCount} words · {fluency.uniqueWords} unique words · {fluency.fillerCount} fillers</p><p className="text-xs text-slate-600 mt-2">এটি Transcript-ভিত্তিক practice indicator, বৈজ্ঞানিক pronunciation diagnosis নয়।</p></div>}<audio ref={audioRef} controls className="w-full mt-3"/></section>
+          <section className="bg-white border rounded-2xl p-5"><h2 className="text-xl font-bold">Guided Role-play</h2><p className="text-sm text-slate-500 mt-1">API-free scripted conversation partner</p><div className="mt-4 bg-slate-50 rounded-xl p-4"><p className="text-xs text-amber-700 font-bold">{scenarios[roleplayIndex]?.category}</p><h3 className="font-bold mt-1">{scenarios[roleplayIndex]?.title}</h3><p className="text-sm mt-2">{scenarios[roleplayIndex]?.opening}</p><p className="text-sm mt-2 text-slate-500">Your task: {scenarios[roleplayIndex]?.task}</p><button onClick={()=>speak(scenarios[roleplayIndex]?.opening)} className="text-amber-700 text-sm mt-3 flex gap-2"><Volume2 size={16}/> Listen to partner</button></div><textarea value={roleplayInput} onChange={e=>setRoleplayInput(e.target.value)} className="w-full border rounded-xl p-3 mt-3" rows={4} placeholder="Write or dictate your response..."/><button onClick={async()=>{const text=roleplayInput.trim();const feedback=text.length>80?'Good response. Try to make your point more concise, then support it with a reason and an example.':'Try adding a clear point, one reason and a specific example. Ask a follow-up question to continue the conversation.';setRoleplayReply(feedback);if(text){const {error}=await supabase.rpc('lexspeak_save_roleplay',{p_scenario_id:scenarios[roleplayIndex].id,p_prompt:scenarios[roleplayIndex].task,p_response:text,p_feedback:feedback});if(error)setNotice(error.message);else setNotice('Role-play response saved.');}}} className="mt-2 bg-slate-900 text-white px-4 py-3 rounded-xl">Check & save response</button>{roleplayReply&&<div className="bg-amber-50 rounded-xl p-3 mt-3 text-sm">{roleplayReply}</div>}<button onClick={()=>{setRoleplayIndex((roleplayIndex+1)%scenarios.length);setRoleplayInput('');setRoleplayReply('');}} className="mt-3 border rounded-xl px-4 py-2">Next scenario <ChevronRight size={16}/></button></section>
+        </div>}
+        {tab==='review'&&<div className="grid md:grid-cols-2 gap-5"><section className="bg-white border rounded-2xl p-5"><h2 className="text-xl font-bold">Review Centre</h2><p className="text-sm text-slate-500 mt-1">Weekly review is due every Sunday; monthly review is due on the final day. Missed reviews remain due. 80% required.</p><div className="mt-4 space-y-3"><div className="border rounded-xl p-4"><b>Weekly Review · Sunday</b><p className="text-sm text-slate-500">{dueWeekly?'Due now':'Not due / already passed'}</p><button disabled={!dueWeekly} onClick={()=>submitReview('weekly')} className="mt-2 bg-slate-900 text-white rounded-lg px-4 py-2 disabled:opacity-40">Submit weekly review</button></div><div className="border rounded-xl p-4"><b>Monthly Review · Last day of month</b><p className="text-sm text-slate-500">{dueMonthly?'Due now':'Not due / already passed'}</p><button disabled={!dueMonthly} onClick={()=>submitReview('monthly')} className="mt-2 bg-slate-900 text-white rounded-lg px-4 py-2 disabled:opacity-40">Submit monthly review</button></div></div></section><section className="bg-white border rounded-2xl p-5"><h3 className="font-bold mb-3">Review Quiz</h3>{QUIZ.map((q,i)=><div key={i} className="border-b py-3"><p className="text-sm font-medium">{i+1}. {q.q}</p><div className="grid gap-1 mt-2">{q.options.map((o,j)=><button key={j} onClick={()=>setAnswers(a=>({...a,[i+1]:j}))} className={cx('text-left text-sm p-2 rounded-lg border',answers[i+1]===j?'bg-amber-50 border-amber-400':'')}>{o}</button>)}</div></div>)}</section></div>}
+        {tab==='vocabulary'&&<div className="bg-white border rounded-2xl p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-bold">Contextual Vocabulary</h2><p className="text-sm text-slate-500">শব্দ, Word Family, অর্থ এবং বাস্তব বাক্যে ব্যবহার</p></div><input value={vocabQuery} onChange={e=>setVocabQuery(e.target.value)} placeholder="Search vocabulary…" className="border rounded-lg p-2"/></div><div className="grid md:grid-cols-2 lg:grid-cols-3 gap-3 mt-4">{vocab.filter(v=>`${v.headword} ${v.simple_meaning} ${v.context_area}`.toLowerCase().includes(vocabQuery.toLowerCase())).map(v=><article key={v.id} className="border rounded-xl p-4"><b>{v.headword}</b><span className="text-xs text-amber-700 ml-2">{v.part_of_speech}</span><p className="text-sm mt-1">{v.simple_meaning}</p><p className="text-xs text-slate-500 mt-2">{(v.word_family||[]).join(' · ')}</p><p className="text-sm italic mt-2">“{v.context_sentence}”</p><div className="flex flex-wrap items-center gap-2 mt-3"><button onClick={()=>speak(v.headword)} className="text-amber-700 text-xs">Listen</button><span className="text-[10px] text-slate-400">Recall rating:</span>{[1,3,5].map(r=><button key={r} onClick={()=>reviewVocabulary(v.id,r)} className="border rounded px-2 py-1 text-[10px]">{r===1?'Again':r===3?'Good':'Easy'}</button>)}<span className="text-[10px] text-emerald-700">{vocabProgress[v.id]?.familiarity?`Level ${vocabProgress[v.id].familiarity}`:''}</span></div></article>)}</div>{vocab.length===0&&<p className="text-sm text-slate-500 mt-5">Vocabulary entries Admin যোগ করলে এখানে দেখা যাবে।</p>}</div>}
+        {tab==='admin'&&isAdmin&&<div className="space-y-5">
+          <div className="grid sm:grid-cols-4 gap-3">{[['Learners',totalLearners,Users],['Lessons passed',adminProgress.filter(p=>p.passed).length,BookOpen],['Speaking submissions',adminSpeaking.length,Mic],['Role-play records',adminRoleplays.length,MessageCircle],['Review attempts',adminAttempts.length,CalendarDays],['Attendance records',adminAttendance.length,CalendarDays],['Vocabulary',vocab.length,BookMarked]].map(([label,val,Icon])=><div key={label} className="bg-white border rounded-2xl p-4"><Icon className="text-amber-600"/><p className="text-2xl font-bold mt-2">{val}</p><p className="text-xs text-slate-500">{label}</p></div>)}</div>
+          <section className="bg-white border rounded-2xl p-5"><div className="flex justify-between flex-wrap gap-3"><h2 className="text-xl font-bold">Learner Performance</h2><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search learners…" className="border rounded-lg p-2"/></div><div className="overflow-x-auto mt-4"><table className="w-full text-sm"><thead><tr className="text-left border-b"><th className="p-2">Learner</th><th className="p-2">Lessons</th><th className="p-2">Progress</th><th className="p-2">Attendance</th><th className="p-2">Avg quiz</th><th className="p-2">Speaking</th><th className="p-2">Reviews passed</th></tr></thead><tbody>{filteredProfiles.map(p=>{const rows=adminProgress.filter(x=>x.user_id===p.user_id);const passed=rows.filter(x=>x.passed).length;const avg=rows.length?Math.round(rows.reduce((s,x)=>s+(x.quiz_score||0),0)/rows.length):0;const speaking=adminSpeaking.filter(x=>x.user_id===p.user_id).length;const reviews=adminAttempts.filter(x=>x.user_id===p.user_id&&x.passed).length;return <tr key={p.user_id} className="border-b"><td className="p-2"><b>{p.display_name||'Learner'}</b><p className="text-xs text-slate-500">{p.email}</p></td><td className="p-2">{passed}/180</td><td className="p-2"><div className="h-2 bg-slate-100 rounded w-24"><div className="h-2 bg-emerald-500 rounded" style={{width:`${passed/180*100}%`}}/></div></td><td className="p-2">{adminAttendance.filter(x=>x.user_id===p.user_id).length} days</td><td className="p-2">{avg}%</td><td className="p-2">{speaking}</td><td className="p-2">{reviews}</td></tr>})}</tbody></table></div></section>
+          <div className="grid lg:grid-cols-2 gap-5"><section className="bg-white border rounded-2xl p-5"><h3 className="font-bold mb-3">Add Vocabulary</h3><form onSubmit={saveVocab} className="space-y-2">{[['headword','Word'],['part_of_speech','Part of speech'],['simple_meaning','Simple meaning'],['word_family','Word family (comma separated)'],['context_sentence','Context sentence'],['context_area','Context area']].map(([k,label])=><input key={k} required className="w-full border rounded-lg p-2" placeholder={label} value={vocabForm[k]} onChange={e=>setVocabForm(v=>({...v,[k]:e.target.value}))}/>)}<select value={vocabForm.level} onChange={e=>setVocabForm(v=>({...v,level:e.target.value}))} className="w-full border rounded-lg p-2"><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select><button className="bg-slate-900 text-white px-4 py-2 rounded-lg">Save vocabulary</button></form></section>
+          <section className="bg-white border rounded-2xl p-5"><h3 className="font-bold mb-3">Edit Course Lesson</h3><select value={editDay} onChange={e=>{const d=Number(e.target.value);setEditDay(d);const l={...LESSONS[d-1],...(lessonOverrides[d]||{})};setEditLesson({title:l.title,objective:l.objective,rule_text:l.rule});}} className="w-full border rounded-lg p-2 mb-2">{LESSONS.map(l=><option key={l.day} value={l.day}>Day {l.day} · {l.title}</option>)}</select><form onSubmit={saveLesson} className="space-y-2"><input className="w-full border rounded-lg p-2" value={editLesson?.title||LESSONS[editDay-1].title} onChange={e=>setEditLesson(v=>({...v,title:e.target.value}))}/><textarea rows="2" className="w-full border rounded-lg p-2" value={editLesson?.objective||LESSONS[editDay-1].objective} onChange={e=>setEditLesson(v=>({...v,objective:e.target.value}))}/><textarea rows="4" className="w-full border rounded-lg p-2" value={editLesson?.rule_text||LESSONS[editDay-1].rule} onChange={e=>setEditLesson(v=>({...v,rule_text:e.target.value}))}/><button className="bg-slate-900 text-white px-4 py-2 rounded-lg">Update lesson</button></form></section></div>
+        </div>}
+      </div>
+    </div>
+  );
 }
