@@ -385,11 +385,11 @@ export default function LessonStepFlow({ lesson: l, entry, review, save, speak, 
                 });
                 const active = previousComplete && !complete;
                 return (
-                  <article key={i} className={'ls-exercise-card ' + (complete ? 'border-emerald-200 bg-emerald-50/40' : '')}>
+                  <article key={i} className={'ls-exercise-card border ' + (complete ? 'border-emerald-200 bg-[#f0f7f4]' : !previousComplete ? 'border-[#dce7e3] bg-[#f3f7f5]' : 'border-[#d7e2ef] bg-[#f1f6fc]')}>
                     <div className="flex items-center justify-between gap-3 mb-2">
                       <b>{i + 1}. {r.en}</b>
                       <span className="text-xs font-semibold text-slate-500">
-                        {complete ? '✓ সম্পন্ন' : !previousComplete ? '🔒 লক' : 'চলমান'}
+                        {complete ? '✓ সম্পন্ন' : !previousComplete ? <><Lock size={13} className="inline-block mr-1" /> লক</> : 'চলমান'}
                       </span>
                     </div>
                     <p className="text-slate-600">{r.bn}</p>
@@ -403,11 +403,11 @@ export default function LessonStepFlow({ lesson: l, entry, review, save, speak, 
                     ) : (
                       <>
                         <div className="grid grid-cols-2 gap-2 mt-3">
-                          <div className="rounded-xl bg-sky-50 p-3 text-center">
+                          <div className="rounded-xl border border-[#d8e5f3] bg-[#e8f1fb] p-3 text-center">
                             <b className="block text-lg">{listenCount}/৬</b>
                             <small>শোনা</small>
                           </div>
-                          <div className="rounded-xl bg-amber-50 p-3 text-center">
+                          <div className="rounded-xl border border-[#e9e0cf] bg-[#f7f2e8] p-3 text-center">
                             <b className="block text-lg">{recordCount}/৬</b>
                             <small>মুখে বলা ও রেকর্ড</small>
                           </div>
@@ -418,24 +418,42 @@ export default function LessonStepFlow({ lesson: l, entry, review, save, speak, 
                             className="ls-secondary mt-3"
                             onClick={() => speak(
                               r.en,
-                              () => put(i, { ...item, listenCount: Math.min(6, listenCount + 1) }),
+                              () => put(i, { ...item, listenCount: Math.min(6, listenCount + 1), recordReady: false }),
                               () => notify('বাক্যটি সম্পূর্ণ শোনা যায়নি। আবার শুনুন।'),
                             )}
                           >
-                            <Volume2 size={17} /> বাক্য শুনুন · {listenCount + 1} / ৬
+                            <Volume2 size={17} /> আবার শুনুন · {listenCount + 1} / ৬
                           </button>
                         )}
-                        {listenCount > recordCount && recordCount < 6 && (
+                        {listenCount > recordCount && recordCount < 6 && !item.recordReady && (
                           <div className="mt-3">
-                            <p className="font-semibold text-amber-800 mb-2">
+                            <p className="font-semibold text-[#8a5a25] mb-2">
                               এবার বাক্যটি মুখে বলুন। চেপে ধরে বলুন অথবা ট্যাপ করে রেকর্ড শুরু/বন্ধ করুন।
                             </p>
                             <VoiceAnswer
                               recordOnly
                               value={item}
                               onChange={(v) => put(i, { ...item, ...v })}
-                              onRecordingComplete={() => put(i, { ...item, recordCount: Math.min(6, recordCount + 1) })}
+                              onRecordingComplete={() => put(i, { ...item, recordReady: true })}
                             />
+                          </div>
+                        )}
+                        {listenCount > recordCount && recordCount < 6 && item.recordReady && (
+                          <div className="mt-3 rounded-xl border border-[#cfe3da] bg-[#edf7f2] p-3">
+                            <p className="font-semibold text-[#176b55] mb-3">
+                              রেকর্ড সম্পন্ন হয়েছে। এবার নিশ্চিত করে পরেরবার শোনার সুযোগ চালু করুন।
+                            </p>
+                            <button
+                              type="button"
+                              className="ls-primary w-full"
+                              onClick={() => put(i, {
+                                ...item,
+                                recordReady: false,
+                                recordCount: Math.min(6, recordCount + 1),
+                              })}
+                            >
+                              <Check size={17} /> রেকর্ড সম্পন্ন
+                            </button>
                           </div>
                         )}
                         {listenCount >= 6 && recordCount >= 6 && (

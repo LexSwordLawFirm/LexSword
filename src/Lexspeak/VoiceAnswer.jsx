@@ -53,6 +53,8 @@ export default function VoiceAnswer({ value, onChange, min, target, recordOnly =
   const releaseReplay = useRef();
   const callback = useRef(onChange);
   callback.current = onChange;
+  const recordingComplete = useRef(onRecordingComplete);
+  recordingComplete.current = onRecordingComplete;
   const speech = window.SpeechRecognition || window.webkitSpeechRecognition;
   const text = value?.text || '';
   const words = normal(text).split(' ').filter((w) => /[a-z]/.test(w)).length;
