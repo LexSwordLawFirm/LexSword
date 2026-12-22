@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Check, Lock, Mic, Volume2, ChevronRight } from 'lucide-react';
+import { Check, Lock, Volume2, ChevronRight } from 'lucide-react';
+import VoiceAnswer from './VoiceAnswer';
+import { stopAudio } from './audioSession';
 import { normal, recallFor, reviewFor } from './lexspeakCurriculum';
 
 const labels = ['পড়ুন ও শুনুন', 'রিকল', 'শ্যাডোয়িং', 'শূন্যস্থান', 'বাক্য বাছুন', 'লিখুন', 'কুইজ', 'স্টুডিও'];
@@ -12,201 +14,6 @@ const count = (t) =>
     .filter((w) => /[a-z]/.test(w)).length;
 const heard = (s, target) => normal(s) === normal(target);
 const warn = 'text-rose-800 mt-2';
-let activeMic;
-function Voice({ value, onChange, min, target }) {
-  const [message, msg] = useState(''),
-    [held, hold] = useState(false),
-    [url, play] = useState(''),
-    [manual, mode] = useState(false);
-  const current = useRef(),
-    audioURL = useRef(),
-    cb = useRef(onChange);
-  cb.current = onChange;
-  const revoke = () => {
-    if (audioURL.current) URL.revokeObjectURL(audioURL.current);
-    audioURL.current = null;
-  };
-  const stop = () => {
-    const job = current.current;
-    if (!job || job.stopped) return;
-    job.stopped = true;
-    hold(false);
-    if (job.recorder?.state === 'recording') job.recorder.stop();
-    job.stream?.getTracks().forEach((t) => t.stop());
-    try {
-      job.sr?.stop();
-    } catch {}
-    if (!job.sr && !job.recorder) msg('মাইক্রোফোনের অনুমতি দিয়ে আবার ধরে বলুন।');
-  };
-  useEffect(() => {
-    window.addEventListener('blur', stop);
-    return () => {
-      window.removeEventListener('blur', stop);
-      stop();
-      current.current = null;
-      revoke();
-    };
-  }, []);
-  async function start() {
-    if (held) return;
-    activeMic?.();
-    activeMic = stop;
-    window.speechSynthesis?.cancel();
-    revoke();
-    play('');
-    const job = (current.current = {});
-    const live = () => current.current === job;
-    hold(true);
-    msg('কথা বলুন। শেষ হলে বাটন ছাড়ুন।');
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    try {
-      if (SR && !manual) {
-        const sr = (job.sr = new SR());
-        sr.continuous = true;
-        sr.lang = 'en-US';
-        sr.interimResults = true;
-        sr.onresult = (e) => {
-          if (!live()) return;
-          const text = Array.from(e.results)
-            .map((r) => r[0].transcript)
-            .join(' ')
-            .trim();
-          if (text) {
-            job.got = true;
-            cb.current({ text, via: 'voice' });
-            msg('শোনা কথার সঙ্গে মিলিয়ে নিন।');
-          }
-        };
-        sr.onerror = () => {
-          if (live()) msg('কথা বোঝা যায়নি। আবার বলুন বা রেকর্ড মোড নিন।');
-        };
-        sr.onend = () => {
-          if (live()) {
-            job.stopped = true;
-            hold(false);
-            if (!job.got) msg('কথা ধরা পড়েনি। রেকর্ড মোড ব্যবহার করতে পারেন।');
-          }
-        };
-        sr.start();
-      } else {
-        const stream = (job.stream = await navigator.mediaDevices.getUserMedia({ audio: true }));
-        if (!live() || job.stopped) {
-          stream.getTracks().forEach((t) => t.stop());
-          return;
-        }
-        const chunks = [],
-          rec = (job.recorder = new MediaRecorder(stream));
-        rec.ondataavailable = (e) => {
-          if (e.data.size) chunks.push(e.data);
-        };
-        rec.onstop = () => {
-          stream.getTracks().forEach((t) => t.stop());
-          if (!live()) return;
-          if (!chunks.length || Date.now() - job.start < 450) {
-            msg('আরেকটু সময় ধরে বলুন।');
-            return;
-          }
-          audioURL.current = URL.createObjectURL(new Blob(chunks, { type: rec.mimeType }));
-          play(audioURL.current);
-          msg('রেকর্ডটি পুরো শুনে যা বলেছেন তা লিখুন।');
-        };
-        job.start = Date.now();
-        rec.start();
-      }
-    } catch {
-      job.stream?.getTracks().forEach((t) => t.stop());
-      if (live()) {
-        hold(false);
-        msg('মাইক্রোফোনের অনুমতি, HTTPS এবং ব্রাউজারের অডিও সুবিধা পরীক্ষা করুন।');
-      }
-    }
-  }
-  const spoken = value?.text || '';
-  return (
-    <div className="space-y-2 mt-3">
-      <button
-        className="ls-hold-button"
-        onPointerDown={(e) => {
-          if (e.button !== 0) return;
-          e.currentTarget.setPointerCapture(e.pointerId);
-          start();
-        }}
-        onPointerUp={stop}
-        onPointerCancel={stop}
-        onLostPointerCapture={stop}
-        onKeyDown={(e) => {
-          if ([' ', 'Enter'].includes(e.key)) {
-            e.preventDefault();
-            if (!e.repeat) start();
-          }
-        }}
-        onKeyUp={(e) => {
-          if ([' ', 'Enter'].includes(e.key)) stop();
-        }}
-        onContextMenu={(e) => e.preventDefault()}
-      >
-        <Mic size={18} />
-        {held ? 'বলুন…' : 'চেপে ধরে বলুন'}
-      </button>
-      {(window.SpeechRecognition || window.webkitSpeechRecognition) && (
-        <button
-          className="underline text-sm"
-          disabled={held}
-          onClick={() => {
-            mode(!manual);
-            msg('');
-          }}
-        >
-          {manual ? 'স্বয়ংক্রিয় লেখা চালু করুন' : 'নিজের কণ্ঠ শুনতে রেকর্ড মোড'}
-        </button>
-      )}
-      <p role="status">{message}</p>
-      {url && (
-        <audio
-          src={url}
-          className="max-w-full"
-          controls
-          onEnded={() => {
-            if (!current.current?.played) {
-              current.current.played = true;
-              cb.current({ via: 'playback', text: '' });
-              msg('এবার নিজের বলা কথাটি লিখুন।');
-            }
-          }}
-        />
-      )}
-      {value?.via && (
-        <>
-          <textarea
-            aria-label="বলা কথার প্রতিলিপি"
-            value={spoken}
-            rows={target ? 2 : 4}
-            className="ls-textarea"
-            maxLength={3000}
-            onChange={(e) => onChange({ ...value, text: e.target.value })}
-          />
-          <p
-            className={
-              target
-                ? !heard(spoken, target)
-                  ? warn
-                  : 'text-emerald-800'
-                : count(spoken) < min
-                  ? warn
-                  : 'text-emerald-800'
-            }
-          >
-            {target
-              ? heard(spoken, target)
-                ? '✓ নমুনার সঙ্গে শব্দগুলো মিলেছে।'
-                : 'শব্দ মেলেনি। আবার বলুন। ব্রাউজার ভুল শুনলে প্রতিলিপি শুধরে নিন।'
-              : count(spoken) + ' / ' + min + ' শব্দ'}
-          </p>
-        </>
-      )}
-    </div>
-  );
-}
 function WordDiff({ text, model }) {
   const a = normal(text).split(' '),
     b = normal(model).split(' ');
@@ -281,12 +88,12 @@ function Test({ items, form, put, set, speak, feedback }) {
 const directions = [
   'প্রথমে নিয়ম পড়ুন। প্রতিটি বাক্য শুনে শব্দ ও অর্থ মিলিয়ে নিন।',
   'আগের পাঠ থেকে মনে করে উত্তর দিন। ভুল হলে কারণ পড়ে আবার চেষ্টা করুন।',
-  'বাক্যটি শুনে একই ছন্দে বলুন। দশটি নমুনার শব্দ মিলিয়ে নিন।',
+  'বাক্যটি শুনে একই ছন্দে বলুন বা লিখুন। দশটি নমুনার শব্দ মিলিয়ে নিন।',
   'বাংলা দেখে ফাঁকা অংশ লিখুন। একাধিক ফাঁক থাকলে উত্তরগুলো একই ঘরে ক্রমানুসারে স্পেস দিয়ে লিখুন।',
   'বাংলার সঙ্গে অর্থ মেলে এমন বাক্যটি বেছে নিন।',
   'প্রথমে নিজে অনুবাদ করুন। উত্তর খুলে নমুনা মিলিয়ে প্রয়োজনে সংশোধন করুন। অন্য অনুবাদও সঠিক হতে পারে। এখানে শেখানো বাক্যটি লিখে অনুশীলন শেষ করুন।',
   'শব্দ, শোনা ও বাক্য গঠনের পরীক্ষা। সব প্রশ্নের উত্তর দিন। পাস নম্বর ৮০%।',
-  'দশটি শব্দ বলুন। এরপর কথোপকথন, কাল্পনিক ভূমিকায় উত্তর ও নিজের বক্তব্য শেষ করুন।',
+  'দশটি শব্দ বলুন বা লিখুন। এরপর কথোপকথন, কাল্পনিক ভূমিকায় উত্তর ও নিজের বক্তব্য শেষ করুন।',
 ];
 export default function LessonStepFlow({ lesson: l, entry, review, save, speak, refresh, initialStep }) {
   const scope = entry.scope,
@@ -329,11 +136,11 @@ export default function LessonStepFlow({ lesson: l, entry, review, save, speak, 
     live.current = true;
     return () => {
       live.current = false;
-      window.speechSynthesis?.cancel();
+      stopAudio();
     };
   }, []);
   function navigate(j) {
-    window.speechSynthesis?.cancel();
+    stopAudio();
     go(j);
     notify('');
     result(null);
@@ -489,7 +296,7 @@ export default function LessonStepFlow({ lesson: l, entry, review, save, speak, 
                     বড় ও ছোট হাতের অক্ষর মিলিয়ে শুনুন। A, E, I, O, U সাধারণত স্বরবর্ণ। অক্ষরের নাম আর শব্দের ভেতরে
                     তার ধ্বনি আলাদা হতে পারে।
                   </p>
-                  <div className="grid grid-cols-5 sm:grid-cols-9 mt-3 gap-1">
+                  <div className="ls-alphabet grid grid-cols-5 sm:grid-cols-9 mt-3 gap-1">
                     {dictionary.map((x, i) => (
                       <button
                         key={x}
@@ -523,7 +330,7 @@ export default function LessonStepFlow({ lesson: l, entry, review, save, speak, 
                           </button>
                           {day === 1 && (
                             <button
-                              className="ls-secondary ml-1"
+                              className="ls-secondary ls-spell"
                               onClick={() => speak(r.word.toUpperCase().split('').join(', '))}
                             >
                               বানান
@@ -560,8 +367,8 @@ export default function LessonStepFlow({ lesson: l, entry, review, save, speak, 
           ) : step === 2 ? (
             <>
               <p className="ls3-note">
-                ব্রাউজারের কথাকে লেখায় রূপান্তরের সেবা অনলাইনে চলতে পারে। কাল্পনিক তথ্য ব্যবহার করুন। রেকর্ড মোডের
-                অডিও শুধু এই ট্যাবে থাকে। প্রতিলিপি অ্যাকাউন্টে সেভ হয়।
+                রেকর্ড এই ধাপেই শোনা যায়। রাখতে চাইলে ডাউনলোড করুন। শুধু লেখা অ্যাকাউন্টে সেভ হয়।
+                ‘কথা থেকে লেখা’ অনলাইনে চলতে পারে। কাল্পনিক তথ্য ব্যবহার করুন।
               </p>
               {rows.map((r, i) => (
                 <article key={i} className="ls-exercise-card">
@@ -570,7 +377,7 @@ export default function LessonStepFlow({ lesson: l, entry, review, save, speak, 
                     {r.en}
                   </button>
                   <p>{r.bn}</p>
-                  <Voice target={r.en} value={a[i]} onChange={(v) => put(i, v)} />
+                  <VoiceAnswer target={r.en} value={a[i]} onChange={(v) => put(i, v)} />
                 </article>
               ))}
             </>
@@ -651,12 +458,12 @@ export default function LessonStepFlow({ lesson: l, entry, review, save, speak, 
           ) : (
             <>
               <p className="ls3-note">
-                এগুলো কল্পিত দৃশ্য। রেকর্ডিংয়ে কারও ব্যক্তিগত তথ্য বলবেন না। প্রতিলিপি দেখে নিজের মূল্যায়ন করুন।
+                রেকর্ড শুনে বা সরাসরি উত্তর লিখুন। শুধু লেখা সেভ হয়। ‘কথা থেকে লেখা’ অনলাইনে চলতে পারে। ব্যক্তিগত তথ্য বলবেন না।
               </p>
               <article className="ls-exercise-card">
-                <b>প্রস্তুতি · বাংলা দেখে আজকের দশটি শব্দ একসঙ্গে বলুন</b>
+                <b>প্রস্তুতি · বাংলা দেখে আজকের দশটি শব্দ একসঙ্গে বলুন বা লিখুন</b>
                 <p className="mt-2">{rows.map((r) => r.meaning).join(' · ')}</p>
-                <Voice min={10} value={f.words} onChange={(words) => change({ words })} />
+                <VoiceAnswer min={10} value={f.words} onChange={(words) => change({ words })} />
                 <details className="mt-2">
                   <summary>শব্দগুলো মিলিয়ে নিন</summary>
                   <p>{rows.map((r) => r.word).join(' · ')}</p>
@@ -704,8 +511,8 @@ export default function LessonStepFlow({ lesson: l, entry, review, save, speak, 
                       </p>
                     </>
                   )}
-                  <p>নিজে অন্তত {min[i]}টি শব্দ বলুন।</p>
-                  <Voice min={min[i]} value={a[i]} onChange={(v) => put(i, v)} />
+                  <p>নিজে অন্তত {min[i]}টি শব্দ বলুন বা লিখুন।</p>
+                  <VoiceAnswer min={min[i]} value={a[i]} onChange={(v) => put(i, v)} />
                 </article>
               ))}
               <div className="ls-exercise-card">

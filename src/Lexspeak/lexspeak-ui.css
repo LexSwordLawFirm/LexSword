@@ -15,11 +15,7 @@
 .lexspeak-course-sidebar > div:first-child { position:sticky; top:0; background:#fff; z-index:2; padding-bottom:8px; }
 .lexspeak-course-sidebar button { min-height:38px; border:1px solid rgba(220,227,239,.55); }
 .lexspeak-course-sidebar button:hover { transform:translateY(-2px); box-shadow:0 5px 12px rgba(27,45,80,.09); }
-.lexspeak-lesson-main > section { border-color:#e7ebf3!important; border-radius:22px!important; box-shadow:0 9px 26px rgba(27,45,80,.045); animation:ls-rise .42s both; }
-.lexspeak-lesson-main > section:nth-child(1) { animation-delay:.02s; }
-.lexspeak-lesson-main > section:nth-child(2) { animation-delay:.07s; }
-.lexspeak-lesson-main > section:nth-child(3) { animation-delay:.12s; }
-.lexspeak-lesson-main > section:nth-child(4) { animation-delay:.17s; }
+.lexspeak-lesson-main > section { border-color:#e7ebf3!important; border-radius:22px!important; box-shadow:0 9px 26px rgba(27,45,80,.045); }
 .lexspeak-lesson-main > section:first-child { position:relative; overflow:hidden; background:linear-gradient(120deg,#101c3a,#263f79)!important; }
 .lexspeak-lesson-main > section:first-child:after { content:""; position:absolute; width:210px; height:210px; right:-80px; top:-110px; border-radius:50%; border:1px solid rgba(255,255,255,.12); box-shadow:0 0 0 25px rgba(255,255,255,.035),0 0 0 55px rgba(255,255,255,.025); pointer-events:none; }
 .lexspeak-rule-card { background:linear-gradient(145deg,#fff,#f1f6ff)!important; }
@@ -49,7 +45,6 @@
 .lexspeak-practice-card:hover { transform:translateY(-2px); box-shadow:0 8px 18px rgba(78,56,125,.08); }
 .lexspeak-root input,.lexspeak-root textarea,.lexspeak-root select { border-radius:12px; border-color:#dce3ee; }
 .lexspeak-root textarea:focus,.lexspeak-root input:focus,.lexspeak-root select:focus { outline:none; border-color:#7692df; box-shadow:0 0 0 4px rgba(49,91,214,.09); }
-@keyframes ls-rise { from {opacity:0;transform:translateY(10px)} to {opacity:1;transform:translateY(0)} }
 @keyframes ls-pulse { 0%,100% {box-shadow:0 0 0 0 rgba(216,62,82,.24)} 50% {box-shadow:0 0 0 8px rgba(216,62,82,0)} }
 @media (max-width: 1023px) {
   .lexspeak-content { padding:14px!important; }
@@ -147,7 +142,6 @@
   color:#fff; padding:26px; border-radius:24px;
   background:linear-gradient(120deg,#101a33 0%,#243b68 58%,#355a91 100%);
   box-shadow:0 14px 34px rgba(24,43,78,.15);
-  animation:lexspeak-rise .45s ease both;
 }
 .lexspeak-hero-pill {
   display:inline-flex; align-items:center; border:1px solid #ffffff30;
@@ -156,7 +150,6 @@
 .lexspeak-rule-card,.lexspeak-listen-card,.lexspeak-quiz-card,.lexspeak-speaking-cta {
   min-width:0; border:1px solid #e6eaf0; border-radius:20px; padding:20px;
   box-shadow:0 8px 26px rgba(23,36,59,.045);
-  animation:lexspeak-rise .42s ease both;
 }
 .lexspeak-rule-card { background:linear-gradient(145deg,#f0f5ff,#fff 78%); }
 .lexspeak-listen-card { background:linear-gradient(145deg,#edfbf5,#fff 78%); }
@@ -213,7 +206,6 @@
 .lexspeak-placement-level { display:flex; flex-direction:column; gap:5px; padding:14px; border:1px solid #e0e6ef; border-radius:14px; text-align:left; background:#fff; }
 .lexspeak-placement-level span,.lexspeak-placement-level small { color:#64748b; font-size:12px; }
 .lexspeak-placement-level.is-selected { border-color:#315bd6; background:#edf3ff; box-shadow:0 0 0 2px #315bd51a; }
-@keyframes lexspeak-rise { from {opacity:0; transform:translateY(9px)} to {opacity:1; transform:translateY(0)} }
 @keyframes lexspeak-pulse { 50% { box-shadow:0 0 0 6px #ef444422; } }
 
 @media (max-width:900px) {
@@ -426,8 +418,6 @@
 .ls3-app summary {cursor:pointer}
 .ls3-settings {min-width:0;max-width:100%;color:#415875}
 .ls3-settings summary {font-size:14px}
-.ls3-settings[open] {background:white;padding:15px;border-radius:16px}
-.ls3-settings p {padding-top:10px}
 .ls3-app .lexspeak-lesson-main {min-width:0;overflow-wrap:anywhere}
 .ls3-app .ls-hold-button {touch-action:none;-webkit-touch-callout:none;user-select:none}
 @media(max-width:800px){
@@ -449,3 +439,230 @@
 .ls3-app progress::-webkit-progress-value {background:#25816b}
 .ls3-app progress::-moz-progress-bar {background:#25816b}
 .ls3-app .ls-step-panel fieldset {border:0;padding:0}
+
+/* LexSpeak course. Keep the header stable while the account opens. */
+.ls3-opening, .ls3-public { background-color:#0b1a30; color:#fdfcf6; }
+.ls3-opening header { padding-bottom:22px; border-bottom:1px solid #ffffff24; }
+.ls3-app { --navy:#112744; --line:#dce5ef; --mint:#117165; background:#f4f7fb; color:#142b47; }
+.ls3-app > header { background:#0b1a30; }
+.ls3-app > header > div { min-height:74px; padding-block:12px; }
+.ls3-app .ls-account { align-items:center; gap:12px; }
+.ls3-app .ls-account button { display:flex; align-items:center; justify-content:center; min-height:44px; font-size:15px; }
+.ls3-app .ls-account button:last-child { width:40px; }
+.ls3-app .ls-course-wait {
+  display:flex; gap:12px; align-items:center; background:#e8f2fb; border:1px solid #d8e7f7;
+  padding:20px; color:#2d5069; border-radius:16px;
+}
+.ls3-public .ls3-wrap { overflow-wrap:break-word; }
+.ls3-public main > * { min-width:0; }
+.ls3-public section { gap:18px; }
+.ls3-public section article { padding:22px; border-radius:18px; color:#17324c; background:#eaf3ff; }
+.ls3-public section article:nth-child(2) { background:#e2f6ef; }
+.ls3-public section article:last-child { background:#fff2dc; }
+.ls3-public section article p { color:#344d65; }
+.ls3-public section article svg { color:#265b9b; }
+.ls3-public section article:nth-child(2) svg { color:#197366; }
+.ls3-public section article:last-child svg { color:#94601d; }
+.ls3-public .ls3-dialog { background:#f6f9ff; }
+.ls3-public .ls3-dialog .ls-input { font-size:16px; }
+.ls3-app .lexspeak-tabs { display:flex; align-items:stretch; gap:6px; padding:6px; background:#fff; border-color:var(--line); box-shadow:0 4px 16px #10274b08; }
+.ls3-app .lexspeak-tabs button { position:relative; gap:7px; min-width:0; justify-content:center; color:#455d75; font-weight:600; min-height:46px; }
+.ls3-app .lexspeak-tabs button[aria-current] { color:white; background:var(--navy); }
+.ls3-app .lexspeak-tabs button[aria-current] svg { color:#f7c875; }
+.ls3-app .lexspeak-tabs button:hover { transform:none; }
+.ls3-app .lexspeak-tabs button:not([aria-current]):hover { background:#eff5ff; }
+.ls3-app .ls-tab-short, .ls3-app .ls-tab-badge { display:none; }
+
+/* Voice and speed controls share a baseline even with long device names. */
+.ls-settings-row { display:flex; align-items:flex-start; gap:12px; margin-bottom:16px; min-width:0; }
+.ls-settings-row > button { min-height:50px; flex:0 0 auto; }
+.ls3-app .ls3-settings {
+  flex:1; padding:0; overflow:hidden; border:1px solid #cde5e1;
+  border-radius:16px; background:#f3fcf9; color:#1b4748;
+}
+.ls3-app .ls3-settings summary { min-height:54px; padding:10px 15px; list-style:none; gap:10px; }
+.ls3-app .ls3-settings summary::-webkit-details-marker { display:none; }
+.ls3-settings summary strong { font-size:16px; white-space:nowrap; }
+.ls-sound-icon { display:grid; place-items:center; flex:none; width:33px; height:33px; border-radius:11px; background:#d8f2ea; color:#0a7060; }
+.ls-audio-current { margin-left:auto; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:#365e61; font-size:14px; }
+.ls-sound-arrow { flex:none; }
+.ls3-settings[open] .ls-sound-arrow { transform:rotate(180deg); }
+.ls-audio-options {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(110px, .25fr) minmax(155px,.35fr);
+  align-items:end; column-gap:14px; row-gap:10px; border-top:1px solid #d9ede7; padding:12px 16px 16px;
+}
+.ls-audio-options label { display:grid; gap:5px; min-width:0; color:#285554; font-size:14px; font-weight:600; }
+.ls3-settings .ls-select, .ls3-settings .ls-preview {
+  box-sizing:border-box; margin:0; width:100%; min-width:0; height:48px; border-radius:12px;
+  font-size:16px; font-weight:500; line-height:1.35;
+}
+.ls3-settings .ls-select {
+  appearance:none; padding:0 33px 0 13px; text-overflow:ellipsis; border:1px solid #c9deda; color:#1b3646;
+  background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23416164' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 11px center;
+}
+.ls3-settings .ls-preview { display:inline-flex; justify-content:center; align-items:center; gap:8px; color:white; background:#146c60; padding:0 12px; font-weight:650; }
+.ls3-settings .ls-preview:hover { background:#0d5b50; }
+.ls3-app .lexspeak-course-mobile { margin:0; border-radius:16px; box-shadow:none; border-color:#dedff1; }
+.ls3-app .lexspeak-course-mobile summary { background:#f4f3ff; min-height:52px; padding:12px 16px; font-weight:600; color:#403a6d; }
+.ls3-app .lexspeak-course-mobile summary:after { content:''; width:9px; height:9px; border:solid #59547e; border-width:0 1.7px 1.7px 0; transform:rotate(45deg); margin:-4px 5px 0 0; }
+.ls3-app .lexspeak-course-mobile[open] summary:after { transform:rotate(225deg); margin-top:4px; }
+.ls3-app .lexspeak-course-sidebar { top:80px; height:calc(100dvh - 100px); max-height:calc(100dvh - 100px); }
+.ls3-app .lexspeak-day-button { font-size:12px; min-height:41px; }
+
+/* A quiet backdrop for each reading group, with darker ink for both scripts. */
+.ls3-app .lexspeak-lesson-main > .lexspeak-lesson-hero:first-child {
+  background:linear-gradient(115deg,#e4efff,#edf2ff 69%,#e7edfd)!important;
+  border:1px solid #d4e0f4!important; color:#152e51; box-shadow:none;
+}
+.ls3-app .lexspeak-lesson-main > .lexspeak-lesson-hero:first-child:after {
+  width:190px; height:190px; right:-72px; top:-116px; border:1px solid #4065b21c;
+  box-shadow:0 0 0 18px #638bd50b,0 0 0 36px #638bd50c,0 0 0 54px #638bd50a;
+}
+.ls3-app .ls-day-label { color:#325696; font-weight:750; letter-spacing:.12em; }
+.ls3-app .lexspeak-lesson-hero h1 { line-height:1.38; }
+.ls3-app .lexspeak-lesson-main .lexspeak-lesson-hero p { margin-top:8px; font-size:16px; line-height:1.65; color:#354f72; }
+.ls3-app .lexspeak-lesson-main .lexspeak-lesson-hero .ls-day-meta { font-size:15px; padding-top:11px; margin-top:14px; border-top:1px solid #cfdcf0; }
+.ls3-app .ls-stepper { background:white; }
+.ls3-app .ls-stepper-item { border-radius:12px; line-height:1.45; font-weight:600; }
+.ls3-app .ls-stepper-item:disabled { opacity:1; background:#f5f7fa; color:#59697c; }
+.ls3-app .ls-stepper-item.is-active { background:#e8efff; border-color:#95afe0; box-shadow:none; color:#244888; }
+.ls3-app .ls-stepper-item.is-active .ls-stepper-icon { background:#2c559d; }
+.ls3-app .ls-step-panel { border-color:var(--line); box-shadow:0 5px 14px #13254106; overflow-wrap:anywhere; }
+.ls3-app .ls-step-panel > h2 + p:not(.ls-correct-box),
+.ls3-app .ls3-note { border-radius:12px; font-size:16px; line-height:1.7; background:#fff6e4; color:#714c1a; padding:12px 14px; }
+.ls3-app .ls3-note { background:#edf3fc; color:#36526c; margin-top:0; }
+.ls3-app .ls-step-title { line-height:1.5; letter-spacing:0; }
+.ls3-app :is(.ls-pattern-card,.ls-exercise-card,.lexspeak-placement-card > .border-b) {
+  --paper:#edf5ff; --edge:#d7e7f9; --ink:#26568c; min-width:0;
+  background:var(--paper); border:1px solid var(--edge);
+}
+.ls3-app :is(.ls-pattern-card,.ls-exercise-card,.lexspeak-placement-card > .border-b):nth-of-type(3n+2) {
+  --paper:#edf9f5; --edge:#d2ece3; --ink:#166356;
+}
+.ls3-app :is(.ls-pattern-card,.ls-exercise-card,.lexspeak-placement-card > .border-b):nth-of-type(3n) {
+  --paper:#f5f2ff; --edge:#e5def9; --ink:#65499c;
+}
+.ls3-app .lexspeak-placement-card > .border-b { margin-top:12px; padding:14px; border-radius:14px; }
+.ls3-app .ls-pattern-card .ls-eyebrow, .ls3-app .ls-exercise-card .ls-eyebrow { color:var(--ink); font-size:12px; font-weight:750; letter-spacing:.1em; }
+.ls3-app .ls-pattern-card h4 { margin-top:3px; color:var(--ink); }
+.ls3-app .ls-pattern-card p { color:#3f556e; line-height:1.65; margin-top:4px; }
+.ls3-app .ls3-line { background:#ffffffc9; border:1px solid var(--edge); border-radius:13px; padding:14px; }
+.ls3-app .ls3-line > div:first-child { min-width:0; }
+.ls3-app .ls3-line b { font-size:18px; color:#172c48; font-weight:700; }
+.ls3-app .ls3-word { gap:6px; padding:6px 10px; margin-top:6px; border-radius:10px; background:#e0f4ed; color:#145f53; min-height:42px; vertical-align:middle; }
+.ls3-app .ls-spell { margin:6px 0 0 7px; min-height:42px; padding:6px 11px; vertical-align:middle; }
+.ls3-app .ls-secondary svg,.ls3-app .ls3-word svg,.ls3-app .ls-exercise-card button svg { flex:none; }
+.ls3-app .ls-secondary { min-height:44px; justify-content:center; text-align:left; color:#254c76; border-color:#d2e0ee; }
+.ls3-app .ls-secondary.bg-emerald-50 { color:#126149; background:#def6e9; border-color:#c7e7d8; }
+.ls3-app .ls-exercise-card > b { font-size:16px; }
+.ls3-app :is(.ls-input,.ls-select,.ls-textarea,textarea) { font-size:16px; min-width:0; }
+.ls3-app .ls-exercise-card .border.px-2 { min-height:41px; padding:6px 10px; background:white; border-radius:10px; font-size:14px; }
+.ls3-app .ls-exercise-card summary { font-size:15px; color:var(--ink); padding:8px 0; }
+.ls3-app .ls-alphabet button { min-height:58px; color:#1e4478; border-color:#d8e6f6; border-radius:11px; padding:6px 2px; font-weight:650; }
+.ls3-app .ls-alphabet small { font-size:13px; font-weight:500; color:#445b76; }
+.ls3-app .ls-exercise-card .ls-option { font-size:16px; }
+.ls3-app .ls-exercise-card .ls-option.is-selected { color:#1d3f76; border-color:#618ac7; background:#e2edff; }
+.ls3-app .ls-exercise-card .ls-error-box { color:#933023; background:#fff1ee; }
+.ls3-app .ls-exercise-card .ls-correct-box { color:#165941; background:#ddf6e9; }
+
+/* Voice practice */
+.ls-answer { margin-top:12px; font-size:15px; line-height:1.6; }
+.ls-mic-actions { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:9px; }
+.ls3-app .ls-mic-actions button, .ls-write-row label, .ls-replay a {
+  display:flex; align-items:center; justify-content:center; gap:7px;
+}
+.ls3-app .ls-mic-actions button {
+  padding:10px 8px; min-height:50px; color:#145a53; background:white; border:1px solid #b5d9d4;
+  font-weight:650; border-radius:13px; line-height:1.4;
+}
+.ls3-app .ls-mic-actions .ls-hold-button {
+  background:#12685e; color:white; border-color:transparent; -webkit-user-select:none;
+  -webkit-touch-callout:none; touch-action:none; transform:none;
+}
+.ls3-app .ls-mic-actions button svg { flex:none; pointer-events:none; }
+.ls3-app .ls-mic-actions button[aria-pressed="true"] { background:#a53243; color:white; border-color:transparent; }
+.ls3-app .ls-mic-actions button:disabled { opacity:.62; }
+.ls-mic-msg:not(:empty) { padding-top:10px; color:#354e67; }
+.ls-clock { color:#a22b40; font-weight:650; font-variant-numeric:tabular-nums; margin-right:5px; }
+.ls-replay { display:flex; align-items:center; gap:8px; margin-top:8px; }
+.ls-replay audio { min-width:0; width:100%; height:46px; }
+.ls-replay a { color:#215687; background:white; border:1px solid #cee0ee; border-radius:12px; min-height:44px; flex:0 0 44px; }
+.ls-write-row { display:flex; align-items:center; justify-content:space-between; gap:4px 8px; flex-wrap:wrap; margin-top:10px; }
+.ls-write-row label { color:#294965; font-weight:600; min-height:34px; }
+.ls-write-row button { color:#175591; text-decoration:underline; text-underline-offset:4px; min-height:39px; font-size:14px; }
+.ls-answer .ls-textarea { margin-top:4px; resize:vertical; vertical-align:top; }
+.ls-check-text, .ls-match { margin-top:7px; color:#77470f; }
+.ls-match { color:#12604b; }
+@media (max-width:900px) {
+  .ls3-app { overflow-x:clip; }
+  .ls3-app .lexspeak-content { padding:12px 12px 36px!important; }
+  .ls3-app .lexspeak-learning-layout { gap:12px; }
+  .ls3-app .lexspeak-tabs { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:4px!important; margin:0 0 12px!important; overflow:visible; }
+  .ls3-app .lexspeak-tabs button { flex-direction:column; min-width:0; gap:4px; min-height:55px; line-height:1.3; font-size:14px!important; padding:6px 1px!important; }
+  .ls3-app .ls-tab-full { display:none; }
+  .ls3-app .ls-tab-short { display:block; }
+  .ls3-app .ls-tab-badge { position:absolute; top:3px; right:3px; display:block; min-width:16px; font-size:10px; background:#ffe0a4; color:#5a370b; border-radius:8px; }
+  .ls3-app .ls-settings-row { margin-bottom:12px; gap:0; flex-direction:column; align-items:stretch; }
+  .ls-settings-row > button { min-height:30px; margin-top:6px; align-self:flex-end; }
+  .ls3-app .ls3-flow { scroll-margin-top:78px; }
+}
+@media (max-width:640px) {
+  .ls3-app > header > div { min-height:64px; padding:9px 12px 9px 14px; }
+  .ls3-app .ls-account { gap:5px; }
+  .ls3-app .ls-account button { font-size:14px; }
+  .ls3-app .ls3-settings summary { padding:10px 12px; gap:8px; }
+  .ls-audio-current { font-size:13px; }
+  .ls-audio-options { grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); column-gap:12px; padding:10px 12px 13px; }
+  .ls-voice-choice { grid-column:1/-1; }
+  .ls3-app .ls-step-panel { padding:14px; }
+  .ls3-app :is(.ls-pattern-card,.ls-exercise-card) { padding:12px; }
+  .ls3-app .ls3-line { padding:12px; gap:8px; }
+  .ls3-app .ls3-line > div { width:100%; }
+  .ls3-app .ls3-line .ls-secondary:not(.ls-spell) { width:100%; }
+  .ls3-app .ls-exercise-card > button.ls-secondary { justify-content:flex-start; width:100%; margin-bottom:6px; }
+  .ls3-app .ls-step-panel > .ls-primary { min-height:48px; width:100%; }
+  .ls3-app .ls-stepper { padding:7px; }
+  .ls3-app .ls-stepper-item { padding:7px; gap:7px; }
+  .ls3-app .ls-alphabet { gap:5px; }
+  .ls3-app .lexspeak-lesson-main > .lexspeak-lesson-hero:first-child { padding:17px!important; }
+  .ls3-app .lexspeak-lesson-main > .lexspeak-lesson-hero:first-child h1 { font-size:23px!important; line-height:1.4; }
+  .ls3-app .lexspeak-lesson-main .lexspeak-lesson-hero .ls-day-meta { font-size:14px; }
+  .ls3-app .ls-alphabet small { font-size:12px; }
+  .ls3-app .ls-mic-actions button { padding:9px 5px; gap:5px; font-size:15px; }
+  .ls3-app .ls-write-row { font-size:14px; }
+  .ls3-app .ls-write-row button { font-size:13px; }
+  .ls3-app .ls3-flow .ls-step-panel { font-size:16px; }
+  .ls3-public .ls3-wrap, .ls3-opening .ls3-wrap { width:100%; padding:12px 18px 32px; }
+  .ls3-public header, .ls3-opening header { padding-bottom:12px; }
+  .ls3-public header button { min-height:44px; }
+  .ls3-public main { padding:32px 0; gap:26px; }
+  .ls3-public .ls3-dialog { padding:21px; }
+  .ls3-public .ls3-dialog button { min-height:42px; }
+  .ls3-public .ls3-tag { font-size:10px; letter-spacing:.13em; }
+  .ls3-public .ls3-waves { height:72px; gap:3px; }
+  .ls3-public .ls3-start { min-height:48px; }
+}
+@media (max-width:365px) {
+  .ls3-app .lexspeak-content { padding-inline:9px!important; }
+  .ls3-app .lexspeak-tabs { padding:5px; gap:2px!important; }
+  .ls3-app .lexspeak-tabs button { font-size:13px!important; }
+  .ls3-app .ls-step-panel { padding:10px; }
+  .ls3-app .ls-answer .ls-mic-actions { gap:6px; }
+  .ls3-app .ls-mic-actions button { font-size:14px; }
+  .ls3-app .ls-write-row { gap:0 4px; }
+  .ls3-app .ls-stepper-item { font-size:13px; gap:5px; padding:5px; }
+  .ls3-app .ls-stepper-icon { width:26px; height:26px; flex-basis:26px; }
+  .ls3-app .ls-alphabet { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .ls3-app .ls3-settings .ls-preview { gap:6px; padding:0 6px; font-size:15px; }
+  .ls3-public aside { padding:18px; }
+}
+.ls3-app .ls-settings-row summary:focus-visible, .ls3-app .ls-select:focus-visible { outline:3px solid #5d9e95; outline-offset:-3px; }
+.ls3-app .ls-exercise-card .ls-answer textarea { scroll-margin-top:90px; }
+@media (min-width:901px) {
+  .ls3-app .lexspeak-tabs button { flex:1 1 0; white-space:nowrap; padding-inline:7px!important; }
+}
+
+.ls3-app .ls-alert { align-items:center; gap:10px; }
+.ls3-app .ls-alert span { min-width:0; overflow-wrap:anywhere; }
+.ls3-app .ls-alert button { flex:none; min-height:42px; }
+.ls3-app .ls-alert button:last-child { display:grid; place-items:center; min-width:32px; }
