@@ -6,6 +6,7 @@ import { LESSONS, TRACKS } from './Lexspeak/lexspeakCurriculum';
 import audioIndex from './Lexspeak/audioIndex.json';
 import { startAudio, stopAudio } from './Lexspeak/audioSession';
 import VoiceAnswer from './Lexspeak/VoiceAnswer';
+import { useFluency } from './Lexspeak/useFluency';
 import LessonStepFlow from './Lexspeak/LessonStepFlow';
 import {
   ArrowLeft,
@@ -99,19 +100,33 @@ function useAudio() {
       clearTimeout(task.timeout);
       clearPlayer();
       if (!synth || !window.SpeechSynthesisUtterance) return fail();
-      if (!selected) status('এই অডিওটি এখন পাওয়া যাচ্ছে না। ডিভাইসের ইংরেজি কণ্ঠ ব্যবহার হচ্ছে।');
-      try {
-        const u = (task.utterance = new SpeechSynthesisUtterance(text));
-        const v = selected || voices[0];
-        if (v) u.voice = v;
-        u.lang = v?.lang || 'en-US';
-        u.rate = speed;
-        u.onend = finish;
-        u.onerror = fail;
-        synth.speak(u);
-      } catch {
-        fail();
-      }
+      if (!selected && clip) status('ডিভাইসের ইংরেজি কণ্ঠ ব্যবহার হচ্ছে।');
+      // A long interview is read sentence by sentence. A cancelled or stale
+      // utterance must never finish another question or unlock its answers.
+      const parts = text.length > 140 ? text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [text] : [text];
+      let index = 0;
+      const playNext = () => {
+        if (!live()) return;
+        if (index === parts.length) return finish();
+        try {
+          const u = (task.utterance = new SpeechSynthesisUtterance(parts[index++]));
+          const v = selected || voices[0];
+          if (v) u.voice = v;
+          u.lang = v?.lang || 'en-US';
+          u.rate = speed;
+          u.onend = () => {
+            if (!live() || task.utterance !== u) return;
+            clearTimeout(task.timeout);
+            playNext();
+          };
+          u.onerror = () => { if (task.utterance === u) fail(); };
+          task.timeout = setTimeout(fail, Math.max(25000, 160 * u.text.length / speed));
+          synth.speak(u);
+        } catch {
+          fail();
+        }
+      };
+      playNext();
     };
     if (selected || !clip) return device();
     try {
@@ -167,6 +182,7 @@ function useAudio() {
         <button className="ls-preview" onClick={() => speak('Welcome to LexSpeak. Let us begin.')}>
           <Play size={15} fill="currentColor" /> শুনে দেখুন
         </button>
+        <small className="col-span-full text-slate-600">নতুন সংলাপে ডিভাইসের ইংরেজি কণ্ঠ ব্যবহার হয়। তালিকায় থাকলে একই কথা US, UK বা অন্য উচ্চারণে শুনে দেখুন।</small>
       </div>
     </details>
   );
@@ -409,11 +425,14 @@ function Academy({ user, onBack }) {
       if (/Review due|Review changed/i.test(reason)) throw new Error('রিভিউ বাকি আছে। রিলোড করে রিভিউ দিন।');
       if (/Progress changed/i.test(reason))
         throw new Error('অন্য ট্যাবে অগ্রগতি বদলেছে। সর্বশেষ কপি দেখতে পেজ রিফ্রেশ করুন।');
+      if (/Say all ten words|Complete all ten items/i.test(reason))
+        throw new Error('দশটি উত্তর যাচাই হয়নি। সঠিক লেখা ও সর্বশেষ LexSpeak SQL আপডেট পরীক্ষা করুন।');
       if (/Lesson locked/i.test(reason)) throw new Error('পাঠটি লক করা হয়েছে।');
       throw new Error(reason);
     }
     return answer;
   }
+  const coach = useFluency(user.id, rpc);
   const key = (sc) => 'ls3:' + user.id + ':' + sc;
   const temp = (action, sc, s) => {
     try {
@@ -502,6 +521,7 @@ function Academy({ user, onBack }) {
         }
         revision.current = record.rev;
       }
+      coach.load(data.profile.prefs);
       load(data);
       setTab(dest);
       open(record);
@@ -679,6 +699,9 @@ function Academy({ user, onBack }) {
               </button>}
             </div>
             {audioNotice && <p className="mb-3">{audioNotice}</p>}
+            {coach.error && <button className="ls-secondary mb-3" onClick={coach.retry}>দক্ষতার হিসাব সেভ হয়নি। আবার চেষ্টা করুন</button>}
+            {info.admin && !info.speakingPlan && ['learn','practice','review'].includes(tab) &&
+             <p className="ls3-note mb-3">নতুন কুইজ চালু করতে ইংলিশ প্রজেক্টে আপডেটের SQL চালান। এখন আগের প্রশ্নগুলো সচল আছে।</p>}
             {(tab === 'learn' || tab === 'practice') && (
               <div className="lexspeak-learning-layout">
                 <aside className="lexspeak-course-sidebar">{path}</aside>
@@ -701,7 +724,8 @@ function Academy({ user, onBack }) {
                       </section>
                       <LessonStepFlow
                         key={serial}
-                        {...{ entry, lesson, save, speak, refresh }}
+                        {...{ entry, lesson, save, speak, refresh, coach }}
+                        edition={info.speakingPlan} today={info.today} frontier={Math.min(180,firstOpen(info))}
                         initialStep={tab === 'practice' ? 7 : undefined}
                       />
                     </>
@@ -732,7 +756,8 @@ function Academy({ user, onBack }) {
                 {entry && (
                   <LessonStepFlow
                     key={serial}
-                    {...{ entry, lesson, save, speak, refresh }}
+                    {...{ entry, lesson, save, speak, refresh, coach }}
+                    edition={info.speakingPlan} today={info.today} frontier={Math.min(180,firstOpen(info))}
                     review={info.due[0]}
                   />
                 )}
