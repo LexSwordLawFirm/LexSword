@@ -12,6 +12,7 @@ import {
 } from './lexspeakTeachingContent';
 import SpeakingWorkshop, { SpokenTest, Writing, ExtraGap } from './SpeakingWorkshop';
 import { assess } from './fluencyProgress';
+import AppliedEnglish from './AppliedEnglish';
 import VoiceAnswer from './VoiceAnswer';
 import { stopAudio } from './audioSession';
 import { normal, recallFor, reviewFor } from './lexspeakCurriculum';
@@ -25,6 +26,22 @@ const count = (t) =>
     .split(' ')
     .filter((w) => /[a-z]/.test(w)).length;
 const heard = (s, target) => normal(s) === normal(target);
+// Only affirmative markers at actual row indices may count as finished clips.
+const completed = (v) => v === true || v === 1 || v === 'true' || v === '1';
+function listenFlags(values, rows) {
+  const flags = {};
+  rows.forEach((_, i) => {
+    const v = values?.[i];
+    if (
+      completed(v) ||
+      completed(v?.heard) ||
+      completed(v?.listened) ||
+      (Number.isSafeInteger(v?.listenCount) && v.listenCount > 0)
+    )
+      flags[i] = true;
+  });
+  return flags;
+}
 const shadowDone = (item, row) =>
   Number(item?.listenCount) >= 6 &&
   Number(item?.recordCount) >= 6 &&
@@ -123,6 +140,7 @@ export default function LessonStepFlow({
   today,
   coach,
   frontier,
+  practice,
 }) {
   const scope = entry.scope,
     day = l.day,
@@ -139,8 +157,9 @@ export default function LessonStepFlow({
   at.current = step;
   const current = review || step === n,
     f = forms[step] || {},
-    a = f.a || {},
-    rows = l.rows;
+    rows = l.rows,
+    learning = !review && step === 0,
+    a = learning ? listenFlags(f.a, rows) : f.a || {};
   const sourceDay = review ? review.days[review.days.length - 1] : day;
   const course = React.useMemo(() => getTeachingLesson(sourceDay), [sourceDay]);
   const track = (event) => coach.record(event, Math.max(frontier, sourceDay), today, sourceDay);
@@ -174,6 +193,7 @@ export default function LessonStepFlow({
       ...latest.current,
       [step]: { ...latest.current[step], ...patch, ...(questions && upgraded ? { edition: EDITION } : {}) },
     };
+    if (learning) next[step].a = listenFlags(next[step].a, rows);
     latest.current = next;
     update(next);
     result(null);
@@ -232,7 +252,7 @@ export default function LessonStepFlow({
         Object.values(f.rating || {}).filter(Number).length === 4
       : rows.every((r, i) =>
           step === 0
-            ? !!a[i]
+            ? a[i] === true
             : step === 2
               ? shadowDone(a[i], r)
               : step === 3
@@ -249,7 +269,13 @@ export default function LessonStepFlow({
     }
     wait(true);
     try {
-      const res = await save('submit', step, f);
+      const active = latest.current[step] || {};
+      const payload = learning ? { ...active, a: listenFlags(active.a, rows) } : active;
+      if (learning && (rows.length !== 10 || !rows.every((_, i) => payload.a[i] === true))) {
+        notify('যে বাক্যগুলোতে টিক নেই সেগুলো শেষ পর্যন্ত শুনুন।');
+        return;
+      }
+      const res = await save('submit', step, payload);
       if (questions) {
         if (upgraded) track({ items: assess(questions, f) });
         result(res);
@@ -347,6 +373,9 @@ export default function LessonStepFlow({
         {bar}
         <fieldset disabled={busy || !!score?.passed} className="space-y-4 min-w-0">
           {!review && step === 0 && <TeachingLesson ctx={ctx} />}
+          {!review && practice && [0, 1, 7].includes(step) && (
+            <AppliedEnglish key={day + '-' + step} day={day} step={step} speak={speak} request={practice} />
+          )}
           {!review && step === 3 && <ExtraGap ctx={ctx} f={f} change={change} />}
           {!review && step === 5 && <Writing ctx={ctx} f={f} change={change} />}
           {!review && step === 7 && <SpeakingWorkshop ctx={ctx} />}
@@ -434,7 +463,7 @@ export default function LessonStepFlow({
                 </article>
               ))}
               <p className="ls3-note">
-                {Object.values(a).filter(Boolean).length}/{rows.length} · প্রতিটি বাক্য পড়ুন, শুনুন এবং মুখে বলুন।
+                {rows.filter((_, i) => a[i] === true).length}/{rows.length} · প্রতিটি বাক্য পড়ুন, শুনুন এবং মুখে বলুন।
               </p>
             </>
           ) : step === 2 ? (

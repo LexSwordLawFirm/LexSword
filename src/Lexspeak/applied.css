@@ -1,0 +1,409 @@
+/* Scoped to the authenticated English-speaking module. */
+.ls3-app .ap-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+  align-content: start;
+}
+.ls3-app .ap > summary,
+.ls3-app .ap summary,
+.ls3-app .ls-admin summary {
+  font-weight: 650;
+  cursor: pointer;
+  padding: 10px 0;
+  min-height: 44px;
+}
+.ls3-app .ap[open] > summary {
+  margin-bottom: 10px;
+}
+.ls3-app .ap-tabs,
+.ls3-app .am-grid,
+.ls3-app .am-stats,
+.ls3-app .am-search,
+.ls3-app .am-columns {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  min-width: 0;
+}
+.ls3-app .ap-tabs {
+  gap: 4px;
+  border-radius: 15px;
+  background: #edf2f9;
+  padding: 4px;
+}
+.ls3-app .ap-tabs button,
+.ls3-app .ls-admin :is(.am-alt, .am-main) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 11px;
+  min-height: 45px;
+  color: #294664;
+  font-weight: 650;
+  padding: 7px 9px;
+  line-height: 1.35;
+  white-space: normal;
+}
+.ls3-app .ap-tabs button[aria-pressed='true'] {
+  background: #142e4f;
+  color: white;
+  box-shadow: 0 2px 6px #17385319;
+}
+.ls3-app .ap-soft {
+  background: #e1f3ee;
+}
+.ls3-app .ap-soft button[aria-pressed='true'],
+.ls3-app .ls-admin .am-main {
+  background: #116658;
+  color: white;
+}
+.ls3-app .ap a,
+.ls3-app .ls-admin a {
+  text-decoration: underline;
+}
+.ls3-app .ap :is(.fp-hear, .fp-pill, .fp-link) {
+  white-space: normal;
+  min-height: 43px;
+  line-height: 1.5;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.ls3-app .ap .fp-hear {
+  justify-content: flex-start;
+  text-align: left;
+}
+.ls3-app .ap svg,
+.ls3-app .ls-admin svg {
+  flex: none;
+}
+.ls3-app .ap .fp-inset {
+  gap: 9px;
+}
+.ls3-app .ls-admin,
+.ls3-app .ap {
+  overflow-wrap: anywhere;
+  color: #193454;
+  line-height: 1.55;
+  font-size: 16px;
+  min-width: 0;
+}
+.ls3-app .ls-admin *,
+.ls3-app .ap * {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.ls3-app .ls-admin h2 {
+  font-size: clamp(19px, 4vw, 26px);
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+.ls3-app .ls-admin h3,
+.ls3-app .am-person b {
+  font-size: 19px;
+  font-weight: 700;
+}
+.ls3-app .ls-admin h3 {
+  margin-bottom: 7px;
+}
+.ls3-app .ls-admin small {
+  color: #475f75;
+  font-size: 14px;
+}
+.ls3-app .ls-admin .am-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ls3-app .ls-admin .am-alt {
+  background: #fff;
+  border: 1px solid #cddbea;
+  justify-self: start;
+}
+.ls3-app .am-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.ls3-app .am-stats div {
+  background: #e7effc;
+  padding: 14px 16px;
+  border-radius: 16px;
+  color: #254a7a;
+  font-size: 15px;
+}
+.ls3-app .am-stats div:nth-child(2),
+.ls3-app .am-confirm,
+.ls3-app .am-person .am-low {
+  background: #fff1dc;
+  color: #83450b;
+}
+.ls3-app .am-stats div:nth-child(3) {
+  background: #efedff;
+  color: #53468d;
+}
+.ls3-app .am-stats div:nth-child(4),
+.ls3-app .am-person em,
+.ls3-app .am-message {
+  background: #dcf4ec;
+  color: #115c4f;
+}
+.ls3-app .am-stats b {
+  display: block;
+  font-size: 26px;
+  line-height: 1.4;
+}
+.ls3-app .am-person em {
+  font-style: normal;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 10px;
+}
+.ls3-app .am-search {
+  grid-template-columns: 2fr 1fr 1fr;
+}
+.ls3-app .am-search label {
+  position: relative;
+}
+.ls3-app .am-search svg {
+  position: absolute;
+  left: 13px;
+  top: 16px;
+}
+.ls3-app .ls-admin .am-search input {
+  padding-left: 39px;
+}
+.ls3-app .am-panel {
+  display: block;
+  text-align: left;
+  color: #193454;
+  background: white;
+  border: 1px solid #d8e3ef;
+  box-shadow: 0 4px 14px #142f4d06;
+  padding: 18px;
+  border-radius: 18px;
+}
+.ls3-app .am-panel.ap-stack {
+  display: grid;
+}
+.ls3-app .am-columns {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+.ls3-app .am-person {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: stretch;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ls3-app .am-person:hover {
+  border-color: #54938a;
+}
+.ls3-app .am-person progress {
+  width: 100%;
+  height: 8px;
+  accent-color: #116658;
+  margin: 8px 0;
+}
+.ls3-app .am-person strong {
+  font-weight: 650;
+  color: #116658;
+}
+.ls3-app .am-person > .am-line:last-child {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid #ecf0f6;
+}
+.ls3-app .am-message,
+.ls3-app .am-confirm {
+  padding: 12px;
+  border-radius: 12px;
+}
+.ls3-app .ls-admin :is(label, input, select, textarea) {
+  display: block;
+  width: 100%;
+  font-size: 16px;
+  margin: 0;
+  min-width: 0;
+}
+.ls3-app .ls-admin :is(input, select, textarea) {
+  background: #fff;
+  min-height: 48px;
+  border: 1px solid #ccdae6;
+  border-radius: 12px;
+  padding: 10px;
+  color: #173653;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+}
+.ls3-app .ls-admin label > *:not(svg) {
+  margin-top: 5px;
+}
+.ls3-app .ls-admin .am-search label input {
+  margin-top: 0;
+}
+.ls3-app .ls-admin details {
+  background: #f3f7fc;
+  padding: 0 12px;
+  border-radius: 12px;
+}
+.ls3-app .ls-admin details[open] {
+  padding-bottom: 12px;
+}
+.ls3-app .ls-admin :is(li, details p) {
+  padding: 6px 0;
+  border-bottom: 1px solid #dbe6f1;
+}
+.ls3-app :is(.ap, .ls-admin) :focus-visible {
+  outline: 3px solid #298a82;
+  outline-offset: 2px;
+}
+.ls3-app .ls-admin :disabled {
+  opacity: 0.55;
+}
+@media (max-width: 950px) {
+  .ls3-app .am-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ls3-app .am-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 680px) {
+  .ls3-app .am-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ls3-app .am-stats,
+  .ls3-app .am-search {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .ls3-app .am-search label {
+    grid-column: 1/-1;
+  }
+  .ls3-app .am-stats div {
+    padding: 10px 12px;
+  }
+  .ls3-app .am-panel {
+    padding: 14px;
+  }
+  .ls3-app .ls-admin .am-alt {
+    padding: 8px;
+    font-size: 15px;
+  }
+  .ls3-app .ap-tabs button {
+    font-size: 14px;
+    gap: 3px;
+    padding: 7px 2px;
+  }
+  .ls3-app .ap.fp {
+    padding: 10px;
+  }
+  .ls3-app .ap-stack {
+    gap: 11px;
+  }
+  .ls3-app .ls3-flow .ls-step-panel {
+    padding: 12px;
+  }
+  .ls3-app .ls3-flow .ls-pattern-card {
+    padding: 10px;
+  }
+  .ls3-app .ls3-flow .ls3-line {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px;
+  }
+  .ls3-app .ls3-flow .ls3-line > div {
+    max-width: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .ls3-app .ls3-flow .ls3-line .ls3-word {
+    white-space: normal;
+    max-width: 100%;
+    min-height: 44px;
+    text-align: left;
+  }
+  .ls3-app .ls3-flow .ls3-line small {
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .ls3-app .ls3-flow .ls-step-panel > .ls-primary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 50px;
+    white-space: normal;
+  }
+  .ls3-app .ls3-flow :is(.ls3-note, [role='alert']) {
+    font-size: 15px;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+  }
+  .ls3-app .ls3-flow :is(button, textarea, summary),
+  .ls3-app .ls-admin {
+    scroll-margin-top: 92px;
+  }
+  .ls3-app .lexspeak-content .lexspeak-tabs button {
+    white-space: normal;
+    line-height: 1.35;
+    gap: 4px;
+    min-height: 53px;
+  }
+  .ls3-app .lexspeak-content .lexspeak-tabs button svg {
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+  }
+  .ls3-app .ls-alert {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .ls3-app .ls-alert span {
+    flex: 1 1 65%;
+  }
+}
+@media (max-width: 375px) {
+  .ls3-app .ls-admin .ap-tabs button {
+    flex-direction: column;
+  }
+  .ls3-app .lexspeak-content .lexspeak-tabs {
+    gap: 2px !important;
+    padding: 4px;
+  }
+  .ls3-app .lexspeak-content .lexspeak-tabs button {
+    font-size: 12px !important;
+    padding: 4px 0 !important;
+  }
+  .ls3-app .ls3-flow .ls-step-panel {
+    padding: 9px;
+  }
+  .ls3-app .ls3-flow .ls-pattern-card {
+    padding: 7px;
+  }
+  .ls3-app .ls3-flow .ls3-line {
+    padding: 9px;
+  }
+}
+.ls3-app .ap-context {
+  background: #e9f1fc;
+  color: #24496d;
+  padding: 12px 14px;
+  border-radius: 13px;
+}
+.ls3-app .ap-context b {
+  font-size: 14px;
+}
+@media (max-width: 410px) {
+  .ls3-app .lexspeak-content .lexspeak-tabs:has(button:nth-child(6)) {
+    grid-template-columns: 0.88fr 1fr 1fr 0.84fr 0.98fr 1.22fr;
+  }
+}
