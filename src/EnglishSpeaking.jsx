@@ -1,8 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { englishSupabase as supabase } from './englishSupabaseClient';
 import './Lexspeak/lexspeak-fonts.css';
 import './Lexspeak/lexspeak-ui.css';
 import { LESSONS, TRACKS } from './Lexspeak/lexspeakCurriculum';
+import audioIndex from './Lexspeak/audioIndex.json';
+import { startAudio, stopAudio } from './Lexspeak/audioSession';
+import VoiceAnswer from './Lexspeak/VoiceAnswer';
 import LessonStepFlow from './Lexspeak/LessonStepFlow';
 import {
   ArrowLeft,
@@ -13,6 +16,7 @@ import {
   Shield,
   Check,
   ChevronRight,
+  ChevronDown,
   Lock,
   Volume2,
   LogOut,
@@ -49,75 +53,121 @@ function useAudio() {
     load();
     synth?.addEventListener?.('voiceschanged', load);
     return () => {
-      job.current = null;
       synth?.removeEventListener?.('voiceschanged', load);
-      synth?.cancel();
+      job.current?.cancel();
     };
   }, []);
+  const selected = voices.find((v) => v.voiceURI === chosen);
   function speak(text, done, failed) {
     const synth = window.speechSynthesis;
+    const clip = Object.prototype.hasOwnProperty.call(audioIndex, text) && audioIndex[text];
+    const task = {};
+    const live = () => job.current === task;
+    const clearPlayer = () => {
+      const player = task.player;
+      if (!player) return;
+      task.player = null;
+      player.onended = player.onerror = player.onplaying = null;
+      player.pause();
+      player.removeAttribute('src');
+      player.load();
+    };
+    task.cancel = () => {
+      if (!live()) return;
+      job.current = null;
+      task.release();
+      clearTimeout(task.timeout);
+      clearPlayer();
+      if (task.utterance) synth.cancel();
+    };
+    task.release = startAudio(task.cancel);
+    job.current = task;
+    status('');
+    const finish = () => {
+      if (!live()) return;
+      task.cancel();
+      done?.();
+    };
     const fail = () => {
-      status('অডিও চালু হয়নি। ডিভাইসে ইংরেজি ভয়েস ও সাউন্ড সেটিংস দেখুন।');
+      if (!live()) return;
+      task.cancel();
+      status('অডিও চালানো যায়নি। সংযোগ ও সাউন্ড সেটিংস দেখে আবার চেষ্টা করুন।');
       failed?.();
     };
-    if (!synth || !window.SpeechSynthesisUtterance) {
-      fail();
-      return;
-    }
-    const u = new SpeechSynthesisUtterance(text);
-    job.current = u;
-    synth.cancel();
-    const v = voices.find((v) => v.voiceURI === chosen) || voices[0];
-    if (v) u.voice = v;
-    u.lang = v?.lang || 'en-GB';
-    u.rate = speed;
-    u.onend = () => {
-      if (job.current === u) {
-        job.current = null;
-        done?.();
-      }
-    };
-    u.onerror = (e) => {
-      if (job.current === u && !['canceled', 'interrupted'].includes(e.error)) {
-        job.current = null;
+    const device = () => {
+      if (!live() || task.utterance) return;
+      clearTimeout(task.timeout);
+      clearPlayer();
+      if (!synth || !window.SpeechSynthesisUtterance) return fail();
+      if (!selected) status('এই অডিওটি এখন পাওয়া যাচ্ছে না। ডিভাইসের ইংরেজি কণ্ঠ ব্যবহার হচ্ছে।');
+      try {
+        const u = (task.utterance = new SpeechSynthesisUtterance(text));
+        const v = selected || voices[0];
+        if (v) u.voice = v;
+        u.lang = v?.lang || 'en-US';
+        u.rate = speed;
+        u.onend = finish;
+        u.onerror = fail;
+        synth.speak(u);
+      } catch {
         fail();
       }
     };
-    status('');
+    if (selected || !clip) return device();
     try {
-      synth.speak(u);
+      const player = (task.player = new Audio());
+      player.onended = finish;
+      player.onerror = device;
+      player.src = import.meta.env.BASE_URL + 'lexspeak/audio/' + clip + '.mp3';
+      player.defaultPlaybackRate = player.playbackRate = speed;
+      player.preservesPitch = true;
+      task.timeout = setTimeout(device, 12000);
+      player.onplaying = () => clearTimeout(task.timeout);
+      player.play()?.catch(device);
     } catch {
-      fail();
+      device();
     }
   }
   const settings = (
     <details className="ls3-settings">
       <summary>
-        <Volume2 size={15} /> কণ্ঠ ও গতি ·{' '}
-        {voices.find((v) => v.voiceURI === chosen)?.name || voices[0]?.name || 'Device English'}
+        <span className="ls-sound-icon"><Volume2 size={19} /></span>
+        <strong>কণ্ঠ ও গতি</strong>
+        <span className="ls-audio-current">{selected?.name || 'পুরুষ কণ্ঠ'} · {speed}×</span>
+        <ChevronDown size={17} className="ls-sound-arrow" />
       </summary>
-      <p>ইংরেজি পুরুষ কণ্ঠ পাওয়া গেলে সেটি আগে বাছা হয়। কণ্ঠ ডিভাইসভেদে বদলায়।</p>
-      <select aria-label="কণ্ঠ" className="ls-select" value={chosen} onChange={(e) => pick(e.target.value)}>
-        <option value="">স্বয়ংক্রিয়</option>
-        {voices.map((v, i) => (
-          <option key={i} value={v.voiceURI}>
-            {v.name} · {v.lang}
-          </option>
-        ))}
-      </select>
-      <label>
-        গতি{' '}
-        <select className="p-2" value={speed} onChange={(e) => rate(Number(e.target.value))}>
-          {[0.65, 0.8, 0.9, 1, 1.1].map((x) => (
-            <option key={x} value={x}>
-              {x}×
-            </option>
-          ))}
-        </select>
-      </label>
-      <button className="ls-secondary" onClick={() => speak('Welcome to LexSpeak. Let us begin.')}>
-        শুনে দেখুন
-      </button>
+      <div className="ls-audio-options">
+        <label className="ls-voice-choice">
+          কণ্ঠ
+          <select aria-label="কণ্ঠ" className="ls-select" value={selected?.voiceURI || ''} onChange={(e) => {
+            stopAudio();
+            pick(e.target.value);
+            status('');
+          }}>
+            <option value="">LexSpeak · পুরুষ কণ্ঠ (US)</option>
+            {voices.map((v, i) => (
+              <option key={i} value={v.voiceURI}>
+                {v.name} · {v.lang}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          গতি
+          <select aria-label="গতি" className="ls-select" value={speed} onChange={(e) => {
+            const next = Number(e.target.value);
+            if (job.current?.player) job.current.player.playbackRate = next;
+            rate(next);
+          }}>
+            {[0.65, 0.8, 0.9, 1, 1.1].map((x) => (
+              <option key={x} value={x}>{x}×</option>
+            ))}
+          </select>
+        </label>
+        <button className="ls-preview" onClick={() => speak('Welcome to LexSpeak. Let us begin.')}>
+          <Play size={15} fill="currentColor" /> শুনে দেখুন
+        </button>
+      </div>
     </details>
   );
   return { settings, speak, audioNotice };
@@ -296,16 +346,33 @@ function Landing({ onBack }) {
     </div>
   );
 }
+// Listen to the existing LexSpeak client once. A menu click can render the
+// already resolved screen immediately, even after leaving and returning.
+let learner;
+const listeners = new Set();
+const readLearner = () => learner;
+const subscribeLearner = (listener) => {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+};
+const { data: { subscription } } = supabase.auth.onAuthStateChange((_, session) => {
+  learner = session?.user || null;
+  listeners.forEach((listener) => listener());
+});
+if (import.meta.hot) import.meta.hot.dispose(() => subscription.unsubscribe());
+
 export default function EnglishSpeaking({ onBack }) {
-  const [user, setUser] = useState(undefined);
-  useEffect(() => {
-    window.scrollTo(0, 0);
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_, s) => setUser(s?.user || null));
-    return () => subscription.unsubscribe();
+  const user = useSyncExternalStore(subscribeLearner, readLearner);
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, []);
-  if (user === undefined) return <div className="p-10">LexSpeak…</div>;
+  if (user === undefined) {
+    return (
+      <div className="lexspeak-root ls3-opening" aria-busy="true">
+        <div className="ls3-wrap"><header><Brand /></header></div>
+      </div>
+    );
+  }
   return user ? <Academy key={user.id} user={user} onBack={onBack} /> : <Landing onBack={onBack} />;
 }
 const firstOpen = (info) => LESSONS.find((l) => info.days[l.day]?.n !== 8)?.day ?? 181;
@@ -397,6 +464,7 @@ function Academy({ user, onBack }) {
     return flush();
   };
   async function show(dest = 'learn', requested) {
+    stopAudio();
     const generation = ++loading.current;
     try {
       if (dirty.current) await flush();
@@ -439,7 +507,7 @@ function Academy({ user, onBack }) {
       open(record);
       tick((n) => n + 1);
       mark('');
-      window.scrollTo({ top: 0 });
+      window.scrollTo({ top: 0, behavior: 'instant' });
     } catch (err) {
       setNotice(err.message + ' · লোড না হলে সংযোগ ও Supabase সেটআপ পরীক্ষা করুন।');
     }
@@ -533,10 +601,10 @@ function Academy({ user, onBack }) {
       <header className="bg-slate-950 text-white">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 p-4">
           <Brand />
-          <div className="hidden md:block text-sm">
+          <div className="hidden md:block text-sm truncate">
             {info?.profile.display_name || user.email} · {info?.admin ? 'Admin + Learner' : 'Learner'}
           </div>
-          <div className="flex gap-4">
+          <div className="flex gap-4 ls-account">
             <button onClick={() => leave(false)}>LexSword</button>
             <button aria-label="Sign out" onClick={() => leave(true)}>
               <LogOut size={19} />
@@ -546,17 +614,19 @@ function Academy({ user, onBack }) {
       </header>
       <div className="lexspeak-content max-w-7xl mx-auto px-3 md:px-6">
         {info && (
-          <nav className="lexspeak-tabs flex gap-2 mb-4">
+          <nav aria-label="LexSpeak" className="lexspeak-tabs flex gap-2 mb-4">
             {[
-              ['learn', 'My Learning', BookOpen],
-              ['practice', 'Speaking Lab', Mic],
-              ['review', 'Reviews ' + (info.due.length || ''), CalendarDays],
-              ['vocabulary', 'Vocabulary', BookMarked],
-              ['placement', 'Placement Test', Shield],
-              ...(info.admin ? [['admin', 'Admin', Scale]] : []),
-            ].map(([t, s, I]) => (
+              ['learn', 'My Learning', BookOpen, 'পাঠ'],
+              ['practice', 'Speaking Lab', Mic, 'স্টুডিও'],
+              ['review', 'Reviews ' + (info.due.length || ''), CalendarDays, 'রিভিউ'],
+              ['vocabulary', 'Vocabulary', BookMarked, 'শব্দ'],
+              ['placement', 'Placement Test', Shield, 'লেভেল'],
+              ...(info.admin ? [['admin', 'Admin', Scale, 'অ্যাডমিন']] : []),
+            ].map(([t, s, I, short]) => (
               <button
                 key={t}
+                aria-label={s.trim()}
+                aria-current={tab === t ? 'page' : undefined}
                 className={
                   'flex gap-2 items-center ' + (tab === t ? 'bg-slate-900 text-white' : 'text-slate-600')
                 }
@@ -565,15 +635,17 @@ function Academy({ user, onBack }) {
                   show(t, t === 'practice' && tab === 'learn' ? day : undefined);
                 }}
               >
-                <I size={16} />
-                {s}
+                <I size={17} />
+                <span className="ls-tab-full">{s}</span>
+                <span className="ls-tab-short">{short}</span>
+                {t === 'review' && info.due.length > 0 && <span className="ls-tab-badge">{info.due.length}</span>}
               </button>
             ))}
           </nav>
         )}
         {notice && (
           <div
-            className="p-4 bg-amber-50 border rounded-xl mb-4 flex justify-between gap-4 break-words"
+            className="p-4 bg-amber-50 border rounded-xl mb-4 flex justify-between gap-4 break-words ls-alert"
             role="status"
           >
             <span>{notice}</span>
@@ -591,21 +663,20 @@ function Academy({ user, onBack }) {
           </div>
         )}
         {!info ? (
-          <p>
-            {notice
-              ? 'Supabase-এ lexspeak_v3.sql চালানো হয়েছে কি না নিশ্চিত করুন।'
-              : 'LexSpeak · অগ্রগতি লোড হচ্ছে…'}
-          </p>
+          <div className="ls-course-wait" role="status">
+            <BookOpen size={23} />
+            {notice ? 'Supabase-এ lexspeak_v3.sql চালানো হয়েছে কি না নিশ্চিত করুন।' : 'আপনার পাঠ খুলছে…'}
+          </div>
         ) : (
           <>
-            <div className="mb-4 flex justify-between flex-wrap gap-3">
+            <div className="ls-settings-row">
               {settings}
-              <button
+              {status && <button
                 className="text-sm text-teal-800"
                 onClick={() => flush().catch((e) => setNotice(e.message))}
               >
                 {status}
-              </button>
+              </button>}
             </div>
             {audioNotice && <p className="mb-3">{audioNotice}</p>}
             {(tab === 'learn' || tab === 'practice') && (
@@ -619,12 +690,12 @@ function Academy({ user, onBack }) {
                   {entry ? (
                     <>
                       <section className="lexspeak-lesson-hero">
-                        <div className="text-amber-300 text-xs tracking-widest">
+                        <div className="ls-day-label text-xs tracking-widest">
                           DAY {day} / 180 · {lesson.level.toUpperCase()}
                         </div>
                         <h1 className="text-3xl font-bold mt-2">{lesson.title}</h1>
                         <p className="mt-3">{lesson.objective}</p>
-                        <p className="text-sm mt-4">
+                        <p className="ls-day-meta text-sm mt-4">
                           ১০টি শব্দ · {bn(lesson.patterns.length)}টি প্যাটার্ন · ধাপ {bn(entry.n)}/৮ · পাস ৮০%
                         </p>
                       </section>
@@ -1287,18 +1358,15 @@ function Placement({ rpc, setNotice, info }) {
             <div className="mt-4">
               <label className="font-bold">Speaking sample · 60–90 seconds</label>
               <p className="text-sm text-slate-500 mt-1">
-                নিজের অভিজ্ঞতা, মতামত বা পেশাগত বিষয় নিয়ে ইংরেজিতে লিখিত Transcript দিন। সম্ভব হলে মাইক্রোফোনে
-                বলে Transcript তৈরি করুন।
+                নিজের অভিজ্ঞতা, মতামত বা পেশাগত বিষয় নিয়ে বলুন। রেকর্ড শুনে অথবা সরাসরি ইংরেজিতে উত্তর লিখুন।
+                রেকর্ড শুধু এই ধাপে থাকে। ‘কথা থেকে লেখা’ অনলাইনে চলতে পারে।
               </p>
-              <textarea
-                value={placementSpeaking}
-                onChange={(e) => {
-                  setPlacementSpeaking(e.target.value);
+              <VoiceAnswer
+                value={{ text: placementSpeaking }}
+                onChange={({ text }) => {
+                  setPlacementSpeaking(text);
                   setPlacementResult(null);
                 }}
-                rows={5}
-                className="w-full border rounded-xl p-3 mt-2"
-                placeholder="Type or dictate your English speaking response…"
               />
               <div className="grid sm:grid-cols-2 gap-3 mt-3">
                 {[
