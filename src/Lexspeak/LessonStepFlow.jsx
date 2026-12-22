@@ -376,12 +376,13 @@ export default function LessonStepFlow({ lesson: l, entry, review, save, speak, 
                 const listenCount = Number(item.listenCount || 0);
                 const recordCount = Number(item.recordCount || 0);
                 const written = heard(item.text || '', r.en);
-                const complete = listenCount >= 6 && recordCount >= 6 && written;
+                const complete = listenCount >= 6 && recordCount >= 6 && !!item.writingDone && !!String(item.text || '').trim();
                 const previousComplete = i === 0 || rows.slice(0, i).every((_, j) => {
                   const prior = a[j] && typeof a[j] === 'object' ? a[j] : {};
                   return Number(prior.listenCount || 0) >= 6 &&
                     Number(prior.recordCount || 0) >= 6 &&
-                    heard(prior.text || '', rows[j].en);
+                    !!prior.writingDone &&
+                    !!String(prior.text || '').trim();
                 });
                 const active = previousComplete && !complete;
                 return (
@@ -398,7 +399,7 @@ export default function LessonStepFlow({ lesson: l, entry, review, save, speak, 
                     ) : complete ? (
                       <div className="ls-correct-box mt-3">
                         <b>এই বাক্যটি সম্পন্ন হয়েছে।</b>
-                        <p>শোনা: ৬/৬ · রেকর্ড: ৬/৬ · লেখা: সঠিক</p>
+                        <p>শোনা: ৬/৬ · বলা ও রেকর্ড: ৬/৬ · লেখা সম্পন্ন</p>
                       </div>
                     ) : (
                       <>
@@ -465,13 +466,23 @@ export default function LessonStepFlow({ lesson: l, entry, review, save, speak, 
                               textOnly
                               target={r.en}
                               value={item}
-                              onChange={(v) => put(i, { ...item, ...v })}
+                              onChange={(v) => put(i, { ...item, ...v, writingDone: false })}
                             />
-                            {item.text && (
-                              <p className={written ? 'ls-correct-box mt-2' : 'ls-error-box mt-2'}>
-                                {written ? 'সঠিক! পরের বাক্যটি আনলক হয়েছে।' : 'বাক্যটি মডেল বাক্যের সঙ্গে পুরোপুরি মিলিয়ে লিখুন।'}
-                              </p>
-                            )}
+                            <p className={written ? 'ls-correct-box mt-2' : 'ls3-note mt-2'}>
+                              {item.text
+                                ? written
+                                  ? 'নমুনা বাক্যের সঙ্গে লেখা মিলে গেছে।'
+                                  : 'লেখা হয়েছে। চাইলে নমুনা বাক্যের সঙ্গে মিলিয়ে নিন।'
+                                : 'বাক্যটি লিখুন অথবা কথা থেকে লেখা ব্যবহার করুন।'}
+                            </p>
+                            <button
+                              type="button"
+                              className="ls-primary w-full mt-3"
+                              disabled={!String(item.text || '').trim()}
+                              onClick={() => put(i, { ...item, writingDone: true })}
+                            >
+                              <Check size={17} /> লেখা সম্পন্ন
+                            </button>
                           </div>
                         )}
                       </>
@@ -484,7 +495,8 @@ export default function LessonStepFlow({ lesson: l, entry, review, save, speak, 
                   const item = a[i] && typeof a[i] === 'object' ? a[i] : {};
                   return Number(item.listenCount || 0) >= 6 &&
                     Number(item.recordCount || 0) >= 6 &&
-                    heard(item.text || '', r.en);
+                    !!item.writingDone &&
+                    !!String(item.text || '').trim();
                 }).length}/{rows.length}টি বাক্য সম্পূর্ণ। সবগুলো শেষ হলে পরের ধাপ খুলবে।
               </p>
             </>
