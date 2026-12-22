@@ -38,14 +38,14 @@ function Listen({ speak, text }) {
     </button>
   );
 }
-function Grade({ onRate, busy, mark, disabled = false }) {
+function Grade({ onRate, busy, mark }) {
   return (
     <>
       <div className="fp-actions">
         <button type="button" disabled={busy} className="fp-link" onClick={() => onRate(false)}>
           <Repeat size={16} /> আবার দেখব
         </button>
-        <button type="button" disabled={busy || disabled} className="fp-pill" onClick={() => onRate(true)}>
+        <button type="button" disabled={busy} className="fp-pill" onClick={() => onRate(true)}>
           <Check size={15} /> মনে আছে
         </button>
       </div>
@@ -77,17 +77,7 @@ function Recall({ title, prompt, answer, speak, children, ...grade }) {
     </div>
   );
 }
-const sectionComplete = (data, s) => {
-  const scene = data?.scenes?.[s];
-  const marks = data?.marks || {};
-  if (!scene) return false;
-  const affirmative = (key) => Boolean(marks[s + ':' + key]?.level);
-  return scene.words.every((_, i) => affirmative(i)) &&
-    scene.chunks.every((_, i) => affirmative(100 + i)) &&
-    affirmative(-1);
-};
-
-export default function AppliedEnglish({ day, step, speak, request, onComplete }) {
+export default function AppliedEnglish({ day, step, speak, request }) {
   const [open, toggle] = useState(false),
     [data, setData] = useState(null),
     [busy, setBusy] = useState(false),
@@ -132,21 +122,6 @@ export default function AppliedEnglish({ day, step, speak, request, onComplete }
   const scene = data?.scenes[section],
     word = scene?.words[index],
     due = data?.due?.[0];
-  const completedSections = data ? contexts.map((_, i) => sectionComplete(data, i)) : [];
-  const firstIncomplete = completedSections.findIndex((done) => !done);
-  useEffect(() => {
-    if (!data) return;
-    if (firstIncomplete === -1) {
-      onComplete?.(true);
-      return;
-    }
-    onComplete?.(false);
-    if (section !== firstIncomplete) {
-      setSection(firstIncomplete);
-      setIndex(0);
-      setMode(0);
-    }
-  }, [data, firstIncomplete, onComplete, section]);
   const grade = (i, s = section, d = day) => ({
     busy,
     mark: d === day ? data.marks[s + ':' + i] : null,
@@ -197,30 +172,23 @@ export default function AppliedEnglish({ day, step, speak, request, onComplete }
                 />
               )}
               <small>
-                তিনটি পরিস্থিতিই বাধ্যতামূলক। প্রতিটি পরিস্থিতিতে সব শব্দ ও কথার অংশ মনে করে বলুন, তারপর নিজের বক্তব্য
-                রেকর্ড/লিখে মূল্যায়ন করুন। একটি পরিস্থিতি সম্পূর্ণ না হলে পরেরটি খুলবে না।
+                আজ ৩টি প্যাটার্ন, ১২টি বাক্য, ৬টি কথার অংশ ও ২৮টি শব্দ। একবারে একটি পরিস্থিতি নিন। এই চর্চা পরের ধাপ
+                আটকায় না।
               </small>
               <div className="ap-tabs">
                 {contexts.map((v, i) => (
                   <button
                     key={v}
                     aria-pressed={i === section}
-                    disabled={i !== firstIncomplete}
                     onClick={() => {
-                      if (i !== firstIncomplete) return;
                       setSection(i);
                       changeWord(0);
                     }}
                   >
-                    {completedSections[i] ? '✓ ' : i > firstIncomplete ? '🔒 ' : ''}
                     {v}
                   </button>
                 ))}
               </div>
-              <small role="status">
-                সম্পন্ন পরিস্থিতি: {completedSections.filter(Boolean).length}/3
-                {firstIncomplete === -1 ? ' · তিনটিই সম্পন্ন; পরের ধাপ খুলেছে।' : ' · পরেরটি: ' + contexts[firstIncomplete]}
-              </small>
               <div className="ap-tabs ap-soft">
                 {['১. শুনুন', '২. মনে করুন', '৩. বলুন'].map((t, k) => (
                   <button
@@ -320,7 +288,7 @@ export default function AppliedEnglish({ day, step, speak, request, onComplete }
                       prompt={scene.gaps[i]}
                       answer={t}
                       speak={speak}
-                      {...grade(100 + i)}
+                      {...grade(10 + i)}
                     >
                       <Listen speak={speak} text={scene.lines.find((line) => line.includes(t))} />
                     </Recall>
@@ -356,14 +324,8 @@ export default function AppliedEnglish({ day, step, speak, request, onComplete }
                     <summary>নমুনা মিলিয়ে নিন</summary>
                     <Listen text={scene.lines[0]} speak={speak} />
                   </details>
-                  <Grade
-                    {...grade(-1)}
-                    disabled={typed.split(' ').filter(Boolean).length < (day <= 30 ? 2 : day <= 90 ? 5 : 10)}
-                  />
-                  <small>
-                    নিজের বক্তব্যে অন্তত {day <= 30 ? 2 : day <= 90 ? 5 : 10}টি ইংরেজি শব্দ বলুন বা লিখুন। তারপর
-                    “মনে আছে” দিয়ে এই পরিস্থিতি সম্পন্ন করুন। অডিও ও খসড়া সেভ হয় না।
-                  </small>
+                  <Grade {...grade(-1)} />
+                  <small>শুধু মূল্যায়ন আর রিভিউয়ের সময় সেভ হয়। অডিও ও এখানের খসড়া সেভ হয় না।</small>
                 </>
               )}
               <Credits />

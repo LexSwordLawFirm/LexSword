@@ -149,8 +149,7 @@ export default function LessonStepFlow({
   const [forms, update] = useState(entry.forms || {}),
     [busy, wait] = useState(false),
     [notice, notify] = useState(''),
-    [score, result] = useState(null),
-    [mandatoryDone, setMandatoryDone] = useState(false);
+    [score, result] = useState(null);
   const panel = useRef(),
     latest = useRef(forms),
     at = useRef(step),
@@ -242,8 +241,6 @@ export default function LessonStepFlow({
   const spokenWords = normal(f.words?.text || '').split(' ');
   const missing = rows.filter((r) => !spokenWords.includes(r.word));
   const rating = Object.values(f.rating || {}).reduce((total, v) => total + Number(v), 0);
-  const onAppliedComplete = React.useCallback((done) => setMandatoryDone(done), []);
-  const appliedRequired = !review && practice && [0, 1, 7].includes(step);
   const ready = questions
     ? questions.every((q, i) => a[i] != null && (!q.audioText || f['heard' + i]))
     : step === 7
@@ -264,13 +261,8 @@ export default function LessonStepFlow({
                   ? a[i]?.seen && heard(a[i].text, r.en)
                   : false,
         );
-  const canContinue = ready && (!appliedRequired || mandatoryDone);
   const submit = async () => {
     if (busy) return;
-    if (current && appliedRequired && !mandatoryDone) {
-      notify('আগে তিনটি পরিস্থিতির বাধ্যতামূলক চর্চা সম্পন্ন করুন।');
-      return;
-    }
     if (!current) {
       navigate(Math.min(7, step + 1));
       return;
@@ -371,11 +363,6 @@ export default function LessonStepFlow({
         {!current && (
           <p className="ls-correct-box">এই ধাপটি শেষ হয়েছে। এখানে আবার চর্চা করলে আগের ফল অক্ষুণ্ণ থাকবে।</p>
         )}
-        {appliedRequired && !mandatoryDone && (
-          <p className="ls3-note">
-            পরের ধাপে যেতে আগে “কথায় প্রয়োগ” অংশের দৈনন্দিন, ভ্রমণ ও কর্মক্ষেত্র—তিনটি পরিস্থিতিই সম্পন্ন করুন।
-          </p>
-        )}
         {questions && (
           <p className="ls3-note">
             {questions.filter((q, i) => a[i] != null).length}/{questions.length}টি উত্তর · পাস{' '}
@@ -387,14 +374,7 @@ export default function LessonStepFlow({
         <fieldset disabled={busy || !!score?.passed} className="space-y-4 min-w-0">
           {!review && step === 0 && <TeachingLesson ctx={ctx} />}
           {!review && practice && [0, 1, 7].includes(step) && (
-            <AppliedEnglish
-              key={day + '-' + step}
-              day={day}
-              step={step}
-              speak={speak}
-              request={practice}
-              onComplete={onAppliedComplete}
-            />
+            <AppliedEnglish key={day + '-' + step} day={day} step={step} speak={speak} request={practice} />
           )}
           {!review && step === 3 && <ExtraGap ctx={ctx} f={f} change={change} />}
           {!review && step === 5 && <Writing ctx={ctx} f={f} change={change} />}
@@ -830,7 +810,7 @@ export default function LessonStepFlow({
               কোর্সে ফিরুন
             </button>
           ) : (
-            <button className="ls-primary" disabled={busy || (!!current && !canContinue)} onClick={submit}>
+            <button className="ls-primary" disabled={busy || (!!current && !ready)} onClick={submit}>
               {busy
                 ? 'সেভ হচ্ছে…'
                 : !current
