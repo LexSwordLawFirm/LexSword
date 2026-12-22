@@ -129,30 +129,57 @@ export default function VoiceAnswer({ value, onChange, min, target }) {
       notify(message);
     };
 
-    // Dictation is optional. It never runs in parallel with the recorder.
+    // Mobile browsers commonly end a continuous SpeechRecognition session after
+    // a short pause. Use one utterance per tap on phones and commit its final
+    // transcript before resetting the control. Desktop keeps continuous dictation.
     if (mode === 'dictate') {
       try {
+        if (!speech) throw new Error('SpeechRecognition unavailable');
         const sr = (job.recognition = new speech());
+        const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+          (navigator.maxTouchPoints > 1 && /Macintosh/i.test(navigator.userAgent));
+        const baseText = text.trim();
         sr.lang = 'en-US';
-        sr.continuous = true;
+        sr.continuous = !mobile;
         sr.interimResults = true;
+        sr.maxAlternatives = 1;
         sr.onresult = (e) => {
           if (!live() || job.edited || job.error) return;
-          const result = Array.from(e.results, (row) => row[0].transcript).join(' ').trim();
-          if (result) {
+          const finalParts = [];
+          const interimParts = [];
+          for (let i = 0; i < e.results.length; i++) {
+            const transcript = e.results[i]?.[0]?.transcript?.trim();
+            if (!transcript) continue;
+            (e.results[i].isFinal ? finalParts : interimParts).push(transcript);
+          }
+          const spoken = [...finalParts, ...interimParts].join(' ').trim();
+          if (spoken) {
             job.gotText = true;
-            callback.current({ text: result.slice(0, 3000), via: 'voice' });
+            job.finalTranscript = spoken;
+            const combined = [baseText, spoken].filter(Boolean).join(' ').slice(0, 3000);
+            callback.current({ text: combined, via: 'voice' });
           }
         };
-        sr.onerror = () => error('কথা থেকে লেখা তৈরি হয়নি। রেকর্ড করুন অথবা নিজেই লিখুন।');
+        sr.onerror = (e) => {
+          if (e?.error === 'aborted' && job.stopped) return;
+          error(e?.error === 'not-allowed' || e?.error === 'service-not-allowed'
+            ? 'মাইক্রোফোন ও Speech Recognition-এর অনুমতি দিন। চাইলে নিজে লিখুন।'
+            : 'কথা থেকে লেখা তৈরি হয়নি। আবার ট্যাপ করুন অথবা নিজে লিখুন।');
+        };
         sr.onend = () => {
-          if (!live()) return;
-          job.stop();
-          if (!job.gotText && !job.error) notify('কথা বোঝা যায়নি। আবার বলুন অথবা লিখুন।');
+          if (!live() || job.stopped) return;
+          job.stopped = true;
+          job.release();
+          current.current = null;
+          setAction('');
+          setRecording(false);
+          notify(job.gotText
+            ? 'কথা লেখা হয়েছে। প্রয়োজনে সম্পাদনা করুন বা আবার ট্যাপ করে আরও বলুন।'
+            : 'কথা বোঝা যায়নি। আবার ট্যাপ করে স্পষ্টভাবে বলুন অথবা লিখুন।');
         };
         sr.start();
       } catch {
-        error('কথা থেকে লেখা তৈরি করা যায়নি। রেকর্ড করুন অথবা লিখুন।');
+        error('কথা থেকে লেখা চালু করা যায়নি। Chrome-এ মাইক্রোফোনের অনুমতি দিন অথবা নিজে লিখুন।');
       }
       return;
     }

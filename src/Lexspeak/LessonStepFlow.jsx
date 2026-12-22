@@ -168,6 +168,7 @@ export default function LessonStepFlow({ lesson: l, entry, review, save, speak, 
       .split(' ')
       .includes(r.word),
   ).length;
+  const listenCompleted = rows.filter((_, i) => Number(a[i] || 0) >= 6).length;
   const spokenWords = normal(f.words?.text || '').split(' ');
   const missing = rows.filter((r) => !spokenWords.includes(r.word));
   const rating = Object.values(f.rating || {}).reduce((total, v) => total + Number(v), 0);
@@ -182,7 +183,7 @@ export default function LessonStepFlow({ lesson: l, entry, review, save, speak, 
         Object.values(f.rating || {}).filter(Number).length === 4
       : rows.every((r, i) =>
           step === 0
-            ? a[i]
+            ? Number(a[i] || 0) >= 6
             : step === 2
               ? a[i]?.via && heard(a[i].text, r.en)
               : step === 3
@@ -339,22 +340,22 @@ export default function LessonStepFlow({ lesson: l, entry, review, save, speak, 
                         </div>
                         <div>
                           <button
-                            aria-label={'Listen ' + r.en}
-                            className={'ls-secondary ' + (a[i] ? 'bg-emerald-50' : '')}
+                            aria-label={'Listen ' + r.en + ' · ' + Math.min(6, Number(a[i] || 0)) + ' of 6'}
+                            className={'ls-secondary ' + (Number(a[i] || 0) >= 6 ? 'bg-emerald-50' : '')}
+                            disabled={i > 0 && Number(a[i - 1] || 0) < 6}
                             onClick={() =>
                               speak(
                                 r.en,
-                                () => put(i, true),
-                                () => change({ ['silent' + i]: true }),
+                                () => put(i, Math.min(6, Number(a[i] || 0) + 1)),
+                                () => notify('অডিও সম্পূর্ণ শোনা যায়নি। আবার শুনুন।'),
                               )
                             }
                           >
-                            {a[i] ? <Check size={18} /> : <Volume2 size={18} />} শুনুন
+                            {Number(a[i] || 0) >= 6 ? <Check size={18} /> : <Volume2 size={18} />}
+                            শুনুন · {Math.min(6, Number(a[i] || 0))}/৬
                           </button>
-                          {f['silent' + i] && !a[i] && (
-                            <button className="block underline" onClick={() => put(i, true)}>
-                              অডিও নেই · জোরে পড়েছি
-                            </button>
+                          {i > 0 && Number(a[i - 1] || 0) < 6 && (
+                            <small className="block text-slate-500 mt-1">আগের বাক্যটি ৬ বার শুনলে খুলবে।</small>
                           )}
                         </div>
                       </div>
@@ -362,7 +363,7 @@ export default function LessonStepFlow({ lesson: l, entry, review, save, speak, 
                   )}
                 </article>
               ))}
-              <p>{Object.values(a).filter(Boolean).length}/10 · সবগুলো বাক্য শুনুন।</p>
+              <p className="ls3-note">{listenCompleted}/{rows.length}টি বাক্য ৬ বার করে শোনা সম্পন্ন। পরের ধাপ খুলতে প্রতিটি বাক্য ৬ বার শুনুন।</p>
             </>
           ) : step === 2 ? (
             <>
