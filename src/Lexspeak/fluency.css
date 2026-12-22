@@ -1,0 +1,219 @@
+/* Only inside the English lesson flow. */
+.ls3-app .fp {
+  --ocean: #155e58;
+  --fp-line: #d5e5e7;
+  margin: 14px 0;
+  padding: 16px;
+  min-width: 0;
+  color: #213752;
+  border: 1px solid var(--fp-line);
+  border-radius: 17px;
+  background: #fbfdfd;
+  font-size: 16px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.ls3-app .fp-profile {
+  background: linear-gradient(112deg, #eaf8f4, #f1f6ff);
+}
+.ls3-app .fp-line,
+.ls3-app .fp-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ls3-app .fp-actions {
+  justify-content: flex-start;
+}
+.ls3-app .fp-metrics,
+.ls3-app .fp-stages {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-block: 10px;
+}
+.ls3-app .fp-metrics div,
+.ls3-app .fp-stages button,
+.ls3-app .fp-inset {
+  background: #ffffffdb;
+  border: 1px solid var(--fp-line);
+  border-radius: 12px;
+  padding: 10px;
+}
+.ls3-app .fp-metrics strong {
+  display: block;
+  font-size: 21px;
+  line-height: 1.3;
+  color: var(--ocean);
+  font-variant-numeric: tabular-nums;
+}
+.ls3-app .fp small,
+.ls3-app .fp-rhythm small {
+  color: #435875;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.ls3-app .fp summary {
+  padding: 9px 0;
+  font-weight: 700;
+  color: #154f57;
+  cursor: pointer;
+}
+.ls3-app .fp summary svg,
+.ls3-app .fp button svg {
+  display: inline-block;
+  vertical-align: middle;
+  flex: none;
+}
+.ls3-app .fp-section,
+.ls3-app .fp-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.ls3-app .fp-section {
+  border-top: 1px solid var(--fp-line);
+  padding-block: 12px 4px;
+}
+.ls3-app .fp-stages button,
+.ls3-app .fp-pill,
+.ls3-app .fp-link,
+.ls3-app .fp-hear {
+  font-weight: 600;
+  min-height: 43px;
+}
+.ls3-app .fp-stages button[aria-pressed='true'],
+.ls3-app .fp-pill {
+  background: #135e58;
+  color: #fff;
+  border-color: transparent;
+}
+.ls3-app .fp-link,
+.ls3-app .fp-pill,
+.ls3-app .fp-hear {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 7px;
+  color: #175977;
+  text-align: left;
+  padding: 6px 4px;
+  border-radius: 10px;
+}
+.ls3-app .fp-pill {
+  color: white;
+  padding: 9px 14px;
+}
+.ls3-app .fp-hear {
+  background: #eaf2fe;
+  color: #1c4378;
+  padding: 8px 11px;
+  max-width: 100%;
+}
+.ls3-app .fp-hear:hover,
+.ls3-app .fp-link:hover {
+  background: #dbebfb;
+}
+.ls3-app .fp-chat > div {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 9px;
+}
+.ls3-app .fp-right {
+  justify-content: flex-end;
+  padding-left: 15px;
+}
+.ls3-app .fp-right button {
+  background: #e1f5ef;
+  color: #145953;
+}
+.ls3-app .fp select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: white;
+  border: 1px solid var(--fp-line);
+  padding: 8px;
+  border-radius: 9px;
+  min-height: 44px;
+}
+.ls3-app .fp-tip,
+.ls3-app .fp-rhythm {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff6e2;
+  margin: 8px 0;
+}
+.ls3-app .fp-rhythm mark {
+  background: #f7d995;
+  border-radius: 5px;
+  padding: 0 3px;
+  font-weight: 700;
+}
+.ls3-app .fp-meter {
+  display: grid;
+  grid-template-columns: 108px minmax(20px, 1fr) 44px;
+  gap: 8px;
+  align-items: center;
+  font-size: 15px;
+}
+.ls3-app .fp progress {
+  width: 100%;
+  height: 9px;
+  accent-color: var(--ocean);
+  border-radius: 9px;
+  overflow: hidden;
+}
+.ls3-app .fp progress::-webkit-progress-value {
+  background: #157467;
+}
+.ls3-app .fp progress::-webkit-progress-bar {
+  background: #dae7e7;
+}
+.ls3-app .fp-check {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 42px;
+}
+.ls3-app .fp-check input {
+  width: 19px;
+  height: 19px;
+  accent-color: #13685c;
+}
+.ls3-app .fp button:disabled {
+  opacity: 0.6;
+}
+.ls3-app .fp :focus-visible {
+  outline: 3px solid #3a78bc;
+  outline-offset: 2px;
+}
+@media (max-width: 620px) {
+  .ls3-app .fp {
+    padding: 12px;
+    font-size: 15px;
+  }
+  .ls3-app .fp-metrics,
+  .ls3-app .fp-stages {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .ls3-app .fp-metrics div {
+    padding: 8px;
+  }
+  .ls3-app .fp-stages button {
+    padding: 6px 4px;
+  }
+  .ls3-app .fp small {
+    font-size: 13px;
+  }
+  .ls3-app .fp-meter {
+    grid-template-columns: 96px minmax(10px, 1fr) 40px;
+  }
+}

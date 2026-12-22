@@ -1,65 +1,302 @@
-// LexSpeak Teaching-First curriculum layer: 180 structured lessons, generated from topic-specific blueprints.
-// Every day has Bengali explanation, pattern, multiple examples, vocabulary, dialogue, recall and practice.
-import { LESSONS } from './lexspeakCurriculum';
+import { LESSONS, targetsFor, normal, recallFor, reviewFor } from './lexspeakCurriculum.js';
+import { conversations, longScene } from './conversationBank.js';
 
-const B = {
-  be:{title:'Be verb: am / is / are',bn:'নিজের পরিচয়, অবস্থা, পরিচয় বা অবস্থান বোঝাতে am/is/are ব্যবহার হয়। I-এর সঙ্গে am, he/she/it বা একবচনের সঙ্গে is, you/we/they বা বহুবচনের সঙ্গে are বসে।',pattern:'Subject + am/is/are + complement',wrong:'I is a lawyer. → I am a lawyer.',examples:[['I am a lawyer.','আমি একজন আইনজীবী।'],['She is in court.','তিনি আদালতে আছেন।'],['They are ready for the hearing.','তারা শুনানির জন্য প্রস্তুত।'],['The documents are complete.','নথিগুলো সম্পূর্ণ।'],['Are you available today?','আপনি কি আজ সময় দিতে পারবেন?'],['He is not present.','তিনি উপস্থিত নন।']],words:[['available','উপলভ্য / সময় আছে','I am available after 3 pm.'],['present','উপস্থিত','The client is present.'],['ready','প্রস্তুত','We are ready to begin.']],dialogue:[['Client','Are you the lawyer handling my case?'],['Lawyer','Yes, I am.'],['Client','Is the hearing today?'],['Lawyer','Yes, it is at 11 am.']],practice:['নিজের পরিচয় দিয়ে am ব্যবহার করে ৩টি বাক্য বলুন।','একজন সহকর্মী সম্পর্কে is দিয়ে ৩টি বাক্য বলুন।','আপনার অফিস সম্পর্কে are দিয়ে ২টি বাক্য বলুন।']},
-  present:{title:'Present Simple: অভ্যাস ও নিয়মিত কাজ',bn:'প্রতিদিনের কাজ, অভ্যাস, পেশাগত দায়িত্ব এবং সাধারণ সত্য বোঝাতে Present Simple ব্যবহার হয়। He/She/It হলে সাধারণত verb-এর শেষে s/es যোগ হয়।',pattern:'I/You/We/They + base verb; He/She/It + verb-s/es',wrong:'She work here. → She works here.',examples:[['I meet clients every day.','আমি প্রতিদিন মক্কেলের সঙ্গে দেখা করি।'],['She works at a law firm.','তিনি একটি আইন প্রতিষ্ঠানে কাজ করেন।'],['We review the documents carefully.','আমরা নথিগুলো সতর্কভাবে পর্যালোচনা করি।'],['The court starts at 10 am.','আদালত সকাল ১০টায় শুরু হয়।'],['He does not handle criminal cases.','তিনি ফৌজদারি মামলা পরিচালনা করেন না।'],['Do you need legal assistance?','আপনার কি আইনি সহায়তা প্রয়োজন?']],words:[['review','পর্যালোচনা করা','We review every document.'],['handle','পরিচালনা করা','I handle civil matters.'],['usually','সাধারণত','The court usually opens at 10.']],dialogue:[['Client','Do you handle property disputes?'],['Lawyer','Yes, I do.'],['Client','Do you work on weekends?'],['Lawyer','No, I usually work from Sunday to Thursday.']],practice:['নিজের দৈনন্দিন কাজ নিয়ে ৫টি বাক্য বলুন।','একজন বিচারক কী করেন—৩টি বাক্য লিখুন।','Do/Does দিয়ে ৩টি প্রশ্ন তৈরি করুন।']},
-  continuous:{title:'Present Continuous: এখন যা ঘটছে',bn:'কথা বলার মুহূর্তে কোনো কাজ চলছে বোঝাতে am/is/are + verb-ing ব্যবহার হয়।',pattern:'Subject + am/is/are + verb-ing',wrong:'I am attend the hearing. → I am attending the hearing.',examples:[['I am preparing the submission.','আমি লিখিত/মৌখিক উপস্থাপনা প্রস্তুত করছি।'],['The judge is hearing another case.','বিচারক আরেকটি মামলা শুনছেন।'],['We are waiting for the client.','আমরা মক্কেলের জন্য অপেক্ষা করছি।'],['She is reviewing the contract.','তিনি চুক্তিটি পর্যালোচনা করছেন।'],['Are you recording the statement?','আপনি কি বিবৃতিটি রেকর্ড করছেন?'],['They are not discussing the settlement.','তারা সমঝোতা নিয়ে আলোচনা করছে না।']],words:[['preparing','প্রস্তুত করছে','I am preparing the file.'],['waiting','অপেক্ষা করছে','We are waiting outside.'],['discussing','আলোচনা করছে','They are discussing the terms.']],dialogue:[['Colleague','What are you doing now?'],['Lawyer','I am reviewing the witness statement.'],['Colleague','Is the client waiting?'],['Lawyer','Yes, he is waiting in reception.']],practice:['এখন আপনি কী করছেন—৪টি বাক্য বলুন।','আদালতে চলমান ৩টি কাজ বর্ণনা করুন।','একটি positive, negative ও question sentence বানান।']},
-  past:{title:'Past Simple: অতীতে শেষ হওয়া কাজ',bn:'অতীতে নির্দিষ্ট সময়ে শেষ হওয়া কাজ বোঝাতে Past Simple ব্যবহার হয়। নিয়মিত verb-এ -ed এবং irregular verb-এ আলাদা past form হয়। প্রশ্নে did-এর পরে মূল verb বসে।',pattern:'Subject + past verb; Did + subject + base verb?',wrong:'Did you went? → Did you go?',examples:[['I met the client yesterday.','আমি গতকাল মক্কেলের সঙ্গে দেখা করেছি।'],['The court issued an order.','আদালত একটি আদেশ জারি করেছে।'],['She filed the application last week.','তিনি গত সপ্তাহে আবেদনটি দাখিল করেছেন।'],['We received the documents.','আমরা নথিগুলো পেয়েছি।'],['Did you attend the hearing?','আপনি কি শুনানিতে উপস্থিত ছিলেন?'],['The witness did not appear.','সাক্ষী উপস্থিত হননি।']],words:[['filed','দাখিল করেছেন','She filed the petition.'],['issued','জারি করেছে','The court issued an order.'],['received','পেয়েছি','We received the notice.']],dialogue:[['Senior','Did you meet the client?'],['Junior','Yes, I did.'],['Senior','What did he say?'],['Junior','He explained what happened yesterday.']],practice:['গতকাল কী করেছেন—৫টি বাক্য বলুন।','একটি মামলার অতীত ঘটনা ধারাবাহিকভাবে বলুন।','Did দিয়ে ৩টি প্রশ্ন তৈরি করুন।']},
-  future:{title:'Future: will / going to',bn:'তাৎক্ষণিক সিদ্ধান্ত, প্রতিশ্রুতি বা ভবিষ্যৎ অনুমান বোঝাতে will ব্যবহার হয়। আগে থেকে পরিকল্পনা থাকলে going to ব্যবহার করা যায়।',pattern:'Subject + will + base verb; Subject + am/is/are going to + base verb',wrong:'I will to call. → I will call.',examples:[['I will call you tomorrow.','আমি আগামীকাল আপনাকে ফোন করব।'],['We will submit the reply.','আমরা জবাব দাখিল করব।'],['She is going to meet the client.','তিনি মক্কেলের সঙ্গে দেখা করতে যাচ্ছেন।'],['The hearing will begin at 11.','শুনানি ১১টায় শুরু হবে।'],['Will you send the documents?','আপনি কি নথিগুলো পাঠাবেন?'],['They are not going to appeal.','তারা আপিল করতে যাচ্ছে না।']],words:[['tomorrow','আগামীকাল','I will call tomorrow.'],['submit','দাখিল করা','We will submit the reply.'],['schedule','সময়সূচি নির্ধারণ করা','We are going to schedule a meeting.']],dialogue:[['Client','When will you update me?'],['Lawyer','I will call you tomorrow.'],['Client','Will you send the order too?'],['Lawyer','Yes, I will email it after the hearing.']],practice:['আগামী সপ্তাহের পরিকল্পনা নিয়ে ৫টি বাক্য বলুন।','will দিয়ে ৩টি প্রতিশ্রুতি দিন।','going to দিয়ে ৩টি পরিকল্পনা বলুন।']},
-  questions:{title:'Question Formation: প্রশ্ন তৈরির নিয়ম',bn:'ইংরেজিতে প্রশ্নে auxiliary verb সাধারণত subject-এর আগে আসে। What/When/Where/Why/How দিয়ে তথ্য জানতে চাই।',pattern:'Wh-word + auxiliary + subject + main verb?',wrong:'Where you live? → Where do you live?',examples:[['Where do you live?','আপনি কোথায় থাকেন?'],['When did the incident happen?','ঘটনাটি কখন ঘটেছিল?'],['Why did you sign the document?','আপনি নথিতে স্বাক্ষর করেছিলেন কেন?'],['Have you received the notice?','আপনি কি নোটিশ পেয়েছেন?'],['Could you explain the issue?','আপনি কি বিষয়টি ব্যাখ্যা করবেন?'],['Who witnessed the incident?','কে ঘটনাটি প্রত্যক্ষ করেছেন?']],words:[['where','কোথায়','Where did it happen?'],['when','কখন','When did you arrive?'],['witness','সাক্ষী / প্রত্যক্ষ করা','Who witnessed the event?']],dialogue:[['Lawyer','When did the accident happen?'],['Client','It happened on Monday.'],['Lawyer','Where did it happen?'],['Client','Near the main intersection.']],practice:['What/Where/When/Why/How দিয়ে ৫টি প্রশ্ন করুন।','একজন মক্কেলের কাছ থেকে ঘটনার তথ্য জানুন।','প্রশ্নগুলো জোরে বলুন এবং রেকর্ড করুন।']},
-  modal:{title:'Modal Verbs: can / could / should / must',bn:'সক্ষমতা, ভদ্র অনুরোধ, পরামর্শ ও বাধ্যবাধকতা বোঝাতে modal verb ব্যবহার হয়। Modal-এর পরে verb-এর base form বসে।',pattern:'Subject + can/could/should/must + base verb',wrong:'You must to attend. → You must attend.',examples:[['I can explain the procedure.','আমি প্রক্রিয়াটি ব্যাখ্যা করতে পারি।'],['Could you please wait here?','আপনি কি দয়া করে এখানে অপেক্ষা করবেন?'],['You should keep the receipt.','আপনার রসিদটি রাখা উচিত।'],['You must sign the affidavit.','আপনাকে হলফনামায় স্বাক্ষর করতেই হবে।'],['May I address the court?','আমি কি আদালতের উদ্দেশে বক্তব্য রাখতে পারি?'],['We cannot disclose confidential information.','আমরা গোপনীয় তথ্য প্রকাশ করতে পারি না।']],words:[['procedure','প্রক্রিয়া','I will explain the procedure.'],['confidential','গোপনীয়','This information is confidential.'],['affidavit','হলফনামা','Please sign the affidavit.']],dialogue:[['Client','Can I submit this tomorrow?'],['Lawyer','You should submit it today.'],['Client','Could you help me?'],['Lawyer','Of course. I can guide you.']],practice:['can দিয়ে নিজের সক্ষমতা বলুন।','could দিয়ে ৩টি ভদ্র অনুরোধ করুন।','must ও should-এর পার্থক্য উদাহরণসহ বলুন।']},
-  polite:{title:'Polite Requests: ভদ্রভাবে অনুরোধ',bn:'অফিস, আদালত ও পেশাগত কথোপকথনে আদেশের বদলে could/would/can ব্যবহার করলে ভাষা ভদ্র ও পেশাদার শোনায়।',pattern:'Could/Would you please + base verb?',wrong:'Send me the file. → Could you please send me the file?',examples:[['Could you please repeat that?','আপনি কি দয়া করে আবার বলবেন?'],['Would you mind waiting for a moment?','আপনি কি একটু অপেক্ষা করবেন?'],['Could you send me the document?','আপনি কি আমাকে নথিটি পাঠাবেন?'],['May I ask a question?','আমি কি একটি প্রশ্ন করতে পারি?'],['Please let me clarify one point.','দয়া করে আমাকে একটি বিষয় পরিষ্কার করতে দিন।'],['I would appreciate your assistance.','আপনার সহযোগিতা পেলে কৃতজ্ঞ থাকব।']],words:[['repeat','পুনরাবৃত্তি করা','Could you repeat the date?'],['assistance','সহায়তা','Thank you for your assistance.'],['clarify','স্পষ্ট করা','Let me clarify the issue.']],dialogue:[['Lawyer','Could you please take a seat?'],['Client','Certainly.'],['Lawyer','Would you mind sharing the notice?'],['Client','Not at all. Here it is.']],practice:['৩টি সরাসরি আদেশকে ভদ্র অনুরোধে বদলান।','কোর্ট স্টাফের কাছে ৩টি অনুরোধ করুন।','একটি অনুরোধ শুনে নিজের ভাষায় উত্তর দিন।']},
-  connector:{title:'Connectors: because / so / although / however',bn:'দুটি ধারণার সম্পর্ক দেখাতে connector ব্যবহার হয়। কারণ বোঝাতে because, ফল বোঝাতে so/therefore, বিপরীত ধারণায় although/however ব্যবহার হয়।',pattern:'Reason + because + cause; Cause, so + result; Although + contrast, main clause.',wrong:'Because it rained, so we stayed. → Because it rained, we stayed.',examples:[['We adjourned because the witness was absent.','সাক্ষী অনুপস্থিত থাকায় আমরা মুলতবি করেছি।'],['The notice was late, so we requested more time.','নোটিশ দেরিতে আসায় আমরা বেশি সময় চেয়েছি।'],['Although the matter is complex, I will explain it simply.','বিষয়টি জটিল হলেও আমি সহজভাবে ব্যাখ্যা করব।'],['The facts are clear; however, more evidence is needed.','তথ্য স্পষ্ট; তবে আরও প্রমাণ প্রয়োজন।'],['Therefore, the application should be considered.','অতএব, আবেদনটি বিবেচনা করা উচিত।'],['We waited until the court resumed.','আদালত পুনরায় শুরু হওয়া পর্যন্ত আমরা অপেক্ষা করেছি।']],words:[['therefore','অতএব','Therefore, we seek an order.'],['although','যদিও','Although it is late, we can proceed.'],['evidence','প্রমাণ','The evidence is relevant.']],dialogue:[['Judge','Why are you seeking an adjournment?'],['Counsel','Because the witness is unavailable.'],['Judge','So, what do you propose?'],['Counsel','Therefore, we respectfully request a short adjournment.']],practice:['because দিয়ে ৩টি কারণ বলুন।','so দিয়ে ৩টি ফলাফল বলুন।','although ও however ব্যবহার করে মতভেদ প্রকাশ করুন।']},
-  article:{title:'Articles: a / an / the',bn:'a/an সাধারণত অনির্দিষ্ট একবচন গণনাযোগ্য noun-এর আগে বসে। উচ্চারণে vowel sound হলে an; নির্দিষ্ট বা আগে উল্লেখ করা জিনিসে the বসে।',pattern:'a + consonant sound; an + vowel sound; the + specific noun',wrong:'an court → a court; a order → an order.',examples:[['I met a client.','আমি একজন মক্কেলের সঙ্গে দেখা করেছি।'],['She filed an application.','তিনি একটি আবেদন দাখিল করেছেন।'],['The client signed the document.','মক্কেলটি নথিতে স্বাক্ষর করেছেন।'],['We need an urgent order.','আমাদের একটি জরুরি আদেশ প্রয়োজন।'],['A witness gave a statement.','একজন সাক্ষী বিবৃতি দিয়েছেন।'],['The evidence is important.','প্রমাণটি গুরুত্বপূর্ণ।']],words:[['application','আবেদন','She filed an application.'],['order','আদেশ','The court issued an order.'],['witness','সাক্ষী','A witness gave evidence.']],dialogue:[['Client','Do I need an affidavit?'],['Lawyer','Yes, you need an affidavit.'],['Client','Where can I get the form?'],['Lawyer','The form is available at the office.']],practice:['a দিয়ে ৩টি বাক্য বলুন।','an দিয়ে ৩টি বাক্য বলুন।','the কেন ব্যবহার হয়েছে—৩টি উদাহরণ ব্যাখ্যা করুন।']},
-  preposition:{title:'Prepositions: in / on / at / by / for',bn:'সময়, স্থান, অবস্থান ও সম্পর্ক বোঝাতে preposition ব্যবহৃত হয়। কিছু নিয়ম আছে, আবার অনেক phrase একসঙ্গে শিখতে হয়।',pattern:'at + exact time; on + day/date; in + month/year/place',wrong:'at Monday → on Monday; in 10 am → at 10 am.',examples:[['The hearing is at 10 am.','শুনানি সকাল ১০টায়।'],['The meeting is on Monday.','মিটিং সোমবার।'],['The case was filed in June.','মামলাটি জুনে দায়ের করা হয়েছিল।'],['The client is at the office.','মক্কেল অফিসে আছেন।'],['Please sign on the last page.','শেষ পাতায় স্বাক্ষর করুন।'],['We will discuss the matter in court.','আমরা আদালতে বিষয়টি আলোচনা করব।']],words:[['hearing','শুনানি','The hearing is at 10 am.'],['filed','দায়ের করা','The case was filed in June.'],['signature','স্বাক্ষর','Sign on the last page.']],dialogue:[['Client','When is the hearing?'],['Lawyer','It is on Thursday at 10 am.'],['Client','Where should I meet you?'],['Lawyer','At the court entrance.']],practice:['at/on/in দিয়ে সময়ের ৬টি বাক্য বানান।','অফিস ও আদালতের অবস্থান বর্ণনা করুন।','ভুল preposition সংশোধন করুন।']},
-  perfect:{title:'Present Perfect: have/has + past participle',bn:'অতীতে ঘটেছে কিন্তু বর্তমানের সঙ্গে সম্পর্ক আছে—এমন কাজ বোঝাতে Present Perfect ব্যবহার হয়। নির্দিষ্ট অতীত সময় বললে সাধারণত Past Simple লাগে।',pattern:'I/You/We/They + have + V3; He/She/It + has + V3',wrong:'I have saw it. → I have seen it.',examples:[['I have received the notice.','আমি নোটিশটি পেয়েছি।'],['She has filed the appeal.','তিনি আপিল করেছেন।'],['We have reviewed the evidence.','আমরা প্রমাণ পর্যালোচনা করেছি।'],['Have you signed the document?','আপনি কি নথিতে স্বাক্ষর করেছেন?'],['The court has issued an order.','আদালত একটি আদেশ জারি করেছে।'],['They have not responded yet.','তারা এখনো উত্তর দেয়নি।']],words:[['received','পেয়েছি','I have received your email.'],['responded','উত্তর দিয়েছে','They have responded.'],['issued','জারি করেছে','The court has issued an order.']],dialogue:[['Senior','Have you received the court notice?'],['Junior','Yes, I have.'],['Senior','Has the client been informed?'],['Junior','Yes, we have informed him.']],practice:['have/has দিয়ে ৫টি বাক্য বলুন।','Present Perfect ও Past Simple-এর পার্থক্য বলুন।','Have you ever… দিয়ে ৩টি প্রশ্ন করুন।']},
-  story:{title:'Storytelling: ঘটনা ধারাবাহিকভাবে বলা',bn:'ঘটনা স্পষ্টভাবে বলতে শুরু, ঘটনা, সমস্যা, পদক্ষেপ ও ফলাফল সাজান। Past Simple ব্যবহার করুন এবং first/then/after that/finally দিয়ে ধারাবাহিকতা দেখান।',pattern:'First… Then… After that… Finally…',wrong:'ঘটনা এলোমেলোভাবে না বলে সময়ক্রম বজায় রাখুন।',examples:[['First, the client contacted our office.','প্রথমে মক্কেল আমাদের অফিসে যোগাযোগ করেন।'],['Then, we collected the documents.','এরপর আমরা নথি সংগ্রহ করি।'],['After that, we reviewed the evidence.','তারপর আমরা প্রমাণ পর্যালোচনা করি।'],['Finally, we filed the application.','সবশেষে আমরা আবেদন দাখিল করি।'],['The witness arrived late.','সাক্ষী দেরিতে এসেছিলেন।'],['As a result, the hearing was adjourned.','ফলে শুনানি মুলতবি হয়।']],words:[['first','প্রথমে','First, I checked the file.'],['afterwards','এরপর','Afterwards, we met the client.'],['as a result','ফলে','As a result, the case was delayed.']],dialogue:[['Partner','What happened at the hearing?'],['Lawyer','First, the witness was called.'],['Partner','What happened next?'],['Lawyer','Then the court adjourned the matter.']],practice:['গতকালের একটি ঘটনা ৬ ধাপে বলুন।','একটি কাল্পনিক মামলার ঘটনা ১ মিনিটে বলুন।','first/then/finally দিয়ে নতুন গল্প তৈরি করুন।']},
-  legal:{title:'Legal communication: facts → issue → request',bn:'আইনি বক্তব্যে আগে প্রাসঙ্গিক তথ্য, এরপর আইনি সমস্যা, তারপর যুক্তি ও নির্দিষ্ট প্রার্থনা বলুন। সংক্ষিপ্ত, নিরপেক্ষ ও সম্মানজনক ভাষা ব্যবহার করুন।',pattern:'The relevant facts are… The issue is… I respectfully submit that… Therefore, I request…',wrong:'আবেগপূর্ণ বা অস্পষ্ট বক্তব্যের বদলে তথ্য ও প্রার্থনা আলাদা করুন।',examples:[['The relevant facts are as follows.','প্রাসঙ্গিক তথ্যগুলো নিম্নরূপ।'],['The issue before the court is limited.','আদালতের সামনে থাকা বিষয়টি সীমিত।'],['I respectfully submit that the application is maintainable.','আমি বিনীতভাবে উপস্থাপন করছি যে আবেদনটি গ্রহণযোগ্য।'],['May I refer to page five of the record?','আমি কি নথির পৃষ্ঠা পাঁচে দৃষ্টি আকর্ষণ করতে পারি?'],['The witness confirmed the date.','সাক্ষী তারিখটি নিশ্চিত করেছেন।'],['Therefore, we respectfully seek an adjournment.','অতএব, আমরা বিনীতভাবে মুলতবি প্রার্থনা করছি।']],words:[['relevant','প্রাসঙ্গিক','This is relevant to the issue.'],['maintainable','আইনগতভাবে গ্রহণযোগ্য','The application is maintainable.'],['respectfully','বিনীতভাবে','I respectfully submit…']],dialogue:[['Judge','What is your submission?'],['Counsel','I respectfully submit that the notice was not served.'],['Judge','Where is that reflected?'],['Counsel','May I refer to page five of the record?']],practice:['একটি কাল্পনিক মামলার facts বলুন।','The issue is… দিয়ে সমস্যা ব্যাখ্যা করুন।','I respectfully submit that… দিয়ে ৪ বাক্যের submission দিন।']},
-  negotiation:{title:'Negotiation: প্রস্তাব ও সমঝোতা',bn:'আলোচনায় নিজের অবস্থান জানান, অপর পক্ষের প্রয়োজন শুনুন, বিকল্প দিন এবং শর্ত স্পষ্ট করুন। সরাসরি আক্রমণ না করে collaborative language ব্যবহার করুন।',pattern:'Our proposal is… Would you consider…? If we agree on…, we can…',wrong:'You must accept. → Would you consider this proposal?',examples:[['Our proposal is to settle the matter.','আমাদের প্রস্তাব হলো বিষয়টি নিষ্পত্তি করা।'],['Would you consider a revised payment schedule?','আপনি কি সংশোধিত পরিশোধ সূচি বিবেচনা করবেন?'],['We are willing to discuss the terms.','আমরা শর্তগুলো আলোচনা করতে আগ্রহী।'],['Could we find a middle ground?','আমরা কি একটি মধ্যবর্তী সমাধান খুঁজতে পারি?'],['This offer is subject to written agreement.','এই প্রস্তাব লিখিত চুক্তির শর্তসাপেক্ষ।'],['Let us confirm the agreed terms.','চলুন সম্মত শর্তগুলো নিশ্চিত করি।']],words:[['proposal','প্রস্তাব','We have a reasonable proposal.'],['settlement','সমঝোতা / নিষ্পত্তি','The parties discussed settlement.'],['terms','শর্তাবলি','We agree on the terms.']],dialogue:[['Counsel A','Our client proposes payment in three instalments.'],['Counsel B','Could you offer a shorter schedule?'],['Counsel A','We can consider two instalments.'],['Counsel B','Let us put that in writing.']],practice:['একটি settlement proposal দিন।','অপর পক্ষের প্রস্তাবে ভদ্রভাবে আপত্তি জানান।','দুই পক্ষের মধ্যে ৬ লাইনের negotiation করুন।']},
-  passive:{title:'Passive Voice: কাজ ও ফলাফলে গুরুত্ব',bn:'কে কাজ করেছে তার চেয়ে কাজ বা ফলাফল গুরুত্বপূর্ণ হলে passive voice ব্যবহার হয়। be verb-এর পরে past participle (V3) বসে।',pattern:'Object + am/is/are/was/were + V3',wrong:'The document was sign. → The document was signed.',examples:[['The application was filed yesterday.','আবেদনটি গতকাল দাখিল করা হয়েছিল।'],['The order was issued by the court.','আদালত আদেশটি জারি করেছিলেন।'],['The documents are being reviewed.','নথিগুলো পর্যালোচনা করা হচ্ছে।'],['The witness was questioned.','সাক্ষীকে জিজ্ঞাসাবাদ করা হয়েছিল।'],['The notice has been served.','নোটিশ জারি/তামিল করা হয়েছে।'],['The evidence will be presented tomorrow.','প্রমাণ আগামীকাল উপস্থাপন করা হবে।']],words:[['filed','দাখিল করা','The petition was filed.'],['served','তামিল করা','The notice was served.'],['presented','উপস্থাপন করা','The evidence was presented.']],dialogue:[['Client','Who filed the application?'],['Lawyer','The application was filed by our office.'],['Client','Has the notice been served?'],['Lawyer','Yes, it has been served.']],practice:['Active বাক্যকে Passive করুন।','মামলার প্রক্রিয়া Passive Voice-এ ব্যাখ্যা করুন।','was filed / has been served দিয়ে বাক্য বলুন।']},
-  opinion:{title:'Giving Opinions: মতামত ও যুক্তি',bn:'মতামত দেওয়ার সময় I think/I believe/In my view দিয়ে অবস্থান জানান। তারপর কারণ ও উদাহরণ দিন; নিশ্চিত না হলে cautious language ব্যবহার করুন।',pattern:'In my view… because… For example… Therefore…',wrong:'This is bad. → In my view, this approach may create practical difficulties.',examples:[['In my view, the evidence is insufficient.','আমার মতে, প্রমাণ অপর্যাপ্ত।'],['I believe the matter requires further review.','আমি মনে করি বিষয়টির আরও পর্যালোচনা প্রয়োজন।'],['The main reason is the lack of notice.','মূল কারণ হলো নোটিশের অভাব।'],['For example, the record shows a different date.','উদাহরণস্বরূপ, নথিতে ভিন্ন তারিখ দেখা যায়।'],['This may lead to an unfair outcome.','এটি অন্যায্য ফলাফলের দিকে নিয়ে যেতে পারে।'],['I agree to some extent; however, there is another concern.','আমি কিছুটা একমত; তবে আরেকটি উদ্বেগ আছে।']],words:[['insufficient','অপর্যাপ্ত','The evidence is insufficient.'],['concern','উদ্বেগ','I have one concern.'],['outcome','ফলাফল','This may affect the outcome.']],dialogue:[['Colleague','What is your view on the proposal?'],['Lawyer','In my view, it is reasonable.'],['Colleague','Why do you think so?'],['Lawyer','Because it protects both parties.']],practice:['একটি বিষয়ে নিজের মতামত ১ মিনিট বলুন।','মতামতের পক্ষে ২টি কারণ দিন।','ভদ্রভাবে দ্বিমত প্রকাশ করুন।']},
-  sound:{title:'Pronunciation: stress, clarity and rhythm',bn:'ইংরেজিতে শুধু প্রতিটি শব্দ ঠিক বলা নয়; গুরুত্বপূর্ণ শব্দে stress, স্বাভাবিক rhythm এবং পরিষ্কার consonant sound জরুরি। ধীরে শুনুন, chunk ধরে অনুকরণ করুন, তারপর স্বাভাবিক গতিতে বলুন।',pattern:'Listen → Notice stress → Repeat slowly → Shadow naturally → Record → Compare',wrong:'প্রতিটি শব্দ সমান জোরে না বলে অর্থবহ শব্দে জোর দিন।',examples:[['I RESPECTFULLY submit that…','আমি বিনীতভাবে উপস্থাপন করছি যে…'],['Could you PLEASE repeat that?','আপনি কি দয়া করে আবার বলবেন?'],['The HEARING starts at TEN.','শুনানি দশটায় শুরু হয়।'],['I would like to CLARIFY one POINT.','আমি একটি বিষয় পরিষ্কার করতে চাই।'],['The CLIENT has received the NOTICE.','মক্কেল নোটিশ পেয়েছেন।'],['We are READY to PROCEED.','আমরা এগোতে প্রস্তুত।']],words:[['respectfully','/rɪˈspekt.fəl.i/ — stress: SPEKT','I respectfully submit.'],['clarify','/ˈklær.ɪ.faɪ/ — stress: CLAR','Let me clarify the point.'],['notice','/ˈnəʊ.tɪs/ — stress: NO','I received the notice.']],dialogue:[['Judge','Are you ready to proceed?'],['Counsel','Yes, Your Honour.'],['Judge','Please state your submission.'],['Counsel','I respectfully submit that the application should be allowed.']],practice:['প্রতিটি বাক্য ৩ বার ধীরে বলুন।','Capital word-এ জোর দিয়ে shadowing করুন।','রেকর্ড শুনে একটি উন্নতির জায়গা চিহ্নিত করুন।']}
+export const EDITION = 'fluency1';
+export const gaps = [1, 3, 7, 14, 30, 60];
+export const names = {
+  grammar: 'ব্যাকরণ',
+  vocabulary: 'শব্দ মনে রাখা',
+  comprehension: 'শুনে বোঝা',
+  pronunciation: 'উচ্চারণ',
+  fluency: 'সাবলীলতা',
 };
-
-function chooseBlueprint(day, title) {
- const t=title.toLowerCase();
- if(/be, have and do|introduc|personal information|family|people|place|workplace|hometown|there is|there are/.test(t)) return B.be;
- if(/present simple|daily routine|routine|frequency|habit|everyday/.test(t)) return B.present;
- if(/present continuous|currently|happening/.test(t)) return B.continuous;
- if(/past|yesterday|experience|event|chronology|retelling|happened/.test(t)) return B.past;
- if(/future|plan|schedule|appointment/.test(t)) return B.future;
- if(/question|asking|open questions|closed questions|follow-up|clarif|understanding/.test(t)) return B.questions;
- if(/can, could|modal|polite request|request|offering|permission/.test(t)) return B.modal;
- if(/polite|disagree|agree|complaint|apologis/.test(t)) return B.polite;
- if(/because|connector|although|however|reason|example|result|sequence|first, next/.test(t)) return B.connector;
- if(/article|plural|countable|uncountable|some, any|many/.test(t)) return B.article;
- if(/preposition|direction|place|time expression/.test(t)) return B.preposition;
- if(/present perfect/.test(t)) return B.perfect;
- if(/story|narrat|summaris|retell|chronology/.test(t)) return B.story;
- if(/court|legal|submission|witness|objection|adjourn|evidence|exhibit|bail|civil hearing|criminal hearing|statutory|remed/.test(t)) return B.legal;
- if(/negotiat|settlement|mediation|proposal|common ground/.test(t)) return B.negotiation;
- if(/passive/.test(t)) return B.passive;
- if(/opinion|argument|persuad|debate|view|supporting/.test(t)) return B.opinion;
- if(/stress|pronunciation|sound|shadow|connected speech|vowel|consonant|intonation|listening/.test(t)) return B.sound;
- if(day<=30) return [B.be,B.present,B.questions,B.polite,B.article,B.preposition][(day-1)%6];
- if(day<=60) return [B.past,B.future,B.perfect,B.modal,B.connector,B.story][(day-31)%6];
- if(day<=90) return [B.sound,B.questions,B.story,B.opinion,B.polite,B.present][(day-61)%6];
- if(day<=120) return [B.legal,B.questions,B.polite,B.past,B.passive,B.story][(day-91)%6];
- if(day<=150) return [B.negotiation,B.opinion,B.connector,B.passive,B.modal,B.questions][(day-121)%6];
- return [B.legal,B.story,B.opinion,B.negotiation,B.sound,B.passive][(day-151)%6];
+export const lessonAt = (d) => LESSONS[d - 1];
+export const sceneAt = (d) => conversations[d - 1];
+const daysBack = (day) => [
+  ...new Set([...gaps, 2, 4, 5, 6, 8, 9, 10, 11, 12, 13].filter((i) => i < day).map((i) => day - i)),
+];
+export const turns = (d) => [lessonAt(d).cue, sceneAt(d).reply, sceneAt(d).follow, sceneAt(d).close];
+const connections = [
+  ['a bag', 'an apple', 'শব্দের প্রথম ধ্বনি শুনুন। স্বরধ্বনির আগে an, ব্যঞ্জনধ্বনির আগে a।'],
+  ['a blue bag', 'the blue bag', 'প্রথমবার অজানা কিছু বললে a বা an। কোনটি তা দুজনেই জানলে the।'],
+  ['I work', 'she works', 'বর্তমান অভ্যাসে he, she, it হলে ক্রিয়ায় সাধারণত s যোগ হয়।'],
+  ['Does she work?', 'She works.', 'Does বসালে মূল ক্রিয়ায় আর s থাকে না।'],
+  ['I went', 'Did you go?', 'অতীতের প্রশ্নে did কাল বোঝায়। মূল ক্রিয়াটি go হয়।'],
+  [
+    'I finished yesterday.',
+    'I have just finished.',
+    'নির্দিষ্ট অতীত সময় থাকলে সাধারণত past simple, বর্তমান ফল বোঝাতে present perfect।',
+  ],
+  ['because it rained', 'because of the rain', 'because এর পর পূর্ণ বাক্য, because of এর পর নাম বা নামগুচ্ছ।'],
+  ['Where is it?', 'Do you know where it is?', 'পরোক্ষ প্রশ্নে কর্তা আগে, তারপর ক্রিয়া।'],
+  [
+    'We need more time.',
+    'Could we extend the deadline?',
+    'একটিতে প্রয়োজন জানানো হচ্ছে, অন্যটিতে আলোচনার সুযোগ রাখা হচ্ছে।',
+  ],
+  [
+    'The cost may rise.',
+    'The cost will rise.',
+    'সম্ভাবনা আর নিশ্চিত দাবি আলাদা করুন। অনিশ্চিত হলে may ব্যবহার করুন।',
+  ],
+  ['I heard a crash.', 'A car hit the gate.', 'প্রথমটি সরাসরি শোনা। দ্বিতীয়টি প্রমাণ ছাড়া অনুমান হতে পারে।'],
+  ['The seller sent it.', 'The buyer received it.', 'প্রেরণ ও গ্রহণ আলাদা ঘটনা। যেটির প্রমাণ আছে সেটিই বলুন।'],
+];
+const writing = [
+  ['ছোট পরিচয়', 'দুই বাক্যে পরিচয় দিন বা একটি জিনিসের বর্ণনা লিখুন।', 4],
+  ['অনুচ্ছেদ', 'প্রথমে কী হয়, তারপর কী হয় ও শেষে কী হয় লিখুন।', 12],
+  ['স্মৃতিচারণ', 'কী ঘটেছিল, তখন আপনি কী করছিলেন এবং পরে কী করবেন লিখুন।', 24],
+  ['সারাংশ ও পুনর্লিখন', 'কথোপকথনের মূল বক্তব্য নিজের ভাষায় লিখুন। একটি কারণ ও একটি বিকল্প দিন।', 35],
+  ['পেশাগত ইমেইল', 'বিষয়, উদ্দেশ্য, কারণ, করণীয় ও সময়সীমা দিয়ে ইমেইল লিখুন।', 50],
+  ['যুক্তি ও সারসংক্ষেপ', 'একটি দাবি, প্রমাণ, বিপরীত যুক্তি ও উত্তর লিখুন। শেষে সাধারণ ভাষায় সিদ্ধান্তটি বলুন।', 70],
+];
+export function getTeachingLesson(day) {
+  const l = lessonAt(day),
+    plan = targetsFor(day),
+    prior = daysBack(day);
+  const scene = sceneAt(day),
+    examples = l.rows.map((r) => ({ ...r, day })),
+    words = [...examples];
+  const unique = new Set(examples.map((r) => normal(r.en)));
+  const wordSet = new Set(words.map((r) => r.word));
+  const add = (en, bn, source, kind) => {
+    if (examples.length >= plan.examples || unique.has(normal(en))) return;
+    unique.add(normal(en));
+    examples.push({ en, bn, day: source, kind });
+  };
+  const dialogSize = plan.lines === 5 ? 3 : 4;
+  const dialogue = [{ source: day, lines: turns(day).slice(0, dialogSize), model: scene.close }];
+  const sceneSize = plan.lines - dialogSize;
+  if (sceneSize) {
+    const full = longScene(l);
+    dialogue.push({ source: day, role: l.role, lines: full.slice(0, sceneSize), model: full[sceneSize] });
+  }
+  // Model contextual use, recycle older patterns and expand the active word bank.
+  for (const source of [day, ...prior]) {
+    const old = lessonAt(source),
+      sc = sceneAt(source);
+    add(sc.reply, sc.gist, source, 'প্রসঙ্গ');
+    if (source !== day) {
+      const rotation = day % 10;
+      for (const r of old.rows.slice(rotation).concat(old.rows.slice(0, rotation))) {
+        if (words.length < plan.words && !wordSet.has(r.word)) {
+          words.push({ ...r, day: source });
+          wordSet.add(r.word);
+        }
+      }
+      for (const p of old.patterns.keys()) {
+        const group = old.rows.filter((r) => r.p === p);
+        const r = group[(day + source) % group.length];
+        add(r.en, r.bn, source, 'ফিরে দেখা');
+      }
+    }
+    if (words.length === plan.words && examples.length === plan.examples) break;
+  }
+  // At the very start a repeated stem can exhaust the previous day's new words.
+  if (words.length < plan.words)
+    for (const r of LESSONS.slice(0, day).flatMap((x) => x.rows.map((y) => ({ ...y, day: x.day })))) {
+      if (words.length < plan.words && !wordSet.has(r.word)) {
+        words.push(r);
+        wordSet.add(r.word);
+      }
+    }
+  const anchor = lessonAt(Math.max(1, day - 1));
+  return {
+    plan,
+    scene,
+    dialogue,
+    examples,
+    words,
+    writing: writing[plan.band],
+    contrast: connections[Math.floor((day - 1) / 15)],
+    bridge: day === 1 ? null : anchor.rows[day % 10],
+    previous: anchor,
+  };
 }
 
-export function getTeachingLesson(dayNumber) {
- const base=LESSONS[dayNumber-1];
- if(!base) return null;
- const blueprint=chooseBlueprint(dayNumber,base.title);
- return {
-  day:dayNumber,title:base.title,month:base.month,level:base.level,objective:base.objective,
-  teachingTitle:blueprint.title,bangla:blueprint.bn,pattern:blueprint.pattern,commonMistake:blueprint.wrong,
-  examples:blueprint.examples,words:blueprint.words,dialogue:blueprint.dialogue,practice:blueprint.practice,
-  recall:[`বই না দেখে নিয়মটি বলুন: ${blueprint.title}`,`বাংলা অর্থ দেখে ৩টি ইংরেজি বাক্য মনে করে বলুন।`,`নিজের পেশা/জীবন থেকে একটি নতুন উদাহরণ তৈরি করুন।`],
-  repeatSchedule:['আজ: শেখার পর','আগামীকাল: না দেখে মনে করুন','৩ দিন পর: নতুন বাক্যে ব্যবহার','৭ দিন পর: Listening ও Speaking Review','১৪ দিন পর: Mixed Recall','৩০ দিন পর: Mastery Review']
- };
+function mc(day, seed, q, right, wrong, why, skill, row = -1, audioText = '') {
+  const options = [...wrong];
+  const answer = (day * 7 + seed * 5 + Math.floor(day / 3)) % 3;
+  options.splice(answer, 0, right);
+  return { q, options, answer, why, skill, source: day, row, audioText };
+}
+function tagged(q, day, skill, row = -1) {
+  return { ...q, source: q.source || day, skill: skill || (q.audioText ? 'comprehension' : 'grammar'), row };
+}
+export function hintFor(day) {
+  const { right, gap } = sceneAt(day);
+  if (
+    /(can|could|may|might|must|should|would|will|shall|let.s|don.t|doesn.t|didn.t|.ll|rather) ____/i.test(
+      gap,
+    ) &&
+    !['have', 'has'].includes(right)
+  )
+    return 'এখানে ক্রিয়ার মূল রূপ “' + right + '” বসবে। তার আগে to বা শেষে s যোগ করবেন না।';
+  if (/(enjoy|would you mind|busy) ____/i.test(gap))
+    return 'এই গঠনে ক্রিয়ার সঙ্গে ing যোগ করে “' + right + '” বলুন।';
+  if (/(have|has|.ve|had) (already )?____/i.test(gap) && !right.startsWith('to '))
+    return 'সম্পন্ন কাজ বোঝাতে এখানে past participle “' + right + '” বসান।';
+  if (['am', 'is', 'are', 'was', 'were'].includes(right))
+    return 'কর্তা ও সময়ের সঙ্গে be-র রূপ মেলান। এখানে সঠিক রূপ “' + right + '”।';
+  return lessonAt(day).patternExplanations[0];
+}
+export function contextual(day, type) {
+  const l = lessonAt(day),
+    s = sceneAt(day);
+  const hint = hintFor(day);
+  const why = s.reply + ' · ' + hint;
+  if (type === 'gap') return mc(day, 1, s.gap + ' · ' + s.gist, s.right, s.wrong, why, 'grammar');
+  if (type === 'edit')
+    return mc(day, 2, 'ভুলটি ঠিক করুন — ' + s.errors[0], s.reply, [s.errors[1], s.errors[0]], why, 'grammar');
+  if (type === 'reply') {
+    // Use short, nearby contrasts rather than unrelated future-level vocabulary.
+    const wrong =
+      day === 1
+        ? ['I am a nurse.', 'I live here.']
+        : day === 2
+          ? ['It is a bag.', 'At the station.']
+          : [sceneAt(day - 1).reply, sceneAt(day > 7 ? day - 6 : day - 2).reply];
+
+    return mc(day, 3, 'আজকের সংলাপে এই কথার পর কী উত্তর ছিল? ' + l.cue, s.reply, wrong, s.gist, 'grammar', -3);
+  }
+  const alt =
+    day === 1
+      ? ['ব্যাগটি হারিয়ে গেছে', 'বইটি চেয়ারের নিচে']
+      : day === 2
+        ? ['ভুল ঠিকানা নিয়ে কথা হচ্ছে', sceneAt(1).gist]
+        : [sceneAt(day - 1).gist, sceneAt(day > 7 ? day - 7 : day - 2).gist];
+  return mc(
+    day,
+    4,
+    'কথোপকথন শুনুন। কোন কথাটি বোঝা গেল?',
+    s.gist,
+    alt,
+    turns(day).join(' ') + ' · ' + s.gist,
+    'comprehension',
+    -1,
+    turns(day).join(' '),
+  );
+}
+export function roleListening(day) {
+  const l = lessonAt(day);
+  const excerpt = longScene(l).slice(0, targetsFor(day).lines - 4);
+  const alt = [lessonAt(day - 6).brief, lessonAt(day - 12).brief];
+  return mc(
+    day,
+    6,
+    'আলোচনাটি শুনুন। কোন পরিস্থিতি নিয়ে তাঁরা কথা বলছেন?',
+    l.brief,
+    alt,
+    l.role + ' · ' + l.brief,
+    'comprehension',
+    -2,
+    excerpt.join(' '),
+  );
+}
+export function wordQuestion(day, i, mode) {
+  const l = lessonAt(day),
+    r = l.rows[i];
+  const decoys = [l.rows[(i + 3) % 10], l.rows[(i + 6) % 10]];
+  const why = r.en + ' · ' + r.bn;
+  if (mode === 0)
+    return mc(
+      day,
+      i,
+      '“' + r.meaning + '” বলার জন্য শব্দটি বাছুন।',
+      r.word,
+      decoys.map((x) => x.word),
+      why,
+      'vocabulary',
+      i,
+    );
+  if (mode === 1)
+    return mc(
+      day,
+      i + 2,
+      'শুনে বাক্যটির অর্থ বাছুন।',
+      r.bn,
+      decoys.map((x) => x.bn),
+      why,
+      'comprehension',
+      i,
+      r.en,
+    );
+  if (mode === 2) return tagged(l.choices[i], day, 'grammar', i);
+  return tagged(l.quiz[i], day, l.quiz[i].audioText ? 'comprehension' : 'vocabulary', i);
+}
+export function recallSet(day) {
+  return [
+    ...recallFor(day).map((q, i) =>
+      tagged(q, q.source, i < 10 ? (q.audioText ? 'comprehension' : 'vocabulary') : 'grammar', i < 10 ? i : -1),
+    ),
+    contextual(day, 'gap'),
+    wordQuestion(day, day % 10, 1),
+  ];
+}
+export function choiceSet(day) {
+  return [
+    ...lessonAt(day).choices.map((q, i) => tagged(q, day, 'grammar', i)),
+    contextual(day, 'edit'),
+    contextual(day, 'reply'),
+  ];
+}
+export function dailyQuiz(day) {
+  const l = lessonAt(day),
+    total = targetsFor(day).quiz;
+  const prior = daysBack(day),
+    questions = [],
+    used = new Set();
+  function add(item) {
+    const key = item.q + '|' + (item.audioText || '') + '|' + item.options[item.answer];
+    if (questions.length >= total || used.has(key)) return;
+    used.add(key);
+    questions.push(item);
+  }
+  // Keep all cumulative exam items on days 60, 120 and 180.
+  l.quiz
+    .filter((q) => q.source)
+    .forEach((q) => {
+      const i = lessonAt(q.source).quiz.findIndex((other) => other.options === q.options);
+      add(
+        tagged(
+          q,
+          q.source,
+          q.audioText ? 'comprehension' : i >= 10 ? 'grammar' : 'vocabulary',
+          i >= 10 ? -1 : i,
+        ),
+      );
+    });
+  if (day >= 31) add(roleListening(day));
+  add(contextual(day, 'listen'));
+  add(contextual(day, 'gap'));
+  add(contextual(day, 'reply'));
+  add(tagged(l.quiz[10 + l.patterns.length], day, 'grammar'));
+  if (prior.length) add(wordQuestion(day - 1, (day + 2) % 10, 0));
+  for (let i = 0; i < 4; i++) add(wordQuestion(day, (day + i) % 10, i % 3));
+  for (let i = 0; i < 10; i++) {
+    add(wordQuestion(day, (i + day + 4) % 10, 3));
+    if (i < prior.length) {
+      const d = prior[i];
+      add(contextual(d, ['listen', 'gap', 'reply'][i % 3]));
+      add(wordQuestion(d, (i * 3 + day) % 10, (i + 1) % 3));
+    }
+    if (i < l.patterns.length) add(tagged(l.quiz[10 + i], day, 'grammar'));
+  }
+  for (let i = 0; i < 10; i++) add(wordQuestion(day, i, 1));
+  return questions;
+}
+export function masterySet(days, type) {
+  return days.flatMap((day) => [
+    ...reviewFor([day], type).map((q, i) =>
+      tagged(
+        q,
+        day,
+        i ? 'grammar' : q.audioText ? 'comprehension' : 'vocabulary',
+        i ? -1 : (day + (type === 'month' ? 5 : 1)) % 10,
+      ),
+    ),
+    contextual(day, 'listen'),
+    contextual(day, type === 'month' ? 'reply' : 'gap'),
+    ...(type === 'month' ? [day >= 31 ? roleListening(day) : wordQuestion(day, (day + 2) % 10, 1)] : []),
+  ]);
 }

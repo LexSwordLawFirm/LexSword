@@ -1,5 +1,17 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Check, Lock, Volume2, ChevronRight } from 'lucide-react';
+import TeachingLesson, { Profile, Rhythm, Hear } from './TeachingLesson';
+import {
+  EDITION,
+  getTeachingLesson,
+  recallSet,
+  choiceSet,
+  dailyQuiz,
+  masterySet,
+  lessonAt,
+} from './lexspeakTeachingContent';
+import SpeakingWorkshop, { SpokenTest, Writing, ExtraGap } from './SpeakingWorkshop';
+import { assess } from './fluencyProgress';
 import VoiceAnswer from './VoiceAnswer';
 import { stopAudio } from './audioSession';
 import { normal, recallFor, reviewFor } from './lexspeakCurriculum';
@@ -13,6 +25,12 @@ const count = (t) =>
     .split(' ')
     .filter((w) => /[a-z]/.test(w)).length;
 const heard = (s, target) => normal(s) === normal(target);
+const shadowDone = (item, row) =>
+  Number(item?.listenCount) >= 6 &&
+  Number(item?.recordCount) >= 6 &&
+  item?.writingDone &&
+  ['typed', 'playback', 'voice'].includes(item?.via) &&
+  heard(item.text || '', row.en);
 const warn = 'text-rose-800 mt-2';
 function WordDiff({ text, model }) {
   const a = normal(text).split(' '),
@@ -59,7 +77,7 @@ function Test({ items, form, put, set, speak, feedback }) {
             <Volume2 size={16} /> শুনুন {form['heard' + i] && '✓'}
           </button>
         )}
-        {form['heard' + i] === 'read' && <p>অডিও চালু হয়নি। শব্দটি পড়ুন — {q.audioText}</p>}
+        {form['heard' + i] === 'read' && <p>অডিও চালু হয়নি। লেখাটি পড়ুন — {q.audioText}</p>}
         <div className="grid sm:grid-cols-3 gap-2 mt-3">
           {q.options.map((o, j) => (
             <button
@@ -75,9 +93,7 @@ function Test({ items, form, put, set, speak, feedback }) {
         </div>
         {show && (
           <div className={selected === q.answer ? 'ls-correct-box' : 'ls-error-box'}>
-            <b>
-              {selected === q.answer ? 'অভিনন্দন, সঠিক!' : 'আবার দেখুন। সঠিক উত্তর — ' + q.options[q.answer]}
-            </b>
+            <b>{selected === q.answer ? 'অভিনন্দন, সঠিক!' : 'আবার দেখুন। সঠিক উত্তর — ' + q.options[q.answer]}</b>
             <p>{q.why}</p>
           </div>
         )}
@@ -87,15 +103,27 @@ function Test({ items, form, put, set, speak, feedback }) {
 }
 const directions = [
   'প্রথমে বাক্যটি পড়ুন, বাংলা অর্থ বুঝুন, শুনুন এবং সঙ্গে সঙ্গে জোরে বলুন। উচ্চারণের জড়তা কাটাতে প্রতিটি বাক্য মুখে বলুন।',
-  'আগের পাঠ থেকে মনে করে উত্তর দিন। ভুল হলে কারণ পড়ে আবার চেষ্টা করুন।',
+  'পুরোনো ও নতুন পাঠ মিলিয়ে উত্তর দিন। ভুল হলে কারণ পড়ে আবার চেষ্টা করুন।',
   'বাক্যটি শুনে একই ছন্দে বলুন বা লিখুন। দশটি নমুনার শব্দ মিলিয়ে নিন।',
   'বাংলা দেখে ফাঁকা অংশ লিখুন। একাধিক ফাঁক থাকলে উত্তরগুলো একই ঘরে ক্রমানুসারে স্পেস দিয়ে লিখুন।',
-  'বাংলার সঙ্গে অর্থ মেলে এমন বাক্যটি বেছে নিন।',
+  'অর্থ মিলিয়ে বাক্য বাছুন। ভুল খুঁজে ঠিক করুন ও প্রসঙ্গ অনুযায়ী উত্তর দিন।',
   'প্রথমে নিজে অনুবাদ করুন। উত্তর খুলে নমুনা মিলিয়ে প্রয়োজনে সংশোধন করুন। অন্য অনুবাদও সঠিক হতে পারে। এখানে শেখানো বাক্যটি লিখে অনুশীলন শেষ করুন।',
   'শব্দ, শোনা ও বাক্য গঠনের পরীক্ষা। সব প্রশ্নের উত্তর দিন। পাস নম্বর ৮০%।',
   'দশটি শব্দ বলুন বা লিখুন। এরপর কথোপকথন, কাল্পনিক ভূমিকায় উত্তর ও নিজের বক্তব্য শেষ করুন।',
 ];
-export default function LessonStepFlow({ lesson: l, entry, review, save, speak, refresh, initialStep }) {
+export default function LessonStepFlow({
+  lesson: l,
+  entry,
+  review,
+  save,
+  speak,
+  refresh,
+  initialStep,
+  edition,
+  today,
+  coach,
+  frontier,
+}) {
   const scope = entry.scope,
     day = l.day,
     n = entry.n;
@@ -113,18 +141,39 @@ export default function LessonStepFlow({ lesson: l, entry, review, save, speak, 
     f = forms[step] || {},
     a = f.a || {},
     rows = l.rows;
-  const questions = review
-    ? reviewFor(review.days, review.type)
-    : step === 1
-      ? recallFor(day)
-      : step === 4
-        ? l.choices
-        : step === 6
-          ? l.quiz
-          : null;
+  const sourceDay = review ? review.days[review.days.length - 1] : day;
+  const course = React.useMemo(() => getTeachingLesson(sourceDay), [sourceDay]);
+  const track = (event) => coach.record(event, Math.max(frontier, sourceDay), today, sourceDay);
+  const onClip = (clip) => {
+    if (clip.seconds > 0) track({ seconds: clip.seconds, best: clip.seconds });
+  };
+  const ctx = {
+    day: sourceDay,
+    l: review ? lessonAt(sourceDay) : l,
+    course,
+    plan: course.plan,
+    session: coach.state.days?.[sourceDay] || {},
+    speak,
+    track,
+    onClip,
+    today,
+    state: coach.state,
+  };
+  // Never reinterpret saved numeric options using a different question order.
+  const upgraded = f.edition === EDITION || (!f.edition && edition === EDITION && Object.keys(f).length === 0);
+  const questions = React.useMemo(() => {
+    if (review) return upgraded ? masterySet(review.days, review.type) : reviewFor(review.days, review.type);
+    if (step === 1) return upgraded ? recallSet(day) : recallFor(day);
+    if (step === 4) return upgraded ? choiceSet(day) : l.choices;
+    if (step === 6) return upgraded ? dailyQuiz(day) : l.quiz;
+    return null;
+  }, [upgraded, day, step, review, l.choices, l.quiz]);
   const change = (patch) => {
     if (at.current !== step || !live.current || busy) return;
-    const next = { ...latest.current, [step]: { ...latest.current[step], ...patch } };
+    const next = {
+      ...latest.current,
+      [step]: { ...latest.current[step], ...patch, ...(questions && upgraded ? { edition: EDITION } : {}) },
+    };
     latest.current = next;
     update(next);
     result(null);
@@ -168,7 +217,7 @@ export default function LessonStepFlow({ lesson: l, entry, review, save, speak, 
       .split(' ')
       .includes(r.word),
   ).length;
-  
+
   const spokenWords = normal(f.words?.text || '').split(' ');
   const missing = rows.filter((r) => !spokenWords.includes(r.word));
   const rating = Object.values(f.rating || {}).reduce((total, v) => total + Number(v), 0);
@@ -185,9 +234,7 @@ export default function LessonStepFlow({ lesson: l, entry, review, save, speak, 
           step === 0
             ? !!a[i]
             : step === 2
-              ? Number(a[i]?.listenCount || 0) >= 6 &&
-                Number(a[i]?.recordCount || 0) >= 6 &&
-                heard(a[i]?.text, r.en)
+              ? shadowDone(a[i], r)
               : step === 3
                 ? normal(a[i]) === l.fills[i].answer
                 : step === 5
@@ -204,10 +251,24 @@ export default function LessonStepFlow({ lesson: l, entry, review, save, speak, 
     try {
       const res = await save('submit', step, f);
       if (questions) {
+        if (upgraded) track({ items: assess(questions, f) });
         result(res);
         panel.current?.scrollIntoView({ block: 'start' });
-      } else if (step === 7) await refresh(true);
-      else {
+      } else if (step === 7) {
+        track({
+          items: ['pronunciation', 'fluency'].map((skill, i) => ({ skill, value: 20 * Number(f.rating[i]) })),
+        });
+        await refresh(true);
+      } else {
+        if (step === 5)
+          track({
+            items: rows.map((r, i) => ({
+              skill: 'grammar',
+              source: day,
+              row: i,
+              ok: heard(a[i].first || a[i].text, r.en),
+            })),
+          });
         await refresh(false, res);
         navigate(res.n);
       }
@@ -219,7 +280,7 @@ export default function LessonStepFlow({ lesson: l, entry, review, save, speak, 
   };
   const reviewName = review?.type === 'month' ? 'মাসিক' : 'সাপ্তাহিক';
   const again = () => {
-    change({ a: {} });
+    change({ a: {}, ...Object.fromEntries(questions.map((q, i) => ['heard' + i, false])) });
     panel.current?.scrollIntoView({ block: 'start' });
   };
   const proceed = async () => {
@@ -260,25 +321,35 @@ export default function LessonStepFlow({ lesson: l, entry, review, save, speak, 
           ))}
         </nav>
       )}
+      {!review && <Profile ctx={ctx} />}
       <section className="ls-step-panel space-y-4" key={step}>
-        <h2 className="ls-step-title">
-          {review ? reviewName + ' রিভিউ · ' + review.deadline : labels[step]}
-        </h2>
+        <h2 className="ls-step-title">{review ? reviewName + ' রিভিউ · ' + review.deadline : labels[step]}</h2>
         <p>
           {!review && step === 6 && day % 60 === 0 && (
             <b className="block">স্তর সমাপনী পরীক্ষা · আগের পাঠসহ {questions.length}টি প্রশ্ন</b>
           )}
           {review
-            ? 'প্রতিটি পাঠ থেকে শব্দ ও বাক্য অনুশীলন। পাস নম্বর ৮০%।'
+            ? 'প্রতিটি পাঠের শব্দ ও বাক্য যাচাই করুন। পাস নম্বর ৮০%।'
             : step === 1 && day === 1
-              ? 'আজ আগের পাঠ নেই। নতুন দশটি শব্দ মনে করে বাছুন।'
+              ? 'নতুন শব্দ মনে করুন। বাক্যও শুনে দেখুন।'
               : directions[step]}
         </p>
         {!current && (
           <p className="ls-correct-box">এই ধাপটি শেষ হয়েছে। এখানে আবার চর্চা করলে আগের ফল অক্ষুণ্ণ থাকবে।</p>
         )}
+        {questions && (
+          <p className="ls3-note">
+            {questions.filter((q, i) => a[i] != null).length}/{questions.length}টি উত্তর · পাস{' '}
+            {review || step === 6 ? '৮০' : '১০০'}%
+            {!upgraded && edition === EDITION ? ' · আগের প্রশ্নে শুরু করা সেট' : ''}
+          </p>
+        )}
         {bar}
         <fieldset disabled={busy || !!score?.passed} className="space-y-4 min-w-0">
+          {!review && step === 0 && <TeachingLesson ctx={ctx} />}
+          {!review && step === 3 && <ExtraGap ctx={ctx} f={f} change={change} />}
+          {!review && step === 5 && <Writing ctx={ctx} f={f} change={change} />}
+          {!review && step === 7 && <SpeakingWorkshop ctx={ctx} />}
           {questions ? (
             <Test
               items={questions}
@@ -296,8 +367,8 @@ export default function LessonStepFlow({ lesson: l, entry, review, save, speak, 
                     <b>ইংরেজির ২৬টি অক্ষর</b>
                   </h3>
                   <p>
-                    বড় ও ছোট হাতের অক্ষর মিলিয়ে শুনুন। A, E, I, O, U সাধারণত স্বরবর্ণ। অক্ষরের নাম আর শব্দের ভেতরে
-                    তার ধ্বনি আলাদা হতে পারে।
+                    বড় ও ছোট হাতের অক্ষর মিলিয়ে শুনুন। A, E, I, O, U সাধারণত স্বরবর্ণ। অক্ষরের নাম আর শব্দের ভেতরে তার
+                    ধ্বনি আলাদা হতে পারে।
                   </p>
                   <div className="ls-alphabet grid grid-cols-5 sm:grid-cols-9 mt-3 gap-1">
                     {dictionary.map((x, i) => (
@@ -362,40 +433,57 @@ export default function LessonStepFlow({ lesson: l, entry, review, save, speak, 
                   )}
                 </article>
               ))}
-              <p className="ls3-note">{Object.values(a).filter(Boolean).length}/{rows.length} · প্রতিটি বাক্য পড়ুন, শুনুন এবং মুখে বলুন।</p>
+              <p className="ls3-note">
+                {Object.values(a).filter(Boolean).length}/{rows.length} · প্রতিটি বাক্য পড়ুন, শুনুন এবং মুখে বলুন।
+              </p>
             </>
           ) : step === 2 ? (
             <>
               <p className="ls3-note">
-                প্রতিটি বাক্যের জন্য একই ক্রম অনুসরণ করুন: একবার শুনুন → চেপে ধরে বা ট্যাপ করে মুখে বলুন ও রেকর্ড করুন।
-                এভাবে ৬ বার শুনে ৬ বার রেকর্ড করুন। তারপর বাক্যটি টাইপ করুন অথবা কথা থেকে লেখা তৈরি করুন।
-                লেখা সঠিক হলে পরের বাক্য খুলবে। সব বাক্য শেষ না হলে পরের ধাপে যেতে পারবেন না।
+                প্রতিটি বাক্যের জন্য একই ক্রম অনুসরণ করুন: একবার শুনুন → চেপে ধরে বা ট্যাপ করে মুখে বলুন ও রেকর্ড করুন। এভাবে
+                ৬ বার শুনে ৬ বার রেকর্ড করুন। তারপর বাক্যটি টাইপ করুন অথবা কথা থেকে লেখা তৈরি করুন। লেখা সঠিক হলে পরের
+                বাক্য খুলবে। সব বাক্য শেষ না হলে পরের ধাপে যেতে পারবেন না।
               </p>
               {rows.map((r, i) => {
                 const item = a[i] && typeof a[i] === 'object' ? a[i] : {};
                 const listenCount = Number(item.listenCount || 0);
                 const recordCount = Number(item.recordCount || 0);
                 const written = heard(item.text || '', r.en);
-                const complete = listenCount >= 6 && recordCount >= 6 && !!item.writingDone && !!String(item.text || '').trim();
-                const previousComplete = i === 0 || rows.slice(0, i).every((_, j) => {
-                  const prior = a[j] && typeof a[j] === 'object' ? a[j] : {};
-                  return Number(prior.listenCount || 0) >= 6 &&
-                    Number(prior.recordCount || 0) >= 6 &&
-                    !!prior.writingDone &&
-                    !!String(prior.text || '').trim();
-                });
-                const active = previousComplete && !complete;
+                const complete = shadowDone(item, r);
+                const previousComplete = rows.slice(0, i).every((prior, j) => shadowDone(a[j], prior));
                 return (
-                  <article key={i} className={'ls-exercise-card border ' + (complete ? 'border-emerald-200 bg-[#f0f7f4]' : !previousComplete ? 'border-[#dce7e3] bg-[#f3f7f5]' : 'border-[#d7e2ef] bg-[#f1f6fc]')}>
+                  <article
+                    key={i}
+                    className={
+                      'ls-exercise-card border ' +
+                      (complete
+                        ? 'border-emerald-200 bg-[#f0f7f4]'
+                        : !previousComplete
+                          ? 'border-[#dce7e3] bg-[#f3f7f5]'
+                          : 'border-[#d7e2ef] bg-[#f1f6fc]')
+                    }
+                  >
                     <div className="flex items-center justify-between gap-3 mb-2">
-                      <b>{i + 1}. {r.en}</b>
+                      <b>
+                        {i + 1}. {r.en}
+                      </b>
                       <span className="text-xs font-semibold text-slate-500">
-                        {complete ? '✓ সম্পন্ন' : !previousComplete ? <><Lock size={13} className="inline-block mr-1" /> লক</> : 'চলমান'}
+                        {complete ? (
+                          '✓ সম্পন্ন'
+                        ) : !previousComplete ? (
+                          <>
+                            <Lock size={13} className="inline-block mr-1" /> লক
+                          </>
+                        ) : (
+                          'চলমান'
+                        )}
                       </span>
                     </div>
                     <p className="text-slate-600">{r.bn}</p>
                     {!previousComplete ? (
-                      <p className="ls3-note mt-3">আগের বাক্যটির ৬ বার শোনা, ৬ বার রেকর্ড এবং লেখা সম্পন্ন হলে এটি খুলবে।</p>
+                      <p className="ls3-note mt-3">
+                        আগের বাক্যটির ৬ বার শোনা, ৬ বার রেকর্ড এবং লেখা সম্পন্ন হলে এটি খুলবে।
+                      </p>
                     ) : complete ? (
                       <div className="ls-correct-box mt-3">
                         <b>এই বাক্যটি সম্পন্ন হয়েছে।</b>
@@ -403,6 +491,7 @@ export default function LessonStepFlow({ lesson: l, entry, review, save, speak, 
                       </div>
                     ) : (
                       <>
+                        <Rhythm row={r} day={day} />
                         <div className="grid grid-cols-2 gap-2 mt-3">
                           <div className="rounded-xl border border-[#d8e5f3] bg-[#e8f1fb] p-3 text-center">
                             <b className="block text-lg">{listenCount}/৬</b>
@@ -417,21 +506,29 @@ export default function LessonStepFlow({ lesson: l, entry, review, save, speak, 
                           <button
                             type="button"
                             className="ls-secondary mt-3"
-                            onClick={() => speak(
-                              r.en,
-                              () => put(i, { ...item, listenCount: Math.min(6, listenCount + 1), recordReady: false }),
-                              () => notify('বাক্যটি সম্পূর্ণ শোনা যায়নি। আবার শুনুন।'),
-                            )}
+                            onClick={() =>
+                              speak(
+                                r.en,
+                                () =>
+                                  put(i, {
+                                    ...item,
+                                    listenCount: Math.min(6, listenCount + 1),
+                                    recordReady: false,
+                                  }),
+                                () => notify('বাক্যটি সম্পূর্ণ শোনা যায়নি। আবার শুনুন।'),
+                              )
+                            }
                           >
                             <Volume2 size={17} /> আবার শুনুন · {listenCount + 1} / ৬
                           </button>
                         )}
-                        {listenCount > recordCount && recordCount < 6 && !item.recordReady && (
+                        {listenCount > recordCount && recordCount < 6 && (
                           <div className="mt-3">
                             <p className="font-semibold text-[#8a5a25] mb-2">
                               এবার বাক্যটি মুখে বলুন। চেপে ধরে বলুন অথবা ট্যাপ করে রেকর্ড শুরু/বন্ধ করুন।
                             </p>
                             <VoiceAnswer
+                              key={recordCount}
                               recordOnly
                               value={item}
                               onChange={(v) => put(i, { ...item, ...v })}
@@ -442,16 +539,21 @@ export default function LessonStepFlow({ lesson: l, entry, review, save, speak, 
                         {listenCount > recordCount && recordCount < 6 && item.recordReady && (
                           <div className="mt-3 rounded-xl border border-[#cfe3da] bg-[#edf7f2] p-3">
                             <p className="font-semibold text-[#176b55] mb-3">
-                              রেকর্ড সম্পন্ন হয়েছে। এবার নিশ্চিত করে পরেরবার শোনার সুযোগ চালু করুন।
+                              নিজের রেকর্ড শুনে নমুনার জোর ও ছন্দ মিলিয়ে নিন। রেকর্ডটি শুধু এইবারের জন্য।
+                              <Hear text={r.en} speak={speak}>
+                                নমুনা আবার শুনুন
+                              </Hear>
                             </p>
                             <button
                               type="button"
                               className="ls-primary w-full"
-                              onClick={() => put(i, {
-                                ...item,
-                                recordReady: false,
-                                recordCount: Math.min(6, recordCount + 1),
-                              })}
+                              onClick={() =>
+                                put(i, {
+                                  ...item,
+                                  recordReady: false,
+                                  recordCount: Math.min(6, recordCount + 1),
+                                })
+                              }
                             >
                               <Check size={17} /> রেকর্ড সম্পন্ন
                             </button>
@@ -472,14 +574,15 @@ export default function LessonStepFlow({ lesson: l, entry, review, save, speak, 
                               {item.text
                                 ? written
                                   ? 'নমুনা বাক্যের সঙ্গে লেখা মিলে গেছে।'
-                                  : 'লেখা হয়েছে। চাইলে নমুনা বাক্যের সঙ্গে মিলিয়ে নিন।'
+                                  : 'শব্দগুলো এখনও মেলেনি। নিচের ইঙ্গিত দেখে ঠিক করুন।'
                                 : 'বাক্যটি লিখুন অথবা কথা থেকে লেখা ব্যবহার করুন।'}
                             </p>
+                            {item.text && !written && <WordDiff text={item.text} model={r.en} />}
                             <button
                               type="button"
                               className="ls-primary w-full mt-3"
-                              disabled={!String(item.text || '').trim()}
-                              onClick={() => put(i, { ...item, writingDone: true })}
+                              disabled={!written}
+                              onClick={() => put(i, { ...item, via: item.via || 'typed', writingDone: true })}
                             >
                               <Check size={17} /> লেখা সম্পন্ন
                             </button>
@@ -491,13 +594,8 @@ export default function LessonStepFlow({ lesson: l, entry, review, save, speak, 
                 );
               })}
               <p className="ls3-note">
-                {rows.filter((r, i) => {
-                  const item = a[i] && typeof a[i] === 'object' ? a[i] : {};
-                  return Number(item.listenCount || 0) >= 6 &&
-                    Number(item.recordCount || 0) >= 6 &&
-                    !!item.writingDone &&
-                    !!String(item.text || '').trim();
-                }).length}/{rows.length}টি বাক্য সম্পূর্ণ। সবগুলো শেষ হলে পরের ধাপ খুলবে।
+                {rows.filter((r, i) => shadowDone(a[i], r)).length}/{rows.length}টি বাক্য সম্পূর্ণ। সবগুলো শেষ হলে
+                পরের ধাপ খুলবে।
               </p>
             </>
           ) : step === 3 ? (
@@ -527,8 +625,8 @@ export default function LessonStepFlow({ lesson: l, entry, review, save, speak, 
                 </button>
                 {f['check' + i] && (
                   <p className={normal(a[i]) === l.fills[i].answer ? 'ls-correct-box' : 'ls-error-box'}>
-                    {normal(a[i]) === l.fills[i].answer ? 'সঠিক!' : 'ফাঁকে লিখুন — ' + l.fills[i].answer} ·{' '}
-                    {r.en} {r.hint}
+                    {normal(a[i]) === l.fills[i].answer ? 'সঠিক!' : 'ফাঁকে লিখুন — ' + l.fills[i].answer} · {r.en}{' '}
+                    {r.hint}
                   </p>
                 )}
               </article>
@@ -577,12 +675,18 @@ export default function LessonStepFlow({ lesson: l, entry, review, save, speak, 
           ) : (
             <>
               <p className="ls3-note">
-                রেকর্ড শুনে বা সরাসরি উত্তর লিখুন। শুধু লেখা সেভ হয়। ‘কথা থেকে লেখা’ অনলাইনে চলতে পারে। ব্যক্তিগত তথ্য বলবেন না।
+                রেকর্ড শুনে বা সরাসরি উত্তর লিখুন। শুধু লেখা সেভ হয়। ‘কথা থেকে লেখা’ অনলাইনে চলতে পারে। ব্যক্তিগত তথ্য
+                বলবেন না।
               </p>
               <article className="ls-exercise-card">
                 <b>প্রস্তুতি · বাংলা দেখে আজকের দশটি শব্দ একসঙ্গে বলুন বা লিখুন</b>
                 <p className="mt-2">{rows.map((r) => r.meaning).join(' · ')}</p>
-                <VoiceAnswer min={10} value={f.words} onChange={(words) => change({ words })} />
+                <VoiceAnswer
+                  onRecordingComplete={onClip}
+                  min={10}
+                  value={f.words}
+                  onChange={(words) => change({ words })}
+                />
                 <details className="mt-2">
                   <summary>শব্দগুলো মিলিয়ে নিন</summary>
                   <p>{rows.map((r) => r.word).join(' · ')}</p>
@@ -631,10 +735,19 @@ export default function LessonStepFlow({ lesson: l, entry, review, save, speak, 
                     </>
                   )}
                   <p>নিজে অন্তত {min[i]}টি শব্দ বলুন বা লিখুন।</p>
-                  <VoiceAnswer min={min[i]} value={a[i]} onChange={(v) => put(i, v)} />
+                  <VoiceAnswer
+                    onRecordingComplete={onClip}
+                    min={min[i]}
+                    value={a[i]}
+                    onChange={(v) => put(i, v)}
+                  />
                 </article>
               ))}
               <div className="ls-exercise-card">
+                <p>
+                  নিজের রেকর্ড শুনে নম্বর দিন। ১ মানে প্রায়ই আটকে যাচ্ছেন, ৩ মানে বিরতি নিয়ে বোঝাতে পারেন, ৫ মানে
+                  স্পষ্ট ও স্বচ্ছন্দ। এটি নিজের মূল্যায়ন।
+                </p>
                 <b>নিজের মূল্যায়ন · {rating}/20 · অন্তত ১২ প্রয়োজন</b>
                 {['স্পষ্ট উচ্চারণ', 'সাবলীলতা', 'সঠিক বাক্য', 'বিষয়বস্তু'].map((s, i) => (
                   <label key={s} className="flex justify-between py-2">
@@ -655,6 +768,7 @@ export default function LessonStepFlow({ lesson: l, entry, review, save, speak, 
               </div>
             </>
           )}
+          {(review || step === 6) && <SpokenTest ctx={ctx} f={f} change={change} review={review} />}
         </fieldset>
         {notice && (
           <p role="alert" className={warn}>

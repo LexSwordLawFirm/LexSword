@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Circle, Download, Keyboard, Mic, Square } from 'lucide-react';
+import { scoreTranscript } from './lexspeakOfflineEngine';
 import { normal } from './lexspeakCurriculum';
 import { startAudio } from './audioSession';
 
@@ -39,15 +40,28 @@ function Clock() {
     const timer = setInterval(() => set(Math.floor((Date.now() - start) / 1000)), 1000);
     return () => clearInterval(timer);
   }, []);
-  return <span className="ls-clock">{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</span>;
+  return (
+    <span className="ls-clock">
+      {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
+    </span>
+  );
 }
 
-export default function VoiceAnswer({ value, onChange, min, target, recordOnly = false, textOnly = false, onRecordingComplete }) {
+export default function VoiceAnswer({
+  value,
+  onChange,
+  min,
+  target,
+  recordOnly = false,
+  textOnly = false,
+  onRecordingComplete,
+}) {
   const id = useId();
   const [message, notify] = useState('');
   const [action, setAction] = useState('');
   const [recording, setRecording] = useState(false);
   const [clip, setClip] = useState(null);
+  const [pace, setPace] = useState(null);
   const current = useRef();
   const played = useRef();
   const releaseReplay = useRef();
@@ -57,12 +71,17 @@ export default function VoiceAnswer({ value, onChange, min, target, recordOnly =
   recordingComplete.current = onRecordingComplete;
   const speech = window.SpeechRecognition || window.webkitSpeechRecognition;
   const text = value?.text || '';
-  const words = normal(text).split(' ').filter((w) => /[a-z]/.test(w)).length;
+  const words = normal(text)
+    .split(' ')
+    .filter((w) => /[a-z]/.test(w)).length;
   const matches = target ? normal(text) === normal(target) : words >= min;
 
-  useEffect(() => () => {
-    if (clip) URL.revokeObjectURL(clip.url);
-  }, [clip]);
+  useEffect(
+    () => () => {
+      if (clip) URL.revokeObjectURL(clip.url);
+    },
+    [clip],
+  );
 
   useEffect(() => {
     const blur = () => {
@@ -92,7 +111,11 @@ export default function VoiceAnswer({ value, onChange, min, target, recordOnly =
       const job = current.current;
       current.current = null;
       job?.stop();
-      try { job?.recognition?.abort(); } catch { /* already ended */ }
+      try {
+        job?.recognition?.abort();
+      } catch {
+        /* already ended */
+      }
       releaseReplay.current?.();
     };
   }, []);
@@ -104,6 +127,7 @@ export default function VoiceAnswer({ value, onChange, min, target, recordOnly =
     job.stop = () => {
       if (job.stopped) return;
       job.stopped = true;
+      job.endedAt = performance.now();
       job.release();
       try {
         if (job.recorder?.state === 'recording') job.recorder.stop();
@@ -123,6 +147,7 @@ export default function VoiceAnswer({ value, onChange, min, target, recordOnly =
     job.release = startAudio(job.stop);
     current.current = job;
     setAction(mode);
+    setPace(null);
     notify('');
     const error = (message) => {
       if (!live()) return;
@@ -138,13 +163,17 @@ export default function VoiceAnswer({ value, onChange, min, target, recordOnly =
       try {
         if (!speech) throw new Error('SpeechRecognition unavailable');
         const sr = (job.recognition = new speech());
-        const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+        const mobile =
+          /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
           (navigator.maxTouchPoints > 1 && /Macintosh/i.test(navigator.userAgent));
         const baseText = text.trim();
         sr.lang = 'en-US';
         sr.continuous = !mobile;
         sr.interimResults = true;
         sr.maxAlternatives = 1;
+        sr.onstart = () => {
+          job.startedAt = performance.now();
+        };
         sr.onresult = (e) => {
           if (!live() || job.edited || job.error) return;
           const finalParts = [];
@@ -164,20 +193,27 @@ export default function VoiceAnswer({ value, onChange, min, target, recordOnly =
         };
         sr.onerror = (e) => {
           if (e?.error === 'aborted' && job.stopped) return;
-          error(e?.error === 'not-allowed' || e?.error === 'service-not-allowed'
-            ? 'মাইক্রোফোন ও Speech Recognition-এর অনুমতি দিন। চাইলে নিজে লিখুন।'
-            : 'কথা থেকে লেখা তৈরি হয়নি। আবার ট্যাপ করুন অথবা নিজে লিখুন।');
+          error(
+            e?.error === 'not-allowed' || e?.error === 'service-not-allowed'
+              ? 'মাইক্রোফোন ও Speech Recognition-এর অনুমতি দিন। চাইলে নিজে লিখুন।'
+              : 'কথা থেকে লেখা তৈরি হয়নি। আবার ট্যাপ করুন অথবা নিজে লিখুন।',
+          );
         };
         sr.onend = () => {
-          if (!live() || job.stopped) return;
+          if (!live() || job.edited || job.error) return;
+          const elapsed = ((job.endedAt || performance.now()) - job.startedAt) / 1000;
+          const spoken = scoreTranscript(job.finalTranscript).wordCount;
+          if (elapsed >= 8 && spoken >= 5) setPace(Math.round((60 * spoken) / elapsed));
           job.stopped = true;
           job.release();
           current.current = null;
           setAction('');
           setRecording(false);
-          notify(job.gotText
-            ? 'কথা লেখা হয়েছে। প্রয়োজনে সম্পাদনা করুন বা আবার ট্যাপ করে আরও বলুন।'
-            : 'কথা বোঝা যায়নি। আবার ট্যাপ করে স্পষ্টভাবে বলুন অথবা লিখুন।');
+          notify(
+            job.gotText
+              ? 'কথা লেখা হয়েছে। প্রয়োজনে সম্পাদনা করুন বা আবার ট্যাপ করে আরও বলুন।'
+              : 'কথা বোঝা যায়নি। আবার ট্যাপ করে স্পষ্টভাবে বলুন অথবা লিখুন।',
+          );
         };
         sr.start();
       } catch {
@@ -213,11 +249,13 @@ export default function VoiceAnswer({ value, onChange, min, target, recordOnly =
         const type = chunks[0].type || rec.mimeType || 'audio/webm';
         const url = URL.createObjectURL(new Blob(chunks, { type }));
         const ext = type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm';
-        setClip({ url, ext });
-        notify('রেকর্ড হয়েছে। এবার বাক্যটি আবার শুনুন।');
-        recordingComplete.current?.({ url, ext });
+        const seconds = Math.round(((job.endedAt || performance.now()) - job.startedAt) / 1000);
+        setClip({ url, ext, seconds });
+        notify('রেকর্ড হয়েছে। শুনে ছন্দ ও বিরতি মিলিয়ে নিন।');
+        recordingComplete.current?.({ url, ext, seconds });
       };
       stream.getAudioTracks()[0]?.addEventListener('ended', job.stop, { once: true });
+      job.startedAt = performance.now();
       rec.start();
       setRecording(true);
     } catch (err) {
@@ -230,88 +268,165 @@ export default function VoiceAnswer({ value, onChange, min, target, recordOnly =
     const job = current.current;
     if (job?.mode === 'hold' && job.pointer === pointer) job.stop();
   };
-  const toggle = (mode) => action === mode ? current.current?.stop() : start(mode);
+  const toggle = (mode) => (action === mode ? current.current?.stop() : start(mode));
   return (
     <div className="ls-answer">
-      {!textOnly && <div className="ls-mic-actions">
-        <button
-          type="button"
-          disabled={!!action && action !== 'hold'}
-          className="ls-hold-button"
-          aria-pressed={action === 'hold'}
-          onPointerDown={(e) => {
-            if (e.button !== 0 || !e.isPrimary) return;
-            try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* window handles release */ }
-            start('hold', e.pointerId);
-          }}
-          onPointerUp={(e) => stopHold(e.pointerId)}
-          onPointerCancel={(e) => stopHold(e.pointerId)}
-          onLostPointerCapture={(e) => stopHold(e.pointerId)}
-          onKeyDown={(e) => {
-            if ([' ', 'Enter'].includes(e.key)) {
-              e.preventDefault();
-              if (!e.repeat) start('hold', 'key');
-            }
-          }}
-          onKeyUp={(e) => {
-            if ([' ', 'Enter'].includes(e.key)) stopHold('key');
-          }}
-          onBlur={() => stopHold('key')}
-          onContextMenu={(e) => e.preventDefault()}
-        >
-          <Mic size={17} />{action === 'hold' ? recording ? 'বলুন…' : 'অপেক্ষা করুন' : 'চেপে ধরে বলুন'}
-        </button>
-        <button type="button" className="ls-tap" aria-pressed={action === 'tap'}
-          disabled={!!action && action !== 'tap'} onClick={() => toggle('tap')}>
-          {action === 'tap' ? <><Square size={13} fill="currentColor" /> থামান</>
-            : <><Circle size={12} fill="currentColor" /> ট্যাপে শুরু</>}
-        </button>
-      </div>}
+      {!textOnly && (
+        <div className="ls-mic-actions">
+          <button
+            type="button"
+            disabled={!!action && action !== 'hold'}
+            className="ls-hold-button"
+            aria-pressed={action === 'hold'}
+            onPointerDown={(e) => {
+              if (e.button !== 0 || !e.isPrimary) return;
+              try {
+                e.currentTarget.setPointerCapture(e.pointerId);
+              } catch {
+                /* window handles release */
+              }
+              start('hold', e.pointerId);
+            }}
+            onPointerUp={(e) => stopHold(e.pointerId)}
+            onPointerCancel={(e) => stopHold(e.pointerId)}
+            onLostPointerCapture={(e) => stopHold(e.pointerId)}
+            onKeyDown={(e) => {
+              if ([' ', 'Enter'].includes(e.key)) {
+                e.preventDefault();
+                if (!e.repeat) start('hold', 'key');
+              }
+            }}
+            onKeyUp={(e) => {
+              if ([' ', 'Enter'].includes(e.key)) stopHold('key');
+            }}
+            onBlur={() => stopHold('key')}
+            onContextMenu={(e) => e.preventDefault()}
+          >
+            <Mic size={17} />
+            {action === 'hold' ? (recording ? 'বলুন…' : 'অপেক্ষা করুন') : 'চেপে ধরে বলুন'}
+          </button>
+          <button
+            type="button"
+            className="ls-tap"
+            aria-pressed={action === 'tap'}
+            disabled={!!action && action !== 'tap'}
+            onClick={() => toggle('tap')}
+          >
+            {action === 'tap' ? (
+              <>
+                <Square size={13} fill="currentColor" /> থামান
+              </>
+            ) : (
+              <>
+                <Circle size={12} fill="currentColor" /> ট্যাপে শুরু
+              </>
+            )}
+          </button>
+        </div>
+      )}
       <div className="ls-mic-msg" role="status">
-        {recording ? <><Clock /> রেকর্ড হচ্ছে। {action === 'hold' ? 'শেষ হলে ছেড়ে দিন।' : 'শেষ হলে থামান।'}</>
-          : action === 'dictate' ? 'ইংরেজিতে বলুন। লেখা তৈরি হচ্ছে…'
-          : action ? 'মাইক্রোফোনের অনুমতি দিন…' : message}
+        {recording ? (
+          <>
+            <Clock /> রেকর্ড হচ্ছে। {action === 'hold' ? 'শেষ হলে ছেড়ে দিন।' : 'শেষ হলে থামান।'}
+          </>
+        ) : action === 'dictate' ? (
+          'ইংরেজিতে বলুন। লেখা তৈরি হচ্ছে…'
+        ) : action ? (
+          'মাইক্রোফোনের অনুমতি দিন…'
+        ) : (
+          message
+        )}
       </div>
       {!textOnly && clip && !action && (
         <div className="ls-replay">
-          <audio key={clip.url} src={clip.url} controls preload="metadata" aria-label="নিজের রেকর্ড শুনুন"
+          <audio
+            key={clip.url}
+            src={clip.url}
+            controls
+            preload="metadata"
+            aria-label="নিজের রেকর্ড শুনুন"
             onPlay={(e) => {
               const player = e.currentTarget;
               releaseReplay.current = startAudio(() => player.pause());
             }}
             onPause={() => releaseReplay.current?.()}
-            onEnded={() => { played.current = clip.url; }}
+            onEnded={() => {
+              played.current = clip.url;
+            }}
           />
-          <a href={clip.url} download={'LexSpeak-' + id.replace(/[^a-z0-9]/gi, '') + '.' + clip.ext}
-            aria-label="রেকর্ড ডাউনলোড করুন" title="রেকর্ড ডাউনলোড করুন"><Download size={18} /></a>
+          <a
+            href={clip.url}
+            download={'LexSpeak-' + id.replace(/[^a-z0-9]/gi, '') + '.' + clip.ext}
+            aria-label="রেকর্ড ডাউনলোড করুন"
+            title="রেকর্ড ডাউনলোড করুন"
+          >
+            <Download size={18} />
+          </a>
         </div>
       )}
-      {!recordOnly && <>
-        <div className="ls-write-row">
-          <label htmlFor={id}><Keyboard size={16} /> লিখে উত্তর দিন</label>
-          {speech && <button type="button" disabled={!!action && action !== 'dictate'}
-            aria-pressed={action === 'dictate'} onClick={() => toggle('dictate')}>
-            {action === 'dictate' ? 'লেখা থামান' : 'কথা থেকে লেখা'}
-          </button>}
-        </div>
-        <textarea id={id} className="ls-textarea" value={text} rows={target ? 2 : 4}
-        placeholder="ইংরেজিতে লিখুন…" maxLength={3000} lang="en" spellCheck={false}
-        onChange={(e) => {
-          const job = current.current;
-          if (job) {
-            job.edited = true;
-            if (job.mode === 'dictate') job.stop();
-          }
-          notify('');
-          onChange({ text: e.target.value, via: clip && played.current === clip.url ? 'playback' : 'typed' });
-        }}
-      />
-      </>}
+      {!recordOnly && (
+        <>
+          <div className="ls-write-row">
+            <label htmlFor={id}>
+              <Keyboard size={16} /> লিখে উত্তর দিন
+            </label>
+            {speech && (
+              <button
+                type="button"
+                disabled={!!action && action !== 'dictate'}
+                aria-pressed={action === 'dictate'}
+                onClick={() => toggle('dictate')}
+              >
+                {action === 'dictate' ? 'লেখা থামান' : 'কথা থেকে লেখা'}
+              </button>
+            )}
+          </div>
+          <textarea
+            id={id}
+            className="ls-textarea"
+            value={text}
+            rows={target ? 2 : 4}
+            placeholder="ইংরেজিতে লিখুন…"
+            maxLength={3000}
+            lang="en"
+            spellCheck={false}
+            onChange={(e) => {
+              const job = current.current;
+              if (job) {
+                job.edited = true;
+                if (job.mode === 'dictate') job.stop();
+              }
+              notify('');
+              setPace(null);
+              onChange({
+                text: e.target.value,
+                via: clip && played.current === clip.url ? 'playback' : 'typed',
+              });
+            }}
+          />
+        </>
+      )}
+      {clip && !action && !textOnly && <small className="block">রেকর্ডের দৈর্ঘ্য {clip.seconds} সেকেন্ড</small>}
       {!recordOnly && text && (target || min) && (
         <p className={matches ? 'ls-match' : 'ls-check-text'}>
-          {target ? matches ? '✓ নমুনার সঙ্গে শব্দগুলো মিলেছে।' : 'নমুনার সঙ্গে শব্দগুলো মিলিয়ে নিন।'
+          {target
+            ? matches
+              ? '✓ নমুনার সঙ্গে শব্দগুলো মিলেছে।'
+              : 'নমুনার সঙ্গে শব্দগুলো মিলিয়ে নিন।'
             : words + ' / ' + min + ' শব্দ'}
         </p>
+      )}
+      {!recordOnly && words >= 5 && !target && (
+        <small className="block text-slate-700">
+          {scoreTranscript(text).uniqueWords}টি ভিন্ন শব্দ
+          {value?.via === 'voice' && pace != null ? ' · শেষবার আনুমানিক ' + pace + ' শব্দ/মিনিট (বিরতিসহ)' : ''}
+          {value?.via === 'voice' && /\b(um|uh|erm)\b/i.test(text)
+            ? ' · um/uh-এর বদলে ছোট বিরতি দিয়ে আবার বলুন।'
+            : ''}
+        </small>
+      )}
+      {target && value?.via === 'voice' && words > 0 && !matches && (
+        <small>নমুনার সঙ্গে কথার লেখায় পার্থক্য আছে। যন্ত্রও ভুল শুনতে পারে। শুনে নিজে মিলিয়ে নিন।</small>
       )}
     </div>
   );

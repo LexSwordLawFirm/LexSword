@@ -1,30 +1,447 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { englishSupabase } from '../englishSupabaseClient';
-import { BookOpen, Volume2, CheckCircle2, Lock, Mic, RotateCcw, ChevronDown } from 'lucide-react';
-import { getTeachingLesson } from './lexspeakTeachingContent';
+import React, { useState } from 'react';
+import { Volume2, ArrowRight, Headphones, BookOpen } from 'lucide-react';
+import { normal } from './lexspeakCurriculum';
+import {
+  names,
+  lessonAt,
+  sceneAt,
+  turns,
+  contextual,
+  wordQuestion,
+  roleListening,
+  hintFor,
+} from './lexspeakTeachingContent';
+import { average, revisionFor, epoch } from './fluencyProgress';
+import VoiceAnswer from './VoiceAnswer';
+import './fluency.css';
 
-const stages=['understand','examples','vocabulary','listen','dialogue','speak','recall','practice'];
-const labels=['নিয়ম বুঝুন','উদাহরণ পড়ুন','শব্দ শিখুন','শুনুন ও অনুকরণ করুন','কথোপকথন দেখুন','নিজে বলুন','মনে করে বলুন','অনুশীলন সম্পন্ন করুন'];
-export default function TeachingLesson({userId,dayNumber,lesson,onReady,onSpeak}) {
- const content=useMemo(()=>getTeachingLesson(dayNumber),[dayNumber]);
- const [done,setDone]=useState([]); const [expanded,setExpanded]=useState('understand'); const [busy,setBusy]=useState(false); const [message,setMessage]=useState('');
- useEffect(()=>{let live=true; (async()=>{const {data,error}=await englishSupabase.from('english_learning_study_progress').select('completed_steps,is_complete').eq('user_id',userId).eq('day_number',dayNumber).maybeSingle(); if(live){if(!error&&data){setDone(data.completed_steps||[]);onReady(!!data.is_complete);}else{setDone([]);onReady(false);}}})();return()=>{live=false}},[userId,dayNumber,onReady]);
- const persist=async(next)=>{setBusy(true);setMessage('');const complete=stages.every(s=>next.includes(s));const {error}=await englishSupabase.from('english_learning_study_progress').upsert({user_id:userId,day_number:dayNumber,completed_steps:next,is_complete:complete,completed_at:complete?new Date().toISOString():null,updated_at:new Date().toISOString()},{onConflict:'user_id,day_number'});setBusy(false);if(error){setMessage('শেখার অগ্রগতি সংরক্ষণ হয়নি: '+error.message);return;}setDone(next);onReady(complete);setMessage(complete?'পাঠ সম্পন্ন! এখন কুইজ দিতে পারবেন।':'এই ধাপের অগ্রগতি সংরক্ষিত হয়েছে।');};
- const mark=async(stage)=>{if(done.includes(stage))return;await persist([...done,stage]);};
- const speakAndMark=async(text,stage)=>{onSpeak?.(text); if(!done.includes(stage)) await mark(stage);};
- if(!content)return null;
- return <section className="space-y-4 lexspeak-teaching">
-  <div className="bg-gradient-to-r from-slate-950 to-indigo-950 text-white rounded-2xl p-5"><div className="flex items-center justify-between gap-3"><span className="text-xs uppercase tracking-widest text-cyan-200">Day {dayNumber} · Teaching lesson</span><span className="text-xs">{done.length}/{stages.length} ধাপ</span></div><h2 className="text-2xl font-extrabold mt-2">{content.teachingTitle}</h2><p className="text-slate-200 leading-7 mt-3">{content.bangla}</p><div className="h-2 bg-white/15 rounded-full mt-4 overflow-hidden"><div className="h-full bg-emerald-400 rounded-full" style={{width:`${done.length/stages.length*100}%`}}/></div><p className="text-xs text-slate-300 mt-2">প্রতিটি ধাপ সম্পন্ন করলে অগ্রগতি আপনার অ্যাকাউন্টে সেভ হবে।</p></div>
-  <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2">{stages.map((s,i)=><button key={s} onClick={()=>setExpanded(expanded===s?'':s)} className={`rounded-xl border p-3 text-left text-sm ${done.includes(s)?'bg-emerald-50 border-emerald-300':'bg-white border-slate-200'}`}><span className="flex items-center gap-2">{done.includes(s)?<CheckCircle2 size={17} className="text-emerald-600"/>:<span className="w-[17px] h-[17px] rounded-full border text-[10px] grid place-items-center">{i+1}</span>}<b>{labels[i]}</b></span></button>)}</div>
-  <article className="bg-white border rounded-2xl p-5"><button className="w-full flex items-center justify-between text-left" onClick={()=>setExpanded(expanded==='understand'?'':'understand')}><h3 className="font-bold flex items-center gap-2"><BookOpen size={18}/> ১. নিয়মটি বুঝুন</h3><ChevronDown size={18}/></button>{expanded==='understand'&&<div className="mt-4"><div className="bg-blue-50 rounded-xl p-4"><p className="text-xs font-bold text-blue-700">SENTENCE PATTERN</p><p className="font-bold text-lg mt-1">{content.pattern}</p></div><p className="text-sm leading-7 mt-4">{content.bangla}</p><div className="bg-rose-50 border border-rose-100 rounded-xl p-3 mt-3"><b className="text-rose-800 text-sm">সাধারণ ভুল ও সংশোধন</b><p className="text-sm mt-1">{content.commonMistake}</p></div><button onClick={()=>mark('understand')} disabled={done.includes('understand')||busy} className="mt-4 bg-slate-900 text-white rounded-lg px-4 py-2 text-sm">{done.includes('understand')?'সম্পন্ন':'আমি নিয়মটি বুঝেছি'}</button></div>}</article>
-  <article className="bg-white border rounded-2xl p-5"><button className="w-full flex justify-between" onClick={()=>setExpanded(expanded==='examples'?'':'examples')}><h3 className="font-bold">২. একই নিয়মের ৬টি উদাহরণ</h3><ChevronDown size={18}/></button>{expanded==='examples'&&<div className="mt-3 space-y-2">{content.examples.map(([en,bn],i)=><div key={i} className="border rounded-xl p-3"><div className="flex items-start justify-between gap-3"><b>{en}</b><button onClick={()=>onSpeak?.(en)} className="text-blue-700"><Volume2 size={18}/></button></div><p className="text-sm text-slate-600 mt-1">{bn}</p></div>)}<button onClick={()=>mark('examples')} disabled={done.includes('examples')||busy} className="mt-2 bg-slate-900 text-white rounded-lg px-4 py-2 text-sm">{done.includes('examples')?'সম্পন্ন':'উদাহরণগুলো পড়েছি'}</button></div>}</article>
-  <article className="bg-white border rounded-2xl p-5"><button className="w-full flex justify-between" onClick={()=>setExpanded(expanded==='vocabulary'?'':'vocabulary')}><h3 className="font-bold">৩. Contextual Vocabulary</h3><ChevronDown size={18}/></button>{expanded==='vocabulary'&&<div className="mt-3 space-y-2">{content.words.map(([word,meaning,ex])=><div key={word} className="border rounded-xl p-3"><div className="flex justify-between"><b className="text-lg">{word}</b><button onClick={()=>onSpeak?.(word)} className="text-blue-700"><Volume2 size={18}/></button></div><p className="text-sm text-slate-600">{meaning}</p><p className="text-sm italic mt-1">{ex}</p><button onClick={()=>onSpeak?.(ex)} className="text-xs text-blue-700 mt-1">বাক্যটি শুনুন</button></div>)}<button onClick={()=>mark('vocabulary')} disabled={done.includes('vocabulary')||busy} className="mt-2 bg-slate-900 text-white rounded-lg px-4 py-2 text-sm">{done.includes('vocabulary')?'সম্পন্ন':'শব্দগুলো শিখেছি'}</button></div>}</article>
-  <article className="bg-white border rounded-2xl p-5"><button className="w-full flex justify-between" onClick={()=>setExpanded(expanded==='listen'?'':'listen')}><h3 className="font-bold">৪. Listen & Shadow</h3><ChevronDown size={18}/></button>{expanded==='listen'&&<div className="mt-3"><p className="text-sm text-slate-600">প্রথমে শুনুন। তারপর বাক্যটি থামিয়ে থামিয়ে বলুন। শেষে স্বাভাবিক গতিতে অনুকরণ করুন।</p>{content.examples.slice(0,4).map(([en],i)=><button key={i} onClick={()=>onSpeak?.(en)} className="w-full flex justify-between border rounded-lg p-3 mt-2 text-left"><span>{en}</span><Volume2 size={18}/></button>)}<button onClick={()=>mark('listen')} disabled={done.includes('listen')||busy} className="mt-3 bg-slate-900 text-white rounded-lg px-4 py-2 text-sm">{done.includes('listen')?'সম্পন্ন':'শুনে অনুকরণ করেছি'}</button></div>}</article>
-  <article className="bg-white border rounded-2xl p-5"><button className="w-full flex justify-between" onClick={()=>setExpanded(expanded==='dialogue'?'':'dialogue')}><h3 className="font-bold">৫. বাস্তব কথোপকথন</h3><ChevronDown size={18}/></button>{expanded==='dialogue'&&<div className="mt-3 space-y-2">{content.dialogue.map(([who,line],i)=><div key={i} className={`rounded-xl p-3 ${i%2?'bg-indigo-50':'bg-amber-50'}`}><p className="text-xs font-bold text-slate-500">{who}</p><div className="flex justify-between gap-2"><p>{line}</p><button onClick={()=>onSpeak?.(line)}><Volume2 size={17}/></button></div></div>)}<button onClick={()=>mark('dialogue')} disabled={done.includes('dialogue')||busy} className="mt-2 bg-slate-900 text-white rounded-lg px-4 py-2 text-sm">{done.includes('dialogue')?'সম্পন্ন':'কথোপকথন পড়েছি ও শুনেছি'}</button></div>}</article>
-  <article className="bg-white border rounded-2xl p-5"><button className="w-full flex justify-between" onClick={()=>setExpanded(expanded==='speak'?'':'speak')}><h3 className="font-bold">৬. এবার নিজে বলুন</h3><ChevronDown size={18}/></button>{expanded==='speak'&&<div className="mt-3"><p className="text-sm text-slate-600">প্রথমে মডেল বাক্য শুনুন, তারপর না দেখে বলুন। Chrome/Edge-এ microphone recognition পাওয়া গেলে নিজের কথার transcript দেখুন।</p>{content.practice.map((p,i)=><div key={i} className="border rounded-xl p-3 mt-2"><p className="text-sm">{p}</p><button onClick={()=>onSpeak?.(content.examples[i][0])} className="text-blue-700 text-xs mt-2">মডেল বাক্য শুনুন</button></div>)}<button onClick={()=>mark('speak')} disabled={done.includes('speak')||busy} className="mt-3 bg-slate-900 text-white rounded-lg px-4 py-2 text-sm">{done.includes('speak')?'সম্পন্ন':'আমি নিজে বলেছি'}</button></div>}</article>
-  <article className="bg-white border rounded-2xl p-5"><button className="w-full flex justify-between" onClick={()=>setExpanded(expanded==='recall'?'':'recall')}><h3 className="font-bold">৭. বই বন্ধ করে মনে করুন</h3><ChevronDown size={18}/></button>{expanded==='recall'&&<div className="mt-3 space-y-2">{content.recall.map((q,i)=><p key={i} className="bg-amber-50 p-3 rounded-lg text-sm">{q}</p>)}<button onClick={()=>mark('recall')} disabled={done.includes('recall')||busy} className="mt-2 bg-slate-900 text-white rounded-lg px-4 py-2 text-sm">{done.includes('recall')?'সম্পন্ন':'না দেখে মনে করতে পেরেছি'}</button></div>}</article>
-  <article className="bg-white border rounded-2xl p-5"><button className="w-full flex justify-between" onClick={()=>setExpanded(expanded==='practice'?'':'practice')}><h3 className="font-bold">৮. Guided Practice</h3><ChevronDown size={18}/></button>{expanded==='practice'&&<div className="mt-3"><ol className="list-decimal pl-5 space-y-2 text-sm">{content.practice.map((p,i)=><li key={i}>{p}</li>)}</ol><div className="bg-emerald-50 rounded-xl p-3 mt-3 text-sm"><b>মনে রাখার সূচি</b>{content.repeatSchedule.map(x=><p key={x}>• {x}</p>)}</div><button onClick={()=>mark('practice')} disabled={done.includes('practice')||busy} className="mt-3 bg-emerald-700 text-white rounded-lg px-4 py-2 text-sm">{done.includes('practice')?'সম্পন্ন':'অনুশীলন শেষ করেছি'}</button></div>}</article>
-  {message&&<p className="text-sm text-blue-800 bg-blue-50 p-3 rounded-xl">{message}</p>}
-  {done.length===stages.length?<div className="bg-emerald-50 border border-emerald-300 rounded-2xl p-5"><h3 className="font-bold text-emerald-900 flex gap-2"><CheckCircle2/> পাঠ শেখা সম্পন্ন</h3><p className="text-sm mt-1">এখন Daily Quiz দিন। ৮০% পেলে পরবর্তী Lesson unlock হবে।</p></div>:<div className="bg-slate-50 rounded-xl p-4 flex items-center gap-2 text-sm text-slate-600"><Lock size={16}/> সব ৮টি শেখার ধাপ সম্পন্ন না হওয়া পর্যন্ত কুইজ বন্ধ থাকবে।</div>}
- </section>;
+export const clock = (n) => Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
+export function Hear({ text, speak, children }) {
+  return (
+    <button type="button" className="fp-hear" onClick={() => speak(text)}>
+      <Volume2 size={16} />
+      <span lang="en">{children || text}</span>
+    </button>
+  );
+}
+// Freeze a short personalised set while it is being attempted. New results
+// may change the next set, but can never move answers in the current one.
+function SkillPractice({ ctx, weakest, stretch }) {
+  const { day, course, l, speak, track, session } = ctx;
+  const [items] = useState(() => {
+    const prior = Math.max(1, day - 1);
+    const recall = wordQuestion(prior, (day + 2) % 10, 0);
+    const listening = wordQuestion(day, (day + 4) % 10, 1);
+    const edit = contextual(day, 'edit');
+    if (weakest === 'vocabulary') return [recall, wordQuestion(day, day % 10, 0), listening];
+    if (weakest === 'comprehension') return [listening, contextual(prior, 'listen'), edit];
+    if (weakest === 'grammar') return [contextual(prior, 'gap'), edit, recall];
+    return [recall, edit, stretch && day >= 31 ? roleListening(day) : listening];
+  });
+  const [i, go] = useState(0),
+    [answer, choose] = useState(null),
+    [played, set] = useState(null),
+    [reply, put] = useState({});
+  const unlocked = session.done?.includes('independent');
+  const q = items[i],
+    correct = answer === q.answer;
+  if (unlocked)
+    return (
+      <div className="fp-inset">
+        <b>✓ তিনটি পেরিয়েছেন · নোট ছাড়া বলুন</b>
+        <p>{course.scene.gist}</p>
+        <Hear text={l.cue + ' ' + course.scene.follow} speak={speak}>
+          প্রশ্ন শুনুন
+        </Hear>
+        <p>
+          {day <= 30
+            ? 'একটি উত্তর আর একটি পাল্টা প্রশ্ন দিন।'
+            : day <= 90
+              ? 'নিজের অভিজ্ঞতা থেকে কারণ ও ফলাফল যোগ করুন।'
+              : 'একই কথা দুইভাবে বলুন। একবার আনুষ্ঠানিক ভঙ্গিতে, একবার বন্ধুর মতো।'}
+        </p>
+        <VoiceAnswer min={day <= 30 ? 2 : day <= 90 ? 8 : 15} value={reply} onChange={put} />
+      </div>
+    );
+  return (
+    <div className="fp-inset">
+      <b>ব্যক্তিগত অনুশীলন · {i + 1}/৩</b>
+      <p>তিনটি ঠিক হলে নোট ছাড়া বলার চ্যালেঞ্জ খুলবে।</p>
+      <p>{q.q}</p>
+      {q.audioText && (
+        <button
+          className="fp-link"
+          onClick={() =>
+            speak(
+              q.audioText,
+              () => set(i),
+              () => set('read'),
+            )
+          }
+        >
+          ▶ শুনুন
+        </button>
+      )}
+      {played === 'read' && <p>{q.audioText}</p>}
+      <div className="fp-actions">
+        {q.options.map((opt, j) => (
+          <button
+            key={j}
+            className="ls-option"
+            disabled={answer != null || (q.audioText && played == null)}
+            onClick={() => {
+              choose(j);
+              if (played !== 'read')
+                track({ items: [{ skill: q.skill, source: q.source, row: q.row, ok: j === q.answer }] });
+            }}
+          >
+            {opt}
+          </button>
+        ))}
+      </div>
+      {answer != null && (
+        <>
+          <p className={correct ? 'ls-correct-box' : 'ls-error-box'}>
+            {correct ? 'সঠিক। ' : 'আবার চেষ্টা করুন। '}
+            {q.why}
+          </p>
+          <button
+            className="fp-link"
+            onClick={() => {
+              if (correct && i === 2) track({ check: 'independent' });
+              else if (correct) go(i + 1);
+              choose(null);
+              set(null);
+            }}
+          >
+            {!correct ? 'আবার দিন' : i === 2 ? 'চ্যালেঞ্জ খুলুন' : 'পরের প্রশ্ন →'}
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
+export function Profile({ ctx }) {
+  const { state, today, day, plan, speak, track, session } = ctx;
+  const { weakest, due, count, stretch } = revisionFor(state, day, epoch(today));
+  const [selected, set] = useState('');
+  const [practice, put] = useState({});
+  const card = due.includes(selected) ? selected : due[0];
+  const [source, row, s] = card?.split(':') || [];
+  const target = source && lessonAt(+source),
+    r = target?.rows[+row],
+    model = r?.en || (source && sceneAt(+source).reply);
+  const reviewAudio =
+    target && (+row === -2 ? roleListening(+source).audioText : +row === -1 ? turns(+source).join(' ') : model);
+  const reviewHint = target && (+row === -2 ? target.brief : r?.bn || sceneAt(+source).gist);
+  const skill = { g: 'grammar', v: 'vocabulary', c: 'comprehension' }[s];
+  const focus = {
+    grammar: 'শূন্যস্থান পূরণের আগে কর্তা আর ক্রিয়াটি আলাদা করে বলুন।',
+    vocabulary: 'ইংরেজি ঢেকে বাংলা দেখে শব্দ বলুন। পরে নতুন বাক্যে ব্যবহার করুন।',
+    comprehension: 'লেখা না দেখে দুবার শুনুন। প্রথমে বিষয়, পরে নির্দিষ্ট তথ্য বলুন।',
+    pronunciation: 'রেকর্ডের সঙ্গে নমুনা মিলিয়ে একবারে একটি শব্দের জোর ঠিক করুন।',
+    fluency: 'স্টুডিওতে নোট ছাড়া ছোট উত্তর দিয়ে শুরু করুন। দ্বিতীয়বার একটি কারণ যোগ করুন।',
+  };
+  const active = weakest === 'fluency' || weakest === 'pronunciation';
+  const pct = Math.min(100, Math.round((100 * (session.seconds || 0)) / plan.seconds));
+  return (
+    <section className="fp fp-profile">
+      <div className="fp-line">
+        <b>{plan.name}</b>
+        <small>DAY {day} / 180</small>
+      </div>
+      <div className="fp-metrics">
+        {[
+          [plan.examples, 'বাক্য ও উদাহরণ'],
+          [plan.words, 'নতুন ও পুরোনো শব্দ'],
+          [plan.lines, 'সংলাপের লাইন'],
+          [clock(plan.seconds), 'বলার লক্ষ্য'],
+        ].map(([n, label]) => (
+          <div key={label}>
+            <strong>{n}</strong>
+            <small>{label}</small>
+          </div>
+        ))}
+      </div>
+      <details open={count > 0 || undefined}>
+        <summary>
+          আমার পাঁচ দক্ষতা
+          {count > 0 ? ' · ' + count + 'টি আবার চর্চা করুন' : weakest ? ' · লক্ষ্য ' + names[weakest] : ' ও রিভিশন'}
+        </summary>
+        <div className="fp-section">
+          {Object.entries(names).map(([k, label]) => {
+            const v = average(state.scores?.[k]);
+            return (
+              <div className="fp-meter" key={k}>
+                <span>
+                  {label}
+                  {['pronunciation', 'fluency'].includes(k) ? ' *' : ''}
+                </span>
+                <progress max="100" value={v || 0} />
+                <b>{v == null ? '—' : v + '%'}</b>
+              </div>
+            );
+          })}
+          <small>
+            * স্টুডিওর নিজস্ব মূল্যায়ন। অন্য তিনটি প্রশ্নের উত্তর ও নমুনার সঙ্গে বাক্য মেলার ফল। প্রতিটিতে সর্বশেষ ৩০টি মান
+            নেওয়া হয়। ড্যাশ মানে এখনও তথ্য নেই।
+          </small>
+          <p>
+            আজ স্টুডিওতে রেকর্ড {clock(session.seconds || 0)} / {clock(plan.seconds)} · {pct}%
+          </p>
+          {weakest && (
+            <p className="fp-tip">
+              <b>{names[weakest]}</b> · {focus[weakest]}
+            </p>
+          )}
+          {stretch && (
+            <p className="fp-tip">ব্যাকরণে ভালো করছেন। আজকের উত্তরে although বা unless দিয়ে আরেকটি শর্ত জুড়ুন।</p>
+          )}
+          {active && (
+            <div>
+              <b>অতিরিক্ত মুখের অনুশীলন</b>
+              <Hear text={lessonAt(day).cue} speak={speak} />
+              <VoiceAnswer min={2} value={practice} onChange={put} />
+            </div>
+          )}
+          {card ? (
+            <div className="fp-inset" key={card}>
+              <div className="fp-line">
+                <b>
+                  দিন {source} · {names[skill]}
+                </b>
+                {due.length > 1 && (
+                  <button className="fp-link" onClick={() => set(due[(due.indexOf(card) + 1) % due.length])}>
+                    পরেরটি →
+                  </button>
+                )}
+              </div>
+              {skill === 'comprehension' ? (
+                <Hear text={reviewAudio} speak={speak}>
+                  শুনে অর্থ বলুন
+                </Hear>
+              ) : (
+                <p>{r?.bn || sceneAt(+source).gist}</p>
+              )}
+              <details>
+                <summary>আগে বলুন, তারপর মিলিয়ে নিন</summary>
+                <p>{reviewHint}</p>
+                <Hear text={+row === -2 ? target.model : model} speak={speak} />
+                <p>{r?.hint || hintFor(+source)}</p>
+                <p>“{r?.word || sceneAt(+source).right}” নিয়ে আজকের প্রসঙ্গে আরেকটি বাক্য বলুন।</p>
+                <div className="fp-actions">
+                  {[false, true].map((ok) => (
+                    <button
+                      key={String(ok)}
+                      className="fp-pill"
+                      onClick={() =>
+                        track({ items: [{ skill, source: +source, row: +row, ok, practice: true }] })
+                      }
+                    >
+                      {ok ? 'মনে ছিল' : 'আবার দেখব'}
+                    </button>
+                  ))}
+                </div>
+              </details>
+            </div>
+          ) : (
+            <small>ভুল হলে পরদিন ফিরবে। মনে থাকলে ব্যবধান হবে ৩, ৭, ১৪, ৩০ ও ৬০ দিন।</small>
+          )}
+          <SkillPractice key={day} ctx={ctx} weakest={weakest} stretch={stretch} />
+        </div>
+      </details>
+    </section>
+  );
+}
+const stages = ['নিয়ম', 'উদাহরণ', 'শব্দ', 'ছন্দ', 'সংলাপ', 'বলুন', 'মনে করুন', 'প্রয়োগ'];
+export function Rhythm({ row, day }) {
+  const focus = row.word;
+  const tokens = row.en.split(' ');
+  const next = tokens.findIndex(
+    (v, i) =>
+      i > 0 &&
+      /[a-z]$/i.test(tokens[i - 1]) &&
+      /^[aeiou]/i.test(v) &&
+      !/([aeiou]|[,.!?])$/i.test(tokens[i - 1]),
+  );
+  return (
+    <div className="fp-rhythm">
+      <p lang="en">
+        {tokens.map((t, i) => (
+          <React.Fragment key={i}>
+            {i === next ? '‿' : i ? ' ' : ''}
+            {normal(t) === focus ? <mark>{t}</mark> : t}
+          </React.Fragment>
+        ))}
+      </p>
+      <small>
+        রঙিন শব্দে জোর দিয়ে বলুন। {next > 0 ? '‿ চিহ্নে না থেমে শব্দ দুটি জুড়ুন। ' : ''}
+        {day > 60 ? 'কমায় ছোট বিরতি নিন। শেষবার স্বাভাবিক গতিতে বলুন।' : 'আগে ধীরে, তারপর নমুনার তালে বলুন।'}
+      </small>
+    </div>
+  );
+}
+export default function TeachingLesson({ ctx }) {
+  const { day, l, course, session, track, speak, plan } = ctx;
+  const [index, set] = useState(0),
+    [values, update] = useState({});
+  const value = values[index],
+    put = (v) => update((prev) => ({ ...prev, [index]: v }));
+  const done = session.done || [],
+    key = 'stage' + index,
+    n = stages.filter((_, i) => done.includes('stage' + i)).length;
+  const initiallyOpen = React.useRef(n === 0);
+  const [x, y, why] = course.contrast;
+  const stageTop = React.useRef(null);
+  const challenge = course.scene;
+  return (
+    <details className="fp fp-study" open={initiallyOpen.current}>
+      <summary>
+        <BookOpen size={17} /> পাঠের প্রস্তুতি · {n}/৮
+      </summary>
+      <div className="fp-section">
+        <p>{plan.goal} এগুলো বাড়তি চর্চা। নিচের দশটি মূল বাক্য আলাদাভাবে শুনুন।</p>
+        <div className="fp-stages" ref={stageTop}>
+          {stages.map((s, i) => (
+            <button type="button" key={s} aria-pressed={i === index} onClick={() => set(i)}>
+              {done.includes('stage' + i) ? '✓ ' : i + 1 + '. '}
+              {s}
+            </button>
+          ))}
+        </div>
+        <div key={index} className="fp-content">
+          {index === 0 ? (
+            <>
+              <b>{l.title}</b>
+              <p>{l.rule}</p>
+              <div className="fp-inset">
+                <b>ব্যবহারের পার্থক্য</b>
+                <div className="fp-actions">
+                  <Hear text={x} speak={speak} />
+                  <Hear text={y} speak={speak} />
+                </div>
+                <p>{why}</p>
+              </div>
+              <p>প্রসঙ্গ · {challenge.gist}</p>
+              <p>
+                <s>{challenge.errors[0]}</s>
+              </p>
+              <Hear text={challenge.reply} speak={speak} />
+              <p>{hintFor(day)}</p>
+            </>
+          ) : index === 1 ? (
+            <>
+              <p>প্রথম ১০টি নিচের মূল বাক্য। একই গঠন দিয়ে নতুন বাক্য বানান।</p>
+              {course.examples.map((r, i) => (
+                <div key={i}>
+                  <small>
+                    {i + 1} · দিন {r.day}
+                  </small>
+                  <br />
+                  <Hear text={r.en} speak={speak} />
+                  <p>
+                    {r.kind === 'প্রসঙ্গ' ? 'সংলাপের প্রসঙ্গ · ' : ''}
+                    {r.bn}
+                  </p>
+                </div>
+              ))}
+            </>
+          ) : index === 2 ? (
+            <>
+              <p>আজকের প্রথম ১০টি শব্দই স্টুডিওতে লাগবে।</p>
+              {course.words.map((r) => (
+                <div key={r.word}>
+                  <Hear text={r.word} speak={speak} /> {r.meaning} · দিন {r.day}
+                  <p>{r.en}</p>
+                </div>
+              ))}
+            </>
+          ) : index === 3 ? (
+            <>
+              <Rhythm row={l.rows[0]} day={day} />
+              <Hear text={l.rows[0].en} speak={speak} />
+              <VoiceAnswer target={l.rows[0].en} value={value} onChange={put} />
+            </>
+          ) : index === 4 ? (
+            <>
+              <p>A শুনুন। B-এর জায়গায় নিজে বলুন। শেষে B-এর উত্তর মিলিয়ে নিন।</p>
+              {day > 120 && <small>এই পাঠের ঘটনা, শুনানি ও চুক্তির শর্ত কল্পিত।</small>}
+              {course.dialogue.map(({ source, lines, role, model }) => (
+                <div className="fp-chat" key={role || source}>
+                  <b>
+                    দিন {source} · {role || lessonAt(source).title}
+                  </b>
+                  <button className="fp-link" onClick={() => speak(lines.join(' '))}>
+                    <Headphones size={16} /> পুরোটা শুনুন
+                  </button>
+                  {lines.map((text, i) => (
+                    <div key={i} className={i % 2 ? 'fp-right' : ''}>
+                      <b>{i % 2 ? 'B' : 'A'}</b>
+                      <Hear text={text} speak={speak} />
+                    </div>
+                  ))}
+                  {lines.length % 2 === 1 && (
+                    <details>
+                      <summary>এবার নিজে উত্তর দিন</summary>
+                      <p>{model}</p>
+                    </details>
+                  )}
+                </div>
+              ))}
+            </>
+          ) : index === 5 ? (
+            <>
+              <Hear text={l.cue} speak={speak} />
+              <p>নমুনা না দেখে নিজের তথ্য দিয়ে উত্তর দিন।</p>
+              <VoiceAnswer min={2} value={value} onChange={put} />
+              <details>
+                <summary>নমুনা</summary>
+                <p>{challenge.reply}</p>
+              </details>
+            </>
+          ) : index === 6 ? (
+            <>
+              <p>বাংলা দেখে মনে করুন। উত্তর দেওয়ার পর খুলুন।</p>
+              {[l.rows[0], l.rows[6], course.bridge].filter(Boolean).map((r, i) => (
+                <details key={i}>
+                  <summary>{r.bn}</summary>
+                  <Hear text={r.en} speak={speak} />
+                </details>
+              ))}
+            </>
+          ) : (
+            <>
+              <p>নতুন দৃশ্য · {l.brief}</p>
+              <Hear text={l.partner} speak={speak} />
+              {course.bridge && (
+                <p>
+                  দিন {day - 1} থেকে “{course.bridge.pattern}” এবং আজকের “{l.patterns[0]}” ব্যবহার করে দুজনের কথা
+                  সাজান।
+                </p>
+              )}
+              <details>
+                <summary>একটি সম্ভাব্য উত্তর</summary>
+                <Hear text={l.model} speak={speak} />
+              </details>
+            </>
+          )}
+        </div>
+        <button
+          type="button"
+          className="fp-pill"
+          onClick={() => {
+            if (!done.includes(key)) track({ check: key });
+            if (index < 7) {
+              set(index + 1);
+              stageTop.current?.scrollIntoView({ block: 'center' });
+            }
+          }}
+        >
+          {done.includes(key) ? '✓ চর্চা হয়েছে' : 'চর্চা করেছি'}
+          {index < 7 && <ArrowRight size={15} />}
+        </button>
+      </div>
+    </details>
+  );
 }

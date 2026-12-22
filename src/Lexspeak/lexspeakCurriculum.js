@@ -695,3 +695,22 @@ export function reviewFor(days,type){
   return [l.quiz[(day+(monthly?5:1))%10],l.quiz[10+(day+(monthly?1:0))%l.patterns.length]].map(q=>({...q,source:day}));
  });
 }
+
+// The ten rows and their original exam keys are deliberately immutable.
+// Extension targets belong to the lesson, not to the six-round shadowing gate.
+const phases = [
+  ['Beginner',10,12,4,6,60,120,'একটি জিনিস চিনিয়ে ছোট প্রশ্নের উত্তর দিন।'],
+  ['Beginner Plus',12,16,6,8,120,180,'নিজের অভ্যাস বোঝান এবং পাল্টা প্রশ্ন করুন।'],
+  ['Intermediate',16,20,8,10,180,300,'অভিজ্ঞতা, কারণ ও পরবর্তী পরিকল্পনা যুক্ত করুন।'],
+  ['Upper Intermediate',20,25,10,12,300,420,'দুটি বিকল্প তুলনা করে নিজের ভাষায় যুক্তি দিন।'],
+  ['Advanced',25,30,12,15,420,600,'প্রস্তাব রাখুন, আপত্তি শুনুন, সমঝোতার পথ দেখান।'],
+  ['Fluency Mastery',30,40,15,20,600,900,'নোট ছাড়া প্রশ্ন নিন, প্রমাণ ও পাল্টা যুক্তি দিয়ে শেষ করুন।'],
+];
+export function targetsFor(day) {
+ const band = Math.floor((day-1)/30);
+ const [name,s,e,a,b,t,u,goal]=phases[band];
+ const ramp=(x,y)=>Math.round(x+(y-x)*((day-1)%30)/29);
+ return {band,name,goal,examples:ramp(s,e), lines:ramp(a,b), seconds:15*ramp(t/15,u/15),
+  quiz:ramp(10+5*band,15+5*band),activities:ramp(20+2*band,Math.min(30,22+2*band)),
+  words:ramp(10+2*band,12+2*band)};
+}
