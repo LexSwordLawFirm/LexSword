@@ -7,6 +7,8 @@ import audioIndex from './Lexspeak/audioIndex.json';
 import { startAudio, stopAudio } from './Lexspeak/audioSession';
 import VoiceAnswer from './Lexspeak/VoiceAnswer';
 import { useFluency } from './Lexspeak/useFluency';
+import Admin from './Lexspeak/SpeakingAdmin';
+import './Lexspeak/applied.css';
 import LessonStepFlow from './Lexspeak/LessonStepFlow';
 import {
   ArrowLeft,
@@ -419,9 +421,18 @@ function Academy({ user, onBack }) {
     loading = useRef(0),
     dirty = useRef(false);
   async function rpc(p_op, data = {}) {
-    const { error, data: answer } = await supabase.rpc('lexspeak_v3', { p_op, p: { ...data, uid: user.id } });
+    const p = { ...data, uid: user.id };
+    // Review submissions can also be step zero, but stay on their original grader.
+    const listening = p_op === 'submit' && p.step === 0 && /^[1-9][0-9]{0,2}$/.test(String(p.scope));
+    const { error, data: answer } = listening
+      ? await supabase.rpc('lexspeak_learn10', { p })
+      : await supabase.rpc('lexspeak_v3', { p_op, p });
     if (error) {
       const reason = error.message;
+      if (listening && /lexspeak_learn10|schema cache/i.test(reason))
+        throw new Error('প্রথম ধাপের জন্য এই আপডেটের SQL চালিয়ে আবার সেভ করুন।');
+      if (listening && /Listen again: [0-9]+/.test(reason))
+        throw new Error(reason.match(/[0-9]+/)[0]+' নম্বর বাক্যটি আবার শেষ পর্যন্ত শুনুন।');
       if (/Review due|Review changed/i.test(reason)) throw new Error('রিভিউ বাকি আছে। রিলোড করে রিভিউ দিন।');
       if (/Progress changed/i.test(reason))
         throw new Error('অন্য ট্যাবে অগ্রগতি বদলেছে। সর্বশেষ কপি দেখতে পেজ রিফ্রেশ করুন।');
@@ -431,6 +442,11 @@ function Academy({ user, onBack }) {
       throw new Error(reason);
     }
     return answer;
+  }
+  async function practice(day, rating) {
+    const { data, error } = await supabase.rpc('lexspeak_practice_v1', { p_day: day, p_rating: rating });
+    if (error) throw error;
+    return data;
   }
   const coach = useFluency(user.id, rpc);
   const key = (sc) => 'ls3:' + user.id + ':' + sc;
@@ -724,7 +740,7 @@ function Academy({ user, onBack }) {
                       </section>
                       <LessonStepFlow
                         key={serial}
-                        {...{ entry, lesson, save, speak, refresh, coach }}
+                        {...{ entry, lesson, save, speak, refresh, coach, practice }}
                         edition={info.speakingPlan} today={info.today} frontier={Math.min(180,firstOpen(info))}
                         initialStep={tab === 'practice' ? 7 : undefined}
                       />
@@ -774,7 +790,8 @@ function Academy({ user, onBack }) {
             )}
             {tab === 'placement' && <Placement {...{ rpc, setNotice, info }} />}
             {tab === 'vocabulary' && <Words {...{ info, rpc, speak, setNotice }} />}
-            {tab === 'admin' && info.admin && <Admin {...{ rpc, info, setNotice }} />}
+            {tab === 'admin' && info.admin && <Admin rpc={rpc} info={info} hydrate={hydrate}
+              onEdit={(key, value) => load(prev => ({ ...prev, catalog: { ...prev.catalog, [key]: value } }))} />}
           </>
         )}
       </div>
@@ -844,208 +861,6 @@ function Words({ info, rpc, speak, setNotice }) {
           ))}
       </div>
     </section>
-  );
-}
-function Admin({ rpc, info, setNotice }) {
-  const [members, set] = useState([]),
-    [selected, select] = useState(''),
-    [d, day] = useState(1),
-    [edit, choose] = useState(1),
-    [record, show] = useState(),
-    [query, search] = useState('');
-  const lesson = hydrate(LESSONS[edit - 1], info);
-  async function load() {
-    try {
-      set(await rpc('admin'));
-    } catch (e) {
-      setNotice(e.message);
-    }
-  }
-  useEffect(() => {
-    load();
-  }, []);
-  async function action(op, locked) {
-    try {
-      const res = await rpc(op, { target: selected, scope: String(d), day: d, locked });
-      if (op === 'inspect') show(res);
-      else {
-        await load();
-        setNotice('লক আপডেট হয়েছে। পূর্বশর্ত আগের মতোই প্রযোজ্য।');
-      }
-    } catch (e) {
-      setNotice(e.message);
-    }
-  }
-  async function save(e, word) {
-    e.preventDefault();
-    const form = Object.fromEntries(new FormData(e.currentTarget));
-    if (word) form.word_family = form.word_family.split(',').map((w) => w.trim());
-    try {
-      await rpc('edit', { scope: word ? 'word' + Date.now() : 'lesson' + edit, form });
-      setNotice('সেভ হয়েছে। নতুন কপি দেখতে রিলোড করুন।');
-      window.scrollTo(0, 0);
-    } catch (err) {
-      setNotice(err.message);
-    }
-  }
-  return (
-    <div className="space-y-4">
-      <section className="ls-step-panel">
-        <h2 className="text-xl font-bold">Learner performance · {members.length}</h2>
-        <input
-          type="search"
-          value={query}
-          className="ls-input"
-          onChange={(e) => search(e.target.value)}
-          placeholder="নাম বা ইমেইল"
-        />
-        <div className="overflow-auto">
-          <table className="w-full text-left my-4">
-            <thead>
-              <tr>
-                {['Learner', 'Days', 'Visits', 'Tests avg.', 'Reviews', 'Locks'].map((s) => (
-                  <th key={s} className="p-2">
-                    {s}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {members
-                .filter((m) => (m.display_name + ' ' + m.email).toLowerCase().includes(query.toLowerCase()))
-                .map((m) => (
-                  <tr className="border-t" key={m.uid}>
-                    {[m.email, m.done, m.attendance, m.average, m.reviews, m.locks.join(', ')].map((s, i) => (
-                      <td className="p-2" key={i}>
-                        {s}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        </div>
-        <div className="flex flex-wrap gap-2 items-center">
-          <select
-            aria-label="Learner"
-            className="border p-2 max-w-full"
-            value={selected}
-            onChange={(e) => {
-              select(e.target.value);
-              show(null);
-            }}
-          >
-            <option value="">শিক্ষার্থী বাছুন</option>
-            {members.map((m) => (
-              <option key={m.uid} value={m.uid}>
-                {m.email}
-              </option>
-            ))}
-          </select>
-          <label>
-            Day{' '}
-            <input
-              className="p-2 border w-24"
-              type="number"
-              value={d}
-              min={1}
-              max={180}
-              onChange={(e) => {
-                day(+e.target.value);
-                show(null);
-              }}
-            />
-          </label>
-          <button className="ls-primary" disabled={!selected} onClick={() => action('inspect')}>
-            অগ্রগতি ও উত্তর
-          </button>
-          {[true, false].map((v) => (
-            <button
-              className="ls-secondary"
-              key={String(v)}
-              disabled={!selected || (v && selected === info.profile.uid)}
-              onClick={() => action('lock', v)}
-            >
-              {v ? 'Lock' : 'Unlock'}
-            </button>
-          ))}
-        </div>
-        {record && (
-          <div className="mt-3">
-            <b>
-              Day {d} · {record.entry?.n || 0}/8
-            </b>
-            {Object.entries(record.entry?.forms || {}).map(([k, f]) => (
-              <details key={k}>
-                <summary>Step {Number(k) + 1}</summary>
-                {Object.values(f.a || {}).map((v, i) => (
-                  <p key={i}>
-                    {i + 1}. {v.text || JSON.stringify(v)}
-                  </p>
-                ))}
-              </details>
-            ))}
-            <details>
-              <summary>পরীক্ষার ফল</summary>
-              {record.history?.map((h, i) => (
-                <p key={i}>
-                  {h.scope} · {h.score}% · {h.submitted.slice(0, 10)}
-                </p>
-              ))}
-            </details>
-          </div>
-        )}
-      </section>
-      <div className="grid lg:grid-cols-2 gap-4">
-        <section className="ls-step-panel">
-          <h3 className="font-bold">পাঠ সম্পাদনা</h3>
-          <select className="ls-select mb-3" value={edit} onChange={(e) => choose(+e.target.value)}>
-            {LESSONS.map((l) => (
-              <option value={l.day} key={l.day}>
-                {l.day} · {l.title}
-              </option>
-            ))}
-          </select>
-          <form key={edit} onSubmit={(e) => save(e, false)}>
-            {['title', 'objective', 'rule'].map((k) => (
-              <label key={k}>
-                {k}
-                <textarea
-                  className="ls-textarea"
-                  name={k}
-                  maxLength={1600}
-                  required
-                  defaultValue={lesson[k]}
-                />
-              </label>
-            ))}
-            <button className="ls-primary mt-4">সেভ করুন</button>
-          </form>
-        </section>
-        <form className="ls-step-panel" onSubmit={(e) => save(e, true)}>
-          <h3 className="font-bold">শব্দ যোগ করুন</h3>
-          {[
-            'headword',
-            'part_of_speech',
-            'simple_meaning',
-            'word_family',
-            'context_sentence',
-            'context_area',
-            'level',
-          ].map((k) => (
-            <input
-              className="ls-input"
-              name={k}
-              placeholder={k.replaceAll('_', ' ')}
-              key={k}
-              required
-              maxLength={300}
-            />
-          ))}
-          <button className="ls-primary mt-4">সেভ করুন</button>
-        </form>
-      </div>
-    </div>
   );
 }
 function Placement({ rpc, setNotice, info }) {
