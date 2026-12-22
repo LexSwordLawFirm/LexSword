@@ -42,7 +42,7 @@ function Clock() {
   return <span className="ls-clock">{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</span>;
 }
 
-export default function VoiceAnswer({ value, onChange, min, target }) {
+export default function VoiceAnswer({ value, onChange, min, target, recordOnly = false, textOnly = false, onRecordingComplete }) {
   const id = useId();
   const [message, notify] = useState('');
   const [action, setAction] = useState('');
@@ -212,7 +212,8 @@ export default function VoiceAnswer({ value, onChange, min, target }) {
         const url = URL.createObjectURL(new Blob(chunks, { type }));
         const ext = type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm';
         setClip({ url, ext });
-        notify('রেকর্ড হয়েছে। শুনে নিচে আপনার উত্তর লিখুন।');
+        notify('রেকর্ড হয়েছে। এবার বাক্যটি আবার শুনুন।');
+        recordingComplete.current?.({ url, ext });
       };
       stream.getAudioTracks()[0]?.addEventListener('ended', job.stop, { once: true });
       rec.start();
@@ -230,7 +231,7 @@ export default function VoiceAnswer({ value, onChange, min, target }) {
   const toggle = (mode) => action === mode ? current.current?.stop() : start(mode);
   return (
     <div className="ls-answer">
-      <div className="ls-mic-actions">
+      {!textOnly && <div className="ls-mic-actions">
         <button
           type="button"
           disabled={!!action && action !== 'hold'}
@@ -263,13 +264,13 @@ export default function VoiceAnswer({ value, onChange, min, target }) {
           {action === 'tap' ? <><Square size={13} fill="currentColor" /> থামান</>
             : <><Circle size={12} fill="currentColor" /> ট্যাপে শুরু</>}
         </button>
-      </div>
+      </div>}
       <div className="ls-mic-msg" role="status">
         {recording ? <><Clock /> রেকর্ড হচ্ছে। {action === 'hold' ? 'শেষ হলে ছেড়ে দিন।' : 'শেষ হলে থামান।'}</>
           : action === 'dictate' ? 'ইংরেজিতে বলুন। লেখা তৈরি হচ্ছে…'
           : action ? 'মাইক্রোফোনের অনুমতি দিন…' : message}
       </div>
-      {clip && !action && (
+      {!textOnly && clip && !action && (
         <div className="ls-replay">
           <audio key={clip.url} src={clip.url} controls preload="metadata" aria-label="নিজের রেকর্ড শুনুন"
             onPlay={(e) => {
@@ -283,14 +284,15 @@ export default function VoiceAnswer({ value, onChange, min, target }) {
             aria-label="রেকর্ড ডাউনলোড করুন" title="রেকর্ড ডাউনলোড করুন"><Download size={18} /></a>
         </div>
       )}
-      <div className="ls-write-row">
-        <label htmlFor={id}><Keyboard size={16} /> লিখে উত্তর দিন</label>
-        {speech && <button type="button" disabled={!!action && action !== 'dictate'}
-          aria-pressed={action === 'dictate'} onClick={() => toggle('dictate')}>
-          {action === 'dictate' ? 'লেখা থামান' : 'কথা থেকে লেখা'}
-        </button>}
-      </div>
-      <textarea id={id} className="ls-textarea" value={text} rows={target ? 2 : 4}
+      {!recordOnly && <>
+        <div className="ls-write-row">
+          <label htmlFor={id}><Keyboard size={16} /> লিখে উত্তর দিন</label>
+          {speech && <button type="button" disabled={!!action && action !== 'dictate'}
+            aria-pressed={action === 'dictate'} onClick={() => toggle('dictate')}>
+            {action === 'dictate' ? 'লেখা থামান' : 'কথা থেকে লেখা'}
+          </button>}
+        </div>
+        <textarea id={id} className="ls-textarea" value={text} rows={target ? 2 : 4}
         placeholder="ইংরেজিতে লিখুন…" maxLength={3000} lang="en" spellCheck={false}
         onChange={(e) => {
           const job = current.current;
@@ -302,7 +304,8 @@ export default function VoiceAnswer({ value, onChange, min, target }) {
           onChange({ text: e.target.value, via: clip && played.current === clip.url ? 'playback' : 'typed' });
         }}
       />
-      {text && (target || min) && (
+      </>}
+      {!recordOnly && text && (target || min) && (
         <p className={matches ? 'ls-match' : 'ls-check-text'}>
           {target ? matches ? '✓ নমুনার সঙ্গে শব্দগুলো মিলেছে।' : 'নমুনার সঙ্গে শব্দগুলো মিলিয়ে নিন।'
             : words + ' / ' + min + ' শব্দ'}
