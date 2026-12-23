@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { englishSupabase as supabase } from '../englishSupabaseClient';
 import { LESSONS } from './lexspeakCurriculum';
+import MasteryReport from './MasteryReport';
 import { contexts, Credits } from './AppliedEnglish';
 
 const num = (n) => Number(n).toLocaleString('bn-BD');
@@ -214,6 +215,7 @@ function Learner({ rpc, m, own, back, update }) {
           আবার চেষ্টা করুন
         </button>
       )}
+      <MasteryReport uid={m.uid} day={day} key={m.uid + day + tick} admin />
       {record && <Answers {...{ record, day }} />}
     </section>
   );
@@ -531,6 +533,7 @@ export default function SpeakingAdmin(props) {
         />
       ) : (
         <>
+          <MasteryReport overview key={list.length} />
           <div className="am-stats">
             {summary.map(([k, v]) => (
               <div key={k}>

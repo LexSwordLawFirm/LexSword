@@ -1,0 +1,288 @@
+.ls3-app .m4-anchor {
+  scroll-margin-top: 100px;
+}
+.ls3-app .m4.ap {
+  padding: clamp(12px, 2.1vw, 20px);
+  background: #fbfdfd;
+  box-shadow: 0 4px 14px #1b395207;
+  overflow-wrap: anywhere;
+}
+.ls3-app .m4 fieldset {
+  min-inline-size: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.ls3-app .m4 h3 {
+  font-size: 19px;
+  letter-spacing: 0;
+  font-weight: 750;
+  color: #132d49;
+}
+.ls3-app .m4 .m4-tag {
+  background: #def5ed;
+  color: #105c50;
+  font-size: 13px;
+  padding: 4px 11px;
+  border-radius: 30px;
+  font-weight: 650;
+}
+.ls3-app .m4 .m4-tabs button {
+  gap: 5px;
+  min-height: 48px;
+  padding: 7px 3px;
+  line-height: 1.5;
+}
+.ls3-app .m4 .m4-tabs button small {
+  color: inherit;
+  font-size: 12px;
+}
+.ls3-app .m4 .m4-tabs button:disabled {
+  opacity: 1;
+  color: #51657e;
+}
+.ls3-app .m4 .m4-tabs button[aria-pressed='true'] {
+  color: #fff;
+}
+.ls3-app .m4-meter progress {
+  width: 100%;
+  height: 6px;
+  border-radius: 8px;
+  border: 0;
+  overflow: hidden;
+  background: #d8e9ed;
+  accent-color: #117364;
+  display: block;
+  margin-top: 8px;
+}
+.ls3-app .m4-meter progress::-webkit-progress-bar {
+  background: #d8e9ed;
+}
+.ls3-app .m4-meter progress::-webkit-progress-value {
+  background: #117364;
+  border-radius: 8px;
+}
+.ls3-app .m4 .m4-panel,
+.ls3-app .m4 .m4-stats div {
+  padding: 12px 14px;
+  background: #ebf3fe;
+  border: 1px solid #dce8f6;
+  border-radius: 14px;
+  color: #193d61;
+}
+.ls3-app .m4-panel p + p,
+.ls3-app .m4-warning p {
+  margin-top: 7px;
+}
+.ls3-app .m4-panel strong[lang='en'] {
+  display: block;
+  font-size: 19px;
+  margin: 5px 0;
+  line-height: 1.5;
+}
+.ls3-app .m4 .m4-pair,
+.ls3-app .m4-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.ls3-app .m4-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.ls3-app .m4-stats strong {
+  display: block;
+  font-size: 18px;
+}
+.ls3-app .m4 .m4-pair > button,
+.ls3-app .m4 .m4-choice,
+.ls3-app .m4 .m4-clip {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  line-height: 1.55;
+  padding: 10px 12px;
+  min-height: 47px;
+  justify-self: stretch;
+  border: 1px solid #cddff0;
+  background: white;
+  color: #193e67;
+  border-radius: 11px;
+  white-space: normal;
+  font-weight: 600;
+  text-align: left;
+}
+.ls3-app .m4 .m4-pair > button {
+  justify-content: center;
+}
+.ls3-app .m4 .m4-clip span {
+  flex: 1;
+}
+.ls3-app .m4 .m4-clip[data-done='true'] {
+  background: #e3f7ed;
+  border-color: #b3dacb;
+  color: #0c584c;
+}
+.ls3-app .m4 .m4-pair button[aria-pressed='true'],
+.ls3-app .m4 .m4-clip[aria-pressed='true'] {
+  background: #126858;
+  border-color: #126858;
+  color: white;
+}
+.ls3-app .m4 .fp-pill,
+.ls3-app .m4 .fp-hear {
+  min-height: 46px;
+}
+.ls3-app .m4 .m4-next {
+  justify-self: stretch;
+  justify-content: center;
+}
+.ls3-app .m4 .m4-grade {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 68px;
+  gap: 7px;
+  align-items: center;
+}
+.ls3-app .m4 .m4-grade select {
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 5px;
+}
+.ls3-app .m4-lines {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.ls3-app .m4-lines > div {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 7px;
+  margin-right: 5%;
+}
+.ls3-app .m4-lines > div[data-role='b'] {
+  margin-left: 5%;
+  margin-right: 0;
+}
+.ls3-app .m4-lines > div[data-role='b'] .m4-clip:not([aria-pressed='true']) {
+  background: #e7f7f1;
+  border-color: #cae6dc;
+  color: #155548;
+}
+.ls3-app .m4-lines > div > b {
+  color: #165454;
+  font-size: 14px;
+  text-align: center;
+}
+.ls3-app .m4 audio {
+  max-width: 100%;
+  width: 100%;
+}
+.ls3-app .m4-scroll {
+  max-height: 340px;
+  overflow-y: auto;
+}
+.ls3-app .m4-scroll > * + * {
+  margin-top: 9px;
+}
+.ls3-app .m4-gate,
+.ls3-app .m4-warning,
+.ls3-app .m4-done {
+  background: #fff3df;
+  color: #71411b;
+  line-height: 1.65;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.ls3-app .m4 .m4-done,
+.ls3-app .m4-gate[data-ready='true'] {
+  background: #e6f7f1;
+  color: #125747;
+}
+.ls3-app .m4-gate {
+  display: grid;
+  gap: 3px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.ls3-app .m4-gate .fp-link {
+  min-height: 44px;
+  color: #174c74;
+  padding: 4px 0;
+}
+.ls3-app .m4 :focus-visible,
+.ls3-app .m4-gate :focus-visible {
+  outline: 3px solid #4074ba;
+  outline-offset: 2px;
+}
+.ls3-app .m4 svg {
+  display: inline-block;
+  vertical-align: middle;
+}
+.ls3-app .m4 .ls-input,
+.ls3-app .m4 textarea {
+  width: 100%;
+  font-size: 16px;
+}
+@media (max-width: 520px) {
+  .ls3-app .m4-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ls3-app .m4.ap .m4-stats div,
+  .ls3-app .m4.ap .m4-panel {
+    padding: 10px;
+  }
+  .ls3-app .m4.ap .m4-tabs button {
+    flex-direction: column;
+    font-size: 14px;
+    gap: 3px;
+    padding: 6px 1px;
+    min-height: 52px;
+  }
+  .ls3-app .m4.ap .m4-pair button {
+    font-size: 14px;
+    padding: 8px 5px;
+  }
+  .ls3-app .m4.ap .m4-lines > div {
+    margin: 0;
+    grid-template-columns: 17px minmax(0, 1fr);
+  }
+  .ls3-app .m4.ap,
+  .ls3-app .m4 .ap-stack {
+    gap: 11px;
+  }
+}
+@media (max-width: 345px) {
+  .ls3-app .m4.ap .m4-tabs button {
+    font-size: 13px;
+  }
+  .ls3-app .m4 h3 {
+    font-size: 17px;
+  }
+}
+
+.ls3-app .m4 .ap-soft.m4-tabs button[aria-pressed='true'] {
+  background: #106858;
+  color: white;
+}
+.ls3-app .m4 .ap-soft.m4-tabs button {
+  font-size: clamp(13px, 3.3vw, 15px);
+  min-width: 0;
+  gap: 3px;
+}
+.ls3-app .m4 .m4-finished {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  color: #0a594c;
+  background: #def5ed;
+}
+.ls3-app .m4 .m4-next:disabled {
+  background: #e5ebf3;
+  color: #52647d;
+  cursor: not-allowed;
+  opacity: 1;
+}

@@ -55,6 +55,8 @@ export default function VoiceAnswer({
   recordOnly = false,
   textOnly = false,
   onRecordingComplete,
+  onReviewed,
+  onRecordStart,
 }) {
   const id = useId();
   const [message, notify] = useState('');
@@ -122,11 +124,17 @@ export default function VoiceAnswer({
 
   async function start(mode, pointer) {
     if (current.current && !current.current.stopped) return;
+    if (mode !== 'dictate' && onRecordStart) {
+      onRecordStart();
+      setClip(null);
+      played.current = null;
+    }
     const job = { mode, pointer };
     const live = () => current.current === job;
     job.stop = () => {
       if (job.stopped) return;
       job.stopped = true;
+      clearTimeout(job.limit);
       job.endedAt = performance.now();
       job.release();
       try {
@@ -205,6 +213,7 @@ export default function VoiceAnswer({
           const spoken = scoreTranscript(job.finalTranscript).wordCount;
           if (elapsed >= 8 && spoken >= 5) setPace(Math.round((60 * spoken) / elapsed));
           job.stopped = true;
+      clearTimeout(job.limit);
           job.release();
           current.current = null;
           setAction('');
@@ -247,16 +256,18 @@ export default function VoiceAnswer({
           return;
         }
         const type = chunks[0].type || rec.mimeType || 'audio/webm';
-        const url = URL.createObjectURL(new Blob(chunks, { type }));
+        const blob = new Blob(chunks, { type });
+        const url = URL.createObjectURL(blob);
         const ext = type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm';
         const seconds = Math.round(((job.endedAt || performance.now()) - job.startedAt) / 1000);
-        setClip({ url, ext, seconds });
+        setClip({ url, ext, seconds, blob });
         notify('রেকর্ড হয়েছে। শুনে ছন্দ ও বিরতি মিলিয়ে নিন।');
         recordingComplete.current?.({ url, ext, seconds });
       };
       stream.getAudioTracks()[0]?.addEventListener('ended', job.stop, { once: true });
       job.startedAt = performance.now();
       rec.start();
+      if (onReviewed) job.limit = setTimeout(job.stop, 178000);
       setRecording(true);
     } catch (err) {
       if (live()) error(micError(err));
@@ -334,7 +345,7 @@ export default function VoiceAnswer({
         ) : action ? (
           'মাইক্রোফোনের অনুমতি দিন…'
         ) : (
-          message
+          onReviewed ? message.replace(/(?:চাইলে )?(?:অথবা )?(?:নিচে )?উত্তর লিখুন।|অথবা লিখুন।/g, 'রেকর্ড করে আবার চেষ্টা করুন।') : message
         )}
       </div>
       {!textOnly && clip && !action && (
@@ -350,7 +361,20 @@ export default function VoiceAnswer({
               releaseReplay.current = startAudio(() => player.pause());
             }}
             onPause={() => releaseReplay.current?.()}
-            onEnded={() => {
+            onEnded={(event) => {
+              const player = event.currentTarget;
+              // Seeking to the end does not constitute a playback review.
+              if (onReviewed) {
+                let listened = 0;
+                for (let i = 0; i < player.played.length; i++)
+                  listened += player.played.end(i) - player.played.start(i);
+                const duration = Number.isFinite(player.duration) ? player.duration : player.currentTime;
+                if (!listened || listened < duration * 0.93) {
+                  notify('শুরু থেকে পুরো রেকর্ডটি শুনুন।');
+                  return;
+                }
+                onReviewed(clip);
+              }
               played.current = clip.url;
             }}
           />
