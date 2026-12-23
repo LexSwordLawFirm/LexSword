@@ -92,7 +92,6 @@ function Dialogue({ audio, x, role, onEnd, listened }) {
           বিস্তারিত
         </button>
       </div>
-      {x.meaning && <p><b>সংলাপের বাংলা সূত্র:</b> {x.meaning}</p>}
       <div className="m4-lines">
         {x.dialog.slice(0, showFull ? 5 : 2).map((line, i) => (
           <div key={i} data-role={i % 2 ? 'b' : 'a'}>
@@ -150,7 +149,12 @@ function Bank({ g, audio, x, all = true, teaching = false }) {
         <strong lang="en">{g.pattern}</strong>
         <p>{reasonFor(g)}</p>
       </div>
-      {g.lines.map(t => <Listen key={t} text={t} audio={audio} />)}
+      {g.lines.map((t, i) => (
+        <React.Fragment key={t}>
+          <Listen text={t} audio={audio} />
+          {!i && <small>{x.meaning}</small>}
+        </React.Fragment>
+      ))}
       <b>একসঙ্গে বলুন</b>
       {g.chunks.map((t) => (
         <Listen key={t} text={t} audio={audio} />
@@ -667,7 +671,7 @@ function Task({ state, ctx, send, task: t, ...props }) {
         )}
       {type === 'repair' && (
         <div className="m4-panel">
-          <p>{i < 12 ? t.term?.[1] : i === 13 ? body.tip : i === 14 ? 'শব্দগুলোর ক্রম খেয়াল করুন।' : reasonFor(g)}</p>
+          <p>{i < 12 ? t.term?.[1] : i === 13 ? body.tip : i === 14 ? 'শব্দগুলোর ক্রম খেয়াল করুন।' : x.meaning}</p>
           {i < 12 && <small>আজকের শব্দপরিবার · {body.family}</small>}
         </div>
       )}
@@ -680,6 +684,7 @@ function Task({ state, ctx, send, task: t, ...props }) {
             <div className="ap-stack">
               <small>{i < 4 ? 'বাক্য ' + ratio(i + 1, 4) : 'কথার অংশ ' + ratio(i - 3, 2)}</small>
               <Listen audio={audio} text={t.sound} onEnd={() => send({ heard: true, text: t.sound })} />
+              {i === 0 && <p>{x.meaning}</p>}
               <small>শেষ পর্যন্ত শুনলে পরেরটি খুলবে। মাঝপথে থামাতে আরেকবার চাপুন।</small>
             </div>
           ) : (
@@ -880,12 +885,12 @@ export default function AppliedEnglish({
       : done
         ? state.route.length
           ? 'বাধ্যতামূলক চর্চা সম্পন্ন · ' + ratio(state.pos, state.route.length)
-          : step === 7 ? 'আগের বাধ্যতামূলক চর্চা সম্পন্ন' : 'তিনটি পরিস্থিতি সম্পন্ন · রিকলের প্রশ্নগুলোর উত্তর দিন।'
+          : 'তিনটি পরিস্থিতি সম্পন্ন · রিকলের প্রশ্নগুলোর উত্তর দিন।'
         : 'চর্চা ' + ratio(state.pos, state.route.length) + ' · বাকি আছে ' + task.title;
   const saved = state?.saved;
   useEffect(() => {
-    if (current) onStatus({ ready: done, label, step, saved, ...(step === 7 ? { book: state?.book, scenes: state?.scenes } : {}) });
-  }, [step, current, done, label, onStatus, saved, state?.book, state?.scenes]);
+    if (current) onStatus({ ready: done, label, step, saved });
+  }, [step, current, done, label, onStatus, saved]);
   const scroll = () => requestAnimationFrame(() => anchor.current?.scrollIntoView({ block: 'start' }));
   const sync = React.useCallback(
     async (action = null) => {
@@ -915,11 +920,13 @@ export default function AppliedEnglish({
             select(null);
           } else if (r.passed) notify(r.grade != null ? 'স্বমূল্যায়ন ' + bn(r.grade) + '% · গৃহীত' : 'সেভ হয়েছে');
           if (r.error === 'rubric') focus(action.rates.indexOf(Math.min(...action.rates)));
+          scroll();
         } else select(r.preview ? 0 : null);
         return r;
       } catch (e) {
         if (version === owner.current) {
           warn(errorText(e));
+          scroll();
         }
       } finally {
         if (version === owner.current) {
@@ -957,7 +964,6 @@ export default function AppliedEnglish({
         {issue || <small role="status">চর্চা লোড হচ্ছে…</small>}
       </section>
     );
-  if (step === 7 && current && done && !review) return null;
   const title = heading(task, step, day, review);
   const showTabs = !review && ([0, 1, 7].includes(step) || !!task?.active);
   const opened = state.scenes.length;
@@ -1005,6 +1011,7 @@ export default function AppliedEnglish({
         {state.scenes.map((scene,i)=><article key={i} className="ls-teach-card ls-teach-pattern ls-teach-situation" data-situation={i}>
           <h3>{contexts[i]}</h3>
           <Study day={day} scene={scene} book={state.book} which={i} speed={speed} teaching/>
+          <p>উপরের গঠনটি ব্যবহার করে বাক্যগুলি বুঝুন। শব্দগুলির অর্থ পড়ে উচ্চারণ শুনুন।</p>
           <div className="ls-teach-card ls-teach-dialog"><b>পরবর্তী পাল্টা প্রশ্নের নমুনা</b>
           {(state.book.dialogs[i].surprise || []).map((line,j)=><p key={j}><button type="button" className="fp-hear ls-teach-audio" title="উচ্চারণ শুনুন" onClick={()=>ctx.speak(line)}><span lang="en">{line}</span><Mic className="ls-audio-icon" size={18} aria-hidden="true" /></button></p>)}</div>
         </article>)}
@@ -1028,10 +1035,12 @@ export default function AppliedEnglish({
       )}
       {step === 0 && !review && (
         <details>
-          <summary>আজকের শব্দপরিবার</summary>
+          <summary>আজকের শব্দপরিবার ও গঠন</summary>
           <div className="m4-panel">
             <b lang="en">{state.book.family}</b>
             <p>রূপ বদলালে অর্থ বা কাজ কীভাবে বদলায় দেখুন। দুটি রূপ দিয়ে আলাদা বাক্য বলুন।</p>
+            <p>{ctx.l.rule}</p>
+            <p>{ctx.l.patterns.join(' / ')}</p>
           </div>
         </details>
       )}
@@ -1120,7 +1129,7 @@ export default function AppliedEnglish({
           </b>
           <p>
             {step === 7
-              ? 'এবার দিনের স্পিকিং স্টুডিও সম্পন্ন করুন।'
+              ? 'চারটি স্বমূল্যায়ন দিয়ে দিনটি সম্পন্ন করুন।'
               : step === 0
                 ? 'তিনটি পরিস্থিতি সম্পন্ন। মূল পাঠের দশটি বাক্যে টিক থাকলে এখন সেভ করে এগিয়ে যান।'
                 : step === 2

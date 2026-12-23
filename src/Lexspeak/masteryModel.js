@@ -179,8 +179,7 @@ export function makeTask(state, ctx) {
       answer = body.right;
       break;
     case 'pick':
-      // Use the same source as the answer, not the unrelated listening inference.
-      prompt = body.gap;
+      prompt = ctx.course.scene.gist;
       answer = body.reply;
       break;
     case 'write':
@@ -322,8 +321,8 @@ export function wordCount(t) {
 }
 export function reasonFor(g) {
   const p = g.pattern.toLowerCase();
-  if (p.trim().endsWith('?') && /^(wh|how )/.test(p)) return 'প্রশ্নের শব্দটি আগে বলুন। সহায়ক ক্রিয়া থাকলে সেটি কর্তার আগে রাখুন।';
-  if (p.trim().endsWith('?') && /^(could|can|would|should|will|may|do|did|does) /.test(p))
+  if (/^(wh|how )/.test(p)) return 'প্রশ্নের শব্দটি আগে বলুন। সহায়ক ক্রিয়া থাকলে সেটি কর্তার আগে রাখুন।';
+  if (/^(could|can|would|should|will|may|do|did|does) /.test(p))
     return 'প্রশ্নে সহায়ক ক্রিয়ার পরে কর্তা বলুন। মূল ক্রিয়ার রূপ খেয়াল করুন।';
   if (/^(if |even if |unless |had )/.test(p))
     return 'শর্ত ও ফলের মাঝে অল্প বিরতি দিন। সময় বদলালে দুই অংশের ক্রিয়াও মিলিয়ে নিন।';
@@ -332,6 +331,6 @@ export function reasonFor(g) {
   if (/\b(can|could|will|may|must|might|should|would)\b/.test(p))
     return 'সহায়ক ক্রিয়ার পর মূল ক্রিয়া ব্যবহার করুন। বাধ্যবাধকতা ও সম্ভাবনার পার্থক্য শুনুন।';
   if (/^(i'm |i am |he's |she's |it.s |they're |we're |this is |that.s )/.test(p))
-    return 'কর্তা ও সময়ের সঙ্গে be-এর রূপ মেলান এবং বাক্যের পরের অংশে কী বলা হচ্ছে খেয়াল করুন।';
+    return 'কর্তার সঙ্গে am, is বা are মেলান। পরিচয় দিতে একবচন গণনাযোগ্য পেশার আগে a বা an রাখুন।';
   return 'স্থির অংশটি রেখে ফাঁকা জায়গায় উদাহরণের মতো একই ধরনের শব্দ বা বাক্যাংশ বসান। কাল ও কর্তা মিলিয়ে নিন।';
 }

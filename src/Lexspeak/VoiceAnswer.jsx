@@ -57,10 +57,6 @@ export default function VoiceAnswer({
   onRecordingComplete,
   onReviewed,
   onRecordStart,
-  onRecordEnd,
-  onRecordActive,
-  minPlaybackRatio = 0.93,
-  maxRecordSeconds = 178,
 }) {
   const id = useId();
   const [message, notify] = useState('');
@@ -152,7 +148,6 @@ export default function VoiceAnswer({
       if (!live()) return;
       setAction('');
       setRecording(false);
-      if (mode !== 'dictate') onRecordEnd?.();
       if (!job.recorder && !job.recognition && !job.error) {
         notify('মাইকের অনুমতি দিয়ে আবার চেপে ধরুন অথবা ট্যাপ করে শুরু করুন।');
       }
@@ -272,8 +267,7 @@ export default function VoiceAnswer({
       stream.getAudioTracks()[0]?.addEventListener('ended', job.stop, { once: true });
       job.startedAt = performance.now();
       rec.start();
-      onRecordActive?.();
-      if (onReviewed) job.limit = setTimeout(job.stop, maxRecordSeconds * 1000);
+      if (onReviewed) job.limit = setTimeout(job.stop, 178000);
       setRecording(true);
     } catch (err) {
       if (live()) error(micError(err));
@@ -375,7 +369,7 @@ export default function VoiceAnswer({
                 for (let i = 0; i < player.played.length; i++)
                   listened += player.played.end(i) - player.played.start(i);
                 const duration = Number.isFinite(player.duration) ? player.duration : player.currentTime;
-                if (!listened || listened < duration * minPlaybackRatio) {
+                if (!listened || listened < duration * 0.93) {
                   notify('শুরু থেকে পুরো রেকর্ডটি শুনুন।');
                   return;
                 }

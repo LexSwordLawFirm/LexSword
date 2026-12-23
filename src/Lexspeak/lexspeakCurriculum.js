@@ -631,9 +631,12 @@ function build([title,cue,units],idx){
    const others=rotate(rows,i+1).filter(r=>r.p===p && r.en!==en);
    const alt=others.map(r=>r.en);
    if(day===51 && en==='I need to buy the book.')alt.unshift('I need to by the book.','I buy to need the book.');
-   // The translation prompt refers to en; other options are distractors,
-   // not examples of the requested meaning.
-   return question(bn,en,alt,day*7+i*i+i%2,day===51 && en==='I need to buy the book.' ? "need to-এর পরে buy (কেনা); by দিয়ে কেনা বোঝায় না।" : hint);
+   const detail=alt.slice(0,2).map(phrase=>{
+     const other=others.find(r=>r.en===phrase);
+     if(other)return phrase+' — '+other.bn;
+     return phrase.includes(' by ')?'by দিয়ে কেনা বোঝায় না।':'need to আগে বসে, তার পর buy the book।';
+   });
+   return question(bn,en,alt,day*7+i*i+i%2,hint+' '+detail.join(' '));
  });
  const quiz=rows.map(({en,bn,word,meaning,hint},i)=>{
    const pool=rotate(rows,i+1);
