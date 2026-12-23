@@ -69,7 +69,17 @@ function WordDiff({ text, model }) {
 }
 function Test({ items, form, put, set, speak, feedback }) {
   const a = form.a || {};
-  return items.map((q, i) => {
+  // Shuffle presentation only. Draft and answer keys always keep the original indices.
+  const order = React.useMemo(() => {
+    const ids = items.map((_, i) => i);
+    for (let k = ids.length - 1; k > 0; k--) {
+      const j = Math.floor(Math.random() * (k + 1));
+      [ids[k], ids[j]] = [ids[j], ids[k]];
+    }
+    return ids;
+  }, [items]);
+  return order.map((i, displayed) => {
+    const q = items[i];
     const selected = a[i],
       show = feedback && selected != null;
     return (
@@ -77,7 +87,7 @@ function Test({ items, form, put, set, speak, feedback }) {
         {q.source && <small className="ls-eyebrow">DAY {q.source}</small>}
         <p>
           <b>
-            {i + 1}. {q.q}
+            {displayed + 1}. {q.q}
           </b>
         </p>
         {q.audioText && (
@@ -87,19 +97,19 @@ function Test({ items, form, put, set, speak, feedback }) {
               speak(
                 q.audioText,
                 () => set({ ['heard' + i]: true }),
-                () => set({ ['heard' + i]: 'read' }),
+                () => set({ ['heard' + i]: false, ['retry' + i]: true }),
               )
             }
           >
             <Volume2 size={16} /> শুনুন {form['heard' + i] && '✓'}
           </button>
         )}
-        {form['heard' + i] === 'read' && <p>অডিও চালু হয়নি। লেখাটি পড়ুন — {q.audioText}</p>}
+        {form['retry' + i] && !form['heard' + i] && <p>অডিওটি আবার চালান।</p>}
         <div className="grid sm:grid-cols-3 gap-2 mt-3">
           {q.options.map((o, j) => (
             <button
               key={j}
-              disabled={!!q.audioText && !form['heard' + i]}
+              disabled={!!q.audioText && form['heard' + i] !== true}
               aria-pressed={selected === j}
               className={'ls-option ' + (selected === j ? 'is-selected' : '')}
               onClick={() => put(i, j)}
@@ -119,14 +129,14 @@ function Test({ items, form, put, set, speak, feedback }) {
   });
 }
 const directions = [
-  'প্রথমে বাক্যটি পড়ুন, বাংলা অর্থ বুঝুন, শুনুন এবং সঙ্গে সঙ্গে জোরে বলুন। উচ্চারণের জড়তা কাটাতে প্রতিটি বাক্য মুখে বলুন।',
+  'দশটি বাক্য পড়ে অর্থ বুঝুন, শুনুন ও জোরে বলুন। তারপর নিচে দৈনন্দিন, ভ্রমণ ও কর্মক্ষেত্রে নিজের কথা বলুন।',
   'পুরোনো ও নতুন পাঠ মিলিয়ে উত্তর দিন। ভুল হলে কারণ পড়ে আবার চেষ্টা করুন।',
-  'বাক্যটি শুনে একই ছন্দে বলুন বা লিখুন। দশটি নমুনার শব্দ মিলিয়ে নিন।',
+  'ধীর গতি থেকে স্বাভাবিক গতিতে শুনুন। প্রতিটি বাক্য ছয়বার রেকর্ড করে শুনুন। শেষে যা বলেছেন তা লিখে মিলিয়ে নিন।',
   'বাংলা দেখে ফাঁকা অংশ লিখুন। একাধিক ফাঁক থাকলে উত্তরগুলো একই ঘরে ক্রমানুসারে স্পেস দিয়ে লিখুন।',
   'অর্থ মিলিয়ে বাক্য বাছুন। ভুল খুঁজে ঠিক করুন ও প্রসঙ্গ অনুযায়ী উত্তর দিন।',
   'প্রথমে নিজে অনুবাদ করুন। উত্তর খুলে নমুনা মিলিয়ে প্রয়োজনে সংশোধন করুন। অন্য অনুবাদও সঠিক হতে পারে। এখানে শেখানো বাক্যটি লিখে অনুশীলন শেষ করুন।',
   'শব্দ, শোনা ও বাক্য গঠনের পরীক্ষা। সব প্রশ্নের উত্তর দিন। পাস নম্বর ৮০%।',
-  'দশটি শব্দ বলুন বা লিখুন। এরপর কথোপকথন, কাল্পনিক ভূমিকায় উত্তর ও নিজের বক্তব্য শেষ করুন।',
+  'দৈনন্দিন, ভ্রমণ ও কর্মক্ষেত্রের চর্চা ক্রমানুসারে পাস করুন। এরপর নিজের বক্তব্য ও মূল্যায়ন শেষ করুন।',
 ];
 export default function LessonStepFlow({
   lesson: l,
@@ -141,11 +151,16 @@ export default function LessonStepFlow({
   coach,
   frontier,
   practice,
+  mastery,
+  uid,
+  speed,
 }) {
   const scope = entry.scope,
     day = l.day,
     n = entry.n;
   const [step, go] = useState(review ? 0 : (initialStep ?? (n === 8 ? 0 : n)));
+  const [gate, status] = useState(null);
+  const anchor = useRef(null);
   const [forms, update] = useState(entry.forms || {}),
     [busy, wait] = useState(false),
     [notice, notify] = useState(''),
@@ -209,6 +224,7 @@ export default function LessonStepFlow({
     };
   }, []);
   function navigate(j) {
+    if (j !== step) status(null);
     stopAudio();
     go(j);
     notify('');
@@ -241,41 +257,73 @@ export default function LessonStepFlow({
   const spokenWords = normal(f.words?.text || '').split(' ');
   const missing = rows.filter((r) => !spokenWords.includes(r.word));
   const rating = Object.values(f.rating || {}).reduce((total, v) => total + Number(v), 0);
+  const complete = !current || (gate?.step === step && gate.ready);
   const ready = questions
-    ? questions.every((q, i) => a[i] != null && (!q.audioText || f['heard' + i]))
+    ? questions.every((q, i) => a[i] != null && (!q.audioText || f['heard' + i] === true))
     : step === 7
-      ? f.words?.via &&
-        missing.length === 0 &&
-        min.every((x, i) => a[i]?.via && count(a[i].text) >= x) &&
-        used >= (day <= 10 ? 1 : 3) &&
-        rating >= 12 &&
-        Object.values(f.rating || {}).filter(Number).length === 4
-      : rows.every((r, i) =>
+      ? rating >= 12 && Object.values(f.rating || {}).filter(Number).length === 4
+      : step === 2 ||
+        rows.every((r, i) =>
           step === 0
             ? a[i] === true
-            : step === 2
-              ? shadowDone(a[i], r)
-              : step === 3
-                ? normal(a[i]) === l.fills[i].answer
-                : step === 5
-                  ? a[i]?.seen && heard(a[i].text, r.en)
-                  : false,
+            : step === 3
+              ? normal(a[i]) === l.fills[i].answer
+              : step === 5 && a[i]?.seen && heard(a[i].text, r.en),
         );
+  // Keep v3's original answer format. These fields are built only after the
+  // corresponding recording and transcription tasks have passed on the server.
+  const verified = (active) => {
+    if (review) return active;
+    if (learning) return { ...active, a: listenFlags(active.a, rows) };
+    const saved = gate?.saved || {};
+    if (step === 2)
+      return {
+        ...active,
+        a: Object.fromEntries(
+          rows.map((row, i) => [
+            i,
+            {
+              ...active.a?.[i],
+              text: row.en,
+              via: 'playback',
+              listenCount: 6,
+              recordCount: 6,
+              writingDone: true,
+            },
+          ]),
+        ),
+      };
+    if (step === 5) return { ...active, composition: saved.write };
+    if (step === 7)
+      return {
+        ...active,
+        words: { text: saved.words, via: 'playback' },
+        a: Object.fromEntries(
+          ['story', 'role', 'talk'].map((name, i) => [i, { text: saved[name], via: 'playback' }]),
+        ),
+      };
+    return active;
+  };
   const submit = async () => {
     if (busy) return;
     if (!current) {
       navigate(Math.min(7, step + 1));
       return;
     }
+    if (!complete || !ready) return;
     wait(true);
     try {
       const active = latest.current[step] || {};
-      const payload = learning ? { ...active, a: listenFlags(active.a, rows) } : active;
+      const payload = verified(active);
       if (learning && (rows.length !== 10 || !rows.every((_, i) => payload.a[i] === true))) {
         notify('যে বাক্যগুলোতে টিক নেই সেগুলো শেষ পর্যন্ত শুনুন।');
         return;
       }
       const res = await save('submit', step, payload);
+      if (res.passed) {
+        latest.current = { ...latest.current, [step]: payload };
+        update(latest.current);
+      }
       if (questions) {
         if (upgraded) track({ items: assess(questions, f) });
         result(res);
@@ -318,6 +366,16 @@ export default function LessonStepFlow({
       wait(false);
     }
   };
+  const appliedPractice = (current || [0, 1, 7].includes(step)) && (
+    <div ref={anchor} className="m4-anchor">
+      <AppliedEnglish
+        key={scope + '-' + step}
+        {...{ scope, step, uid, mastery, practice, speed, ctx, review, current }}
+        draft={f}
+        onStatus={status}
+      />
+    </div>
+  );
   const bar = score && (
     <div className={score.passed ? 'ls-correct-box' : 'ls-error-box'}>
       <b>
@@ -373,11 +431,9 @@ export default function LessonStepFlow({
         {bar}
         <fieldset disabled={busy || !!score?.passed} className="space-y-4 min-w-0">
           {!review && step === 0 && <TeachingLesson ctx={ctx} />}
-          {!review && practice && [0, 1, 7].includes(step) && (
-            <AppliedEnglish key={day + '-' + step} day={day} step={step} speak={speak} request={practice} />
-          )}
-          {!review && step === 3 && <ExtraGap ctx={ctx} f={f} change={change} />}
-          {!review && step === 5 && <Writing ctx={ctx} f={f} change={change} />}
+          {!review && !current && step === 3 && <ExtraGap ctx={ctx} f={f} change={change} />}
+          {!review && !current && step === 5 && <Writing ctx={ctx} f={f} change={change} />}
+          {(review || step !== 0) && appliedPractice}
           {!review && step === 7 && <SpeakingWorkshop ctx={ctx} />}
           {questions ? (
             <Test
@@ -467,166 +523,168 @@ export default function LessonStepFlow({
               </p>
             </>
           ) : step === 2 ? (
-            <>
-              <p className="ls3-note">
-                প্রতিটি বাক্যের জন্য একই ক্রম অনুসরণ করুন: একবার শুনুন → চেপে ধরে বা ট্যাপ করে মুখে বলুন ও রেকর্ড করুন। এভাবে
-                ৬ বার শুনে ৬ বার রেকর্ড করুন। তারপর বাক্যটি টাইপ করুন অথবা কথা থেকে লেখা তৈরি করুন। লেখা সঠিক হলে পরের
-                বাক্য খুলবে। সব বাক্য শেষ না হলে পরের ধাপে যেতে পারবেন না।
-              </p>
-              {rows.map((r, i) => {
-                const item = a[i] && typeof a[i] === 'object' ? a[i] : {};
-                const listenCount = Number(item.listenCount || 0);
-                const recordCount = Number(item.recordCount || 0);
-                const written = heard(item.text || '', r.en);
-                const complete = shadowDone(item, r);
-                const previousComplete = rows.slice(0, i).every((prior, j) => shadowDone(a[j], prior));
-                return (
-                  <article
-                    key={i}
-                    className={
-                      'ls-exercise-card border ' +
-                      (complete
-                        ? 'border-emerald-200 bg-[#f0f7f4]'
-                        : !previousComplete
-                          ? 'border-[#dce7e3] bg-[#f3f7f5]'
-                          : 'border-[#d7e2ef] bg-[#f1f6fc]')
-                    }
-                  >
-                    <div className="flex items-center justify-between gap-3 mb-2">
-                      <b>
-                        {i + 1}. {r.en}
-                      </b>
-                      <span className="text-xs font-semibold text-slate-500">
-                        {complete ? (
-                          '✓ সম্পন্ন'
-                        ) : !previousComplete ? (
-                          <>
-                            <Lock size={13} className="inline-block mr-1" /> লক
-                          </>
-                        ) : (
-                          'চলমান'
-                        )}
-                      </span>
-                    </div>
-                    <p className="text-slate-600">{r.bn}</p>
-                    {!previousComplete ? (
-                      <p className="ls3-note mt-3">
-                        আগের বাক্যটির ৬ বার শোনা, ৬ বার রেকর্ড এবং লেখা সম্পন্ন হলে এটি খুলবে।
-                      </p>
-                    ) : complete ? (
-                      <div className="ls-correct-box mt-3">
-                        <b>এই বাক্যটি সম্পন্ন হয়েছে।</b>
-                        <p>শোনা: ৬/৬ · বলা ও রেকর্ড: ৬/৬ · লেখা সম্পন্ন</p>
+            current ? null : (
+              <>
+                <p className="ls3-note">
+                  প্রতিটি বাক্যের জন্য একই ক্রম অনুসরণ করুন: একবার শুনুন → চেপে ধরে বা ট্যাপ করে মুখে বলুন ও রেকর্ড করুন।
+                  এভাবে ৬ বার শুনে ৬ বার রেকর্ড করুন। তারপর বাক্যটি টাইপ করুন অথবা কথা থেকে লেখা তৈরি করুন। লেখা সঠিক
+                  হলে পরের বাক্য খুলবে। সব বাক্য শেষ না হলে পরের ধাপে যেতে পারবেন না।
+                </p>
+                {rows.map((r, i) => {
+                  const item = a[i] && typeof a[i] === 'object' ? a[i] : {};
+                  const listenCount = Number(item.listenCount || 0);
+                  const recordCount = Number(item.recordCount || 0);
+                  const written = heard(item.text || '', r.en);
+                  const complete = shadowDone(item, r);
+                  const previousComplete = rows.slice(0, i).every((prior, j) => shadowDone(a[j], prior));
+                  return (
+                    <article
+                      key={i}
+                      className={
+                        'ls-exercise-card border ' +
+                        (complete
+                          ? 'border-emerald-200 bg-[#f0f7f4]'
+                          : !previousComplete
+                            ? 'border-[#dce7e3] bg-[#f3f7f5]'
+                            : 'border-[#d7e2ef] bg-[#f1f6fc]')
+                      }
+                    >
+                      <div className="flex items-center justify-between gap-3 mb-2">
+                        <b>
+                          {i + 1}. {r.en}
+                        </b>
+                        <span className="text-xs font-semibold text-slate-500">
+                          {complete ? (
+                            '✓ সম্পন্ন'
+                          ) : !previousComplete ? (
+                            <>
+                              <Lock size={13} className="inline-block mr-1" /> লক
+                            </>
+                          ) : (
+                            'চলমান'
+                          )}
+                        </span>
                       </div>
-                    ) : (
-                      <>
-                        <Rhythm row={r} day={day} />
-                        <div className="grid grid-cols-2 gap-2 mt-3">
-                          <div className="rounded-xl border border-[#d8e5f3] bg-[#e8f1fb] p-3 text-center">
-                            <b className="block text-lg">{listenCount}/৬</b>
-                            <small>শোনা</small>
-                          </div>
-                          <div className="rounded-xl border border-[#e9e0cf] bg-[#f7f2e8] p-3 text-center">
-                            <b className="block text-lg">{recordCount}/৬</b>
-                            <small>মুখে বলা ও রেকর্ড</small>
-                          </div>
+                      <p className="text-slate-600">{r.bn}</p>
+                      {!previousComplete ? (
+                        <p className="ls3-note mt-3">
+                          আগের বাক্যটির ৬ বার শোনা, ৬ বার রেকর্ড এবং লেখা সম্পন্ন হলে এটি খুলবে।
+                        </p>
+                      ) : complete ? (
+                        <div className="ls-correct-box mt-3">
+                          <b>এই বাক্যটি সম্পন্ন হয়েছে।</b>
+                          <p>শোনা: ৬/৬ · বলা ও রেকর্ড: ৬/৬ · লেখা সম্পন্ন</p>
                         </div>
-                        {listenCount === recordCount && listenCount < 6 && (
-                          <button
-                            type="button"
-                            className="ls-secondary mt-3"
-                            onClick={() =>
-                              speak(
-                                r.en,
-                                () =>
-                                  put(i, {
-                                    ...item,
-                                    listenCount: Math.min(6, listenCount + 1),
-                                    recordReady: false,
-                                  }),
-                                () => notify('বাক্যটি সম্পূর্ণ শোনা যায়নি। আবার শুনুন।'),
-                              )
-                            }
-                          >
-                            <Volume2 size={17} /> আবার শুনুন · {listenCount + 1} / ৬
-                          </button>
-                        )}
-                        {listenCount > recordCount && recordCount < 6 && (
-                          <div className="mt-3">
-                            <p className="font-semibold text-[#8a5a25] mb-2">
-                              এবার বাক্যটি মুখে বলুন। চেপে ধরে বলুন অথবা ট্যাপ করে রেকর্ড শুরু/বন্ধ করুন।
-                            </p>
-                            <VoiceAnswer
-                              key={recordCount}
-                              recordOnly
-                              value={item}
-                              onChange={(v) => put(i, { ...item, ...v })}
-                              onRecordingComplete={() => put(i, { ...item, recordReady: true })}
-                            />
+                      ) : (
+                        <>
+                          <Rhythm row={r} day={day} />
+                          <div className="grid grid-cols-2 gap-2 mt-3">
+                            <div className="rounded-xl border border-[#d8e5f3] bg-[#e8f1fb] p-3 text-center">
+                              <b className="block text-lg">{listenCount}/৬</b>
+                              <small>শোনা</small>
+                            </div>
+                            <div className="rounded-xl border border-[#e9e0cf] bg-[#f7f2e8] p-3 text-center">
+                              <b className="block text-lg">{recordCount}/৬</b>
+                              <small>মুখে বলা ও রেকর্ড</small>
+                            </div>
                           </div>
-                        )}
-                        {listenCount > recordCount && recordCount < 6 && item.recordReady && (
-                          <div className="mt-3 rounded-xl border border-[#cfe3da] bg-[#edf7f2] p-3">
-                            <p className="font-semibold text-[#176b55] mb-3">
-                              নিজের রেকর্ড শুনে নমুনার জোর ও ছন্দ মিলিয়ে নিন। রেকর্ডটি শুধু এইবারের জন্য।
-                              <Hear text={r.en} speak={speak}>
-                                নমুনা আবার শুনুন
-                              </Hear>
-                            </p>
+                          {listenCount === recordCount && listenCount < 6 && (
                             <button
                               type="button"
-                              className="ls-primary w-full"
+                              className="ls-secondary mt-3"
                               onClick={() =>
-                                put(i, {
-                                  ...item,
-                                  recordReady: false,
-                                  recordCount: Math.min(6, recordCount + 1),
-                                })
+                                speak(
+                                  r.en,
+                                  () =>
+                                    put(i, {
+                                      ...item,
+                                      listenCount: Math.min(6, listenCount + 1),
+                                      recordReady: false,
+                                    }),
+                                  () => notify('বাক্যটি সম্পূর্ণ শোনা যায়নি। আবার শুনুন।'),
+                                )
                               }
                             >
-                              <Check size={17} /> রেকর্ড সম্পন্ন
+                              <Volume2 size={17} /> আবার শুনুন · {listenCount + 1} / ৬
                             </button>
-                          </div>
-                        )}
-                        {listenCount >= 6 && recordCount >= 6 && (
-                          <div className="mt-3">
-                            <p className="font-semibold text-emerald-800 mb-2">
-                              ৬ বার অনুশীলন সম্পন্ন। এবার বাক্যটি নিজে লিখুন অথবা “কথা থেকে লেখা” ব্যবহার করুন।
-                            </p>
-                            <VoiceAnswer
-                              textOnly
-                              target={r.en}
-                              value={item}
-                              onChange={(v) => put(i, { ...item, ...v, writingDone: false })}
-                            />
-                            <p className={written ? 'ls-correct-box mt-2' : 'ls3-note mt-2'}>
-                              {item.text
-                                ? written
-                                  ? 'নমুনা বাক্যের সঙ্গে লেখা মিলে গেছে।'
-                                  : 'শব্দগুলো এখনও মেলেনি। নিচের ইঙ্গিত দেখে ঠিক করুন।'
-                                : 'বাক্যটি লিখুন অথবা কথা থেকে লেখা ব্যবহার করুন।'}
-                            </p>
-                            {item.text && !written && <WordDiff text={item.text} model={r.en} />}
-                            <button
-                              type="button"
-                              className="ls-primary w-full mt-3"
-                              disabled={!written}
-                              onClick={() => put(i, { ...item, via: item.via || 'typed', writingDone: true })}
-                            >
-                              <Check size={17} /> লেখা সম্পন্ন
-                            </button>
-                          </div>
-                        )}
-                      </>
-                    )}
-                  </article>
-                );
-              })}
-              <p className="ls3-note">
-                {rows.filter((r, i) => shadowDone(a[i], r)).length}/{rows.length}টি বাক্য সম্পূর্ণ। সবগুলো শেষ হলে
-                পরের ধাপ খুলবে।
-              </p>
-            </>
+                          )}
+                          {listenCount > recordCount && recordCount < 6 && (
+                            <div className="mt-3">
+                              <p className="font-semibold text-[#8a5a25] mb-2">
+                                এবার বাক্যটি মুখে বলুন। চেপে ধরে বলুন অথবা ট্যাপ করে রেকর্ড শুরু/বন্ধ করুন।
+                              </p>
+                              <VoiceAnswer
+                                key={recordCount}
+                                recordOnly
+                                value={item}
+                                onChange={(v) => put(i, { ...item, ...v })}
+                                onRecordingComplete={() => put(i, { ...item, recordReady: true })}
+                              />
+                            </div>
+                          )}
+                          {listenCount > recordCount && recordCount < 6 && item.recordReady && (
+                            <div className="mt-3 rounded-xl border border-[#cfe3da] bg-[#edf7f2] p-3">
+                              <p className="font-semibold text-[#176b55] mb-3">
+                                নিজের রেকর্ড শুনে নমুনার জোর ও ছন্দ মিলিয়ে নিন। রেকর্ডটি শুধু এইবারের জন্য।
+                                <Hear text={r.en} speak={speak}>
+                                  নমুনা আবার শুনুন
+                                </Hear>
+                              </p>
+                              <button
+                                type="button"
+                                className="ls-primary w-full"
+                                onClick={() =>
+                                  put(i, {
+                                    ...item,
+                                    recordReady: false,
+                                    recordCount: Math.min(6, recordCount + 1),
+                                  })
+                                }
+                              >
+                                <Check size={17} /> রেকর্ড সম্পন্ন
+                              </button>
+                            </div>
+                          )}
+                          {listenCount >= 6 && recordCount >= 6 && (
+                            <div className="mt-3">
+                              <p className="font-semibold text-emerald-800 mb-2">
+                                ৬ বার অনুশীলন সম্পন্ন। এবার বাক্যটি নিজে লিখুন অথবা “কথা থেকে লেখা” ব্যবহার করুন।
+                              </p>
+                              <VoiceAnswer
+                                textOnly
+                                target={r.en}
+                                value={item}
+                                onChange={(v) => put(i, { ...item, ...v, writingDone: false })}
+                              />
+                              <p className={written ? 'ls-correct-box mt-2' : 'ls3-note mt-2'}>
+                                {item.text
+                                  ? written
+                                    ? 'নমুনা বাক্যের সঙ্গে লেখা মিলে গেছে।'
+                                    : 'শব্দগুলো এখনও মেলেনি। নিচের ইঙ্গিত দেখে ঠিক করুন।'
+                                  : 'বাক্যটি লিখুন অথবা কথা থেকে লেখা ব্যবহার করুন।'}
+                              </p>
+                              {item.text && !written && <WordDiff text={item.text} model={r.en} />}
+                              <button
+                                type="button"
+                                className="ls-primary w-full mt-3"
+                                disabled={!written}
+                                onClick={() => put(i, { ...item, via: item.via || 'typed', writingDone: true })}
+                              >
+                                <Check size={17} /> লেখা সম্পন্ন
+                              </button>
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </article>
+                  );
+                })}
+                <p className="ls3-note">
+                  {rows.filter((r, i) => shadowDone(a[i], r)).length}/{rows.length}টি বাক্য সম্পূর্ণ। সবগুলো শেষ হলে
+                  পরের ধাপ খুলবে।
+                </p>
+              </>
+            )
           ) : step === 3 ? (
             rows.map((r, i) => (
               <article key={i} className="ls-exercise-card">
@@ -703,75 +761,79 @@ export default function LessonStepFlow({
             })
           ) : (
             <>
-              <p className="ls3-note">
-                রেকর্ড শুনে বা সরাসরি উত্তর লিখুন। শুধু লেখা সেভ হয়। ‘কথা থেকে লেখা’ অনলাইনে চলতে পারে। ব্যক্তিগত তথ্য
-                বলবেন না।
-              </p>
-              <article className="ls-exercise-card">
-                <b>প্রস্তুতি · বাংলা দেখে আজকের দশটি শব্দ একসঙ্গে বলুন বা লিখুন</b>
-                <p className="mt-2">{rows.map((r) => r.meaning).join(' · ')}</p>
-                <VoiceAnswer
-                  onRecordingComplete={onClip}
-                  min={10}
-                  value={f.words}
-                  onChange={(words) => change({ words })}
-                />
-                <details className="mt-2">
-                  <summary>শব্দগুলো মিলিয়ে নিন</summary>
-                  <p>{rows.map((r) => r.word).join(' · ')}</p>
-                </details>
-                {f.words && (
-                  <p className={missing.length ? warn : 'ls-correct-box'}>
-                    {missing.length
-                      ? 'এখনও মেলেনি — ' + missing.map((r) => r.word).join(', ')
-                      : 'দশটি শব্দই মিলেছে।'}
+              {!current && (
+                <>
+                  <p className="ls3-note">
+                    রেকর্ড শুনে বা সরাসরি উত্তর লিখুন। শুধু লেখা সেভ হয়। ‘কথা থেকে লেখা’ অনলাইনে চলতে পারে। ব্যক্তিগত
+                    তথ্য বলবেন না।
                   </p>
-                )}
-              </article>
-              {[
-                'নিজের অভিজ্ঞতা · ' + l.title,
-                l.role + ' · ' + l.brief,
-                day === 180
-                  ? 'চূড়ান্ত শুনানি · ঘটনা, শর্ত, প্রমাণ, পাল্টা যুক্তি ও প্রতিকারসহ অন্তত ৬০ শব্দ বলুন।'
-                  : 'নিজের বক্তব্য · আজকের প্যাটার্ন দিয়ে একটি দৃশ্য সাজিয়ে বলুন।',
-              ].map((label, i) => (
-                <article key={i} className="ls-exercise-card">
-                  <p>
-                    <b>
-                      {i + 1}. {label}
-                    </b>
-                  </p>
-                  {i !== 2 ? (
-                    <>
-                      <button className="ls-secondary my-2" onClick={() => speak(i ? l.partner : l.cue)}>
-                        <Volume2 size={16} />
-                        {i ? l.partner : l.cue}
-                      </button>
-                      {i === 1 && (
-                        <details>
-                          <summary>একটি নমুনা শুনে নিন</summary>
-                          <button onClick={() => speak(l.model)}>{l.model} 🔊</button>
-                        </details>
-                      )}
-                    </>
-                  ) : (
-                    <>
-                      <p>{l.patterns.join(' / ')}</p>
-                      <p className="text-blue-800">{rows.map((r) => r.word).join(' · ')}</p>
-                      <p>
-                        ব্যবহৃত শব্দ {used} / অন্তত {day <= 10 ? 1 : 3}
+                  <article className="ls-exercise-card">
+                    <b>প্রস্তুতি · বাংলা দেখে আজকের দশটি শব্দ একসঙ্গে বলুন বা লিখুন</b>
+                    <p className="mt-2">{rows.map((r) => r.meaning).join(' · ')}</p>
+                    <VoiceAnswer
+                      onRecordingComplete={onClip}
+                      min={10}
+                      value={f.words}
+                      onChange={(words) => change({ words })}
+                    />
+                    <details className="mt-2">
+                      <summary>শব্দগুলো মিলিয়ে নিন</summary>
+                      <p>{rows.map((r) => r.word).join(' · ')}</p>
+                    </details>
+                    {f.words && (
+                      <p className={missing.length ? warn : 'ls-correct-box'}>
+                        {missing.length
+                          ? 'এখনও মেলেনি — ' + missing.map((r) => r.word).join(', ')
+                          : 'দশটি শব্দই মিলেছে।'}
                       </p>
-                    </>
-                  )}
-                  <p>নিজে অন্তত {min[i]}টি শব্দ বলুন বা লিখুন।</p>
-                  <VoiceAnswer
-                    onRecordingComplete={onClip}
-                    min={min[i]}
-                    value={a[i]}
-                    onChange={(v) => put(i, v)}
-                  />
-                </article>
-              ))}
+                    )}
+                  </article>
+                  {[
+                    'নিজের অভিজ্ঞতা · ' + l.title,
+                    l.role + ' · ' + l.brief,
+                    day === 180
+                      ? 'চূড়ান্ত শুনানি · ঘটনা, শর্ত, প্রমাণ, পাল্টা যুক্তি ও প্রতিকারসহ অন্তত ৬০ শব্দ বলুন।'
+                      : 'নিজের বক্তব্য · আজকের প্যাটার্ন দিয়ে একটি দৃশ্য সাজিয়ে বলুন।',
+                  ].map((label, i) => (
+                    <article key={i} className="ls-exercise-card">
+                      <p>
+                        <b>
+                          {i + 1}. {label}
+                        </b>
+                      </p>
+                      {i !== 2 ? (
+                        <>
+                          <button className="ls-secondary my-2" onClick={() => speak(i ? l.partner : l.cue)}>
+                            <Volume2 size={16} />
+                            {i ? l.partner : l.cue}
+                          </button>
+                          {i === 1 && (
+                            <details>
+                              <summary>একটি নমুনা শুনে নিন</summary>
+                              <button onClick={() => speak(l.model)}>{l.model} 🔊</button>
+                            </details>
+                          )}
+                        </>
+                      ) : (
+                        <>
+                          <p>{l.patterns.join(' / ')}</p>
+                          <p className="text-blue-800">{rows.map((r) => r.word).join(' · ')}</p>
+                          <p>
+                            ব্যবহৃত শব্দ {used} / অন্তত {day <= 10 ? 1 : 3}
+                          </p>
+                        </>
+                      )}
+                      <p>নিজে অন্তত {min[i]}টি শব্দ বলুন বা লিখুন।</p>
+                      <VoiceAnswer
+                        onRecordingComplete={onClip}
+                        min={min[i]}
+                        value={a[i]}
+                        onChange={(v) => put(i, v)}
+                      />
+                    </article>
+                  ))}
+                </>
+              )}
               <div className="ls-exercise-card">
                 <p>
                   নিজের রেকর্ড শুনে নম্বর দিন। ১ মানে প্রায়ই আটকে যাচ্ছেন, ৩ মানে বিরতি নিয়ে বোঝাতে পারেন, ৫ মানে
@@ -797,8 +859,26 @@ export default function LessonStepFlow({
               </div>
             </>
           )}
+          {!review && step === 0 && appliedPractice}
           {(review || step === 6) && <SpokenTest ctx={ctx} f={f} change={change} review={review} />}
         </fieldset>
+        {current && !score?.passed && (
+          <div className="m4-gate" data-ready={!!complete}>
+            <span role="status">{gate?.step === step ? gate.label : 'বাধ্যতামূলক চর্চা লোড হচ্ছে…'}</span>
+            {!complete && (
+              <button className="fp-link" onClick={() => anchor.current?.scrollIntoView({ block: 'start' })}>
+                বাকি চর্চায় যান <ChevronRight size={16} />
+              </button>
+            )}
+            {complete && !ready && (
+              <span>
+                {step === 7
+                  ? 'স্বমূল্যায়নে অন্তত ১২/২০ লাগবে। কম হলে আরও চর্চা করে আবার মূল্যায়ন করুন।'
+                  : 'এবার মূল পাঠের বাকি কাজ শেষ করুন।'}
+              </span>
+            )}
+          </div>
+        )}
         {notice && (
           <p role="alert" className={warn}>
             {notice}
@@ -810,7 +890,11 @@ export default function LessonStepFlow({
               কোর্সে ফিরুন
             </button>
           ) : (
-            <button className="ls-primary" disabled={busy || (!!current && !ready)} onClick={submit}>
+            <button
+              className="ls-primary"
+              disabled={busy || (!!current && (!ready || !complete))}
+              onClick={submit}
+            >
               {busy
                 ? 'সেভ হচ্ছে…'
                 : !current
