@@ -34,3 +34,14 @@
 .ls3-app .pl-recap>p{margin:10px 0}
 .ls3-app .pl-recapitem{display:grid;gap:8px;margin-top:12px;padding:12px;border:1px solid #e0e8ee;border-radius:10px;min-width:0}
 .ls3-app .pl-options{display:grid;gap:6px}
+
+.ls3-app .pl-cue-instruction{font-size:.92rem;color:#456075;margin:0 0 2px}
+.ls3-app .pl-cue-word{display:flex;gap:10px;align-items:center;flex-wrap:wrap;min-width:0}
+.ls3-app .pl-cue-number{font-weight:600;color:#536c7f}
+.ls3-app .pl-cue-word .pl-hear{display:inline-flex;max-width:100%}
+.ls3-app .pl-cue-word .fp-hear{font-size:1.08rem;font-weight:700;color:#164e73}
+.ls3-app .pl-cue-meaning{font-weight:500;color:#243c4f}
+.ls3-app .pl-task.pl-pending,.ls3-app .pl-task.pl-preview{background:#fff;color:#173b55}
+.ls3-app .pl-practice>p.pl-pending{padding:12px 14px;border-radius:10px;background:#edf5fa;color:#24465d}
+.ls3-app .pl-error{display:grid;gap:9px;justify-items:start}
+.ls3-app .pl-technical{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;font-family:monospace;font-size:.85rem}

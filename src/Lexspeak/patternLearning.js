@@ -84,3 +84,12 @@ export function patternLesson(day) {
 }
 
 export const patternComplete = (state, count) => state?.completed === count;
+
+// Visibility of cue words is independent of server progress. Only recording
+// and advancement are gated on a valid, confirmed remote response.
+export function patternTaskState(current, remote, index, active) {
+  if (!current) return 'preview';
+  if (!remote) return 'pending';
+  if (index < remote.completed) return 'finished';
+  return index === remote.completed && index === active ? 'active' : 'locked';
+}
