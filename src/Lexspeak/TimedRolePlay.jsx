@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Mic, Volume2, Check } from 'lucide-react';
 import { stopAudio } from './audioSession';
 
 // Timing is intentionally based on the displayed line, not speech recognition.
@@ -34,7 +35,7 @@ export default function TimedRolePlay({ lines, speak, speed = .9, requiredRole, 
     <div className="fp-actions">{['A','B'].map(r => <button type="button" key={r} disabled={!!requiredRole && requiredRole !== r} className="fp-pill" aria-pressed={role===r} onClick={()=>start(r)}>আমি {r}</button>)}
     <button type="button" className="fp-pill" onClick={()=>{stop();setPhase('idle');setIndex(-1);}}>থামুন</button></div>
     <div className="fp-chat">{lines.map((line,i)=><div key={i} className={i%2?'fp-right':''} style={{border:i===index?'2px solid #398a80':undefined}}><b>{i%2?'B':'A'}</b> <span lang="en">{line}</span></div>)}</div>
-    <p role="status">{phase==='user'?'🎙️ আপনার পালা — বলুন':phase==='partner'?'🔊 অপর পক্ষ বলছে':phase==='done'?'✓ কথোপকথন সম্পন্ন':phase==='error'?'অডিও চালানো যায়নি। নিজের ভূমিকা আবার চাপুন।':'শুরু করতে A অথবা B চাপুন।'}</p>
+    <p role="status" className="ls-teach-status">{phase==='user'?<>আপনার পালা — বলুন <Mic size={18} aria-hidden="true" /></>:phase==='partner'?<>অপর পক্ষ বলছে <Volume2 size={18} aria-hidden="true" /></>:phase==='done'?<>কথোপকথন সম্পন্ন <Check size={18} aria-hidden="true" /></>:phase==='error'?'অডিও চালানো যায়নি। নিজের ভূমিকা আবার চাপুন।':'শুরু করতে A অথবা B চাপুন।'}</p>
     {phase==='user' && <button type="button" className="fp-pill" onClick={()=>{clearTimeout(timer.current);next(index+1,role,generation.current);}}>বলা শেষ →</button>}
     <small>এটি সময়ভিত্তিক অনুশীলন; উচ্চারণ যাচাই করে না।</small>
   </div>;

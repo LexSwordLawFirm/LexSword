@@ -218,13 +218,132 @@
   }
 }
 
-/* Scoped lesson palette; does not affect the rest of LexSword. */
-.ls-teach { display:grid; gap:16px; line-height:1.75; }
-.ls-teach h2 { font-size:1.35rem; font-weight:800; color:#194c49; }
-.ls-teach-card { border:1px solid #dbe5e9; border-radius:16px; padding:16px; margin:12px 0; color:#263c45; }
-.ls-teach-card h3 { font-size:1.12rem; font-weight:750; margin-bottom:10px; }
-.ls-teach-pattern { background:#eef6fc; }
-.ls-teach-vocab { background:#eff8ef; }
-.ls-teach-dialog { background:#f5effb; }
-.ls-teach-example { background:#fffaf0; border-radius:10px; padding:12px; margin:8px 0; }
-.ls-teach-card mark { background:#fce9bc; color:#55421d; padding:2px 5px; border-radius:4px; }
+/* Teaching surfaces only: one muted section tint, neutral inner cards. */
+.ls3-app .ls-teach {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+  min-width: 0;
+  line-height: 1.75;
+  color: #27394b;
+}
+.ls3-app .fp.ls-teach {
+  background: #fff;
+  padding: clamp(14px, 2.5vw, 30px);
+}
+.ls3-app .ls-teach h2 {
+  color: #142d48;
+  font-size: clamp(1.25rem, 2vw, 1.55rem);
+  font-weight: 750;
+  line-height: 1.45;
+  margin: 0;
+}
+.ls3-app .ls-teach > p { margin: -8px 0 0; color: #405469; }
+.ls3-app .ls-teach-card {
+  --lesson-bg: #f1f5fa;
+  --lesson-border: #d5e0eb;
+  --lesson-accent: #466889;
+  background: var(--lesson-bg);
+  border: 1px solid var(--lesson-border);
+  border-top: 3px solid var(--lesson-accent);
+  border-radius: 15px;
+  padding: clamp(16px, 2.4vw, 28px);
+  margin: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  color: #26394b;
+  box-shadow: 0 3px 10px #1c334b08;
+}
+.ls3-app .ls-teach-pattern { --lesson-bg: #edf4fb; --lesson-border: #d2e0ee; --lesson-accent: #577da3; }
+.ls3-app .ls-teach-vocab { --lesson-bg: #edf6f2; --lesson-border: #d3e6df; --lesson-accent: #548677; }
+.ls3-app .ls-teach-dialog { --lesson-bg: #f3f0f8; --lesson-border: #e1dbea; --lesson-accent: #8773a5; }
+.ls3-app .ls-teach-card.ls-teach-example { --lesson-bg: #f8f4eb; --lesson-border: #e8dfcd; --lesson-accent: #a38a59; }
+.ls3-app .ls-teach-situation[data-situation="1"] { --lesson-bg: #edf6f2; --lesson-border: #d3e6df; --lesson-accent: #548677; }
+.ls3-app .ls-teach-situation[data-situation="2"] { --lesson-bg: #f3f0f8; --lesson-border: #e1dbea; --lesson-accent: #8773a5; }
+.ls3-app .ls-teach-card h3 {
+  font-size: clamp(1.05rem, 1.6vw, 1.23rem);
+  font-weight: 750;
+  line-height: 1.5;
+  color: #20364d;
+  margin: 0;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--lesson-border);
+}
+.ls3-app .ls-teach-card p { margin: 0; line-height: 1.75; }
+.ls3-app .ls-teach-card .ls-teach-example:not(.ls-teach-card),
+.ls3-app .ls-teach-card.ls-teach-example > div,
+.ls3-app .ls-teach-card .m4-panel,
+.ls3-app .ls-teach-card .ap-stack > details {
+  background: #fff;
+  border: 1px solid var(--lesson-border);
+  border-radius: 11px;
+  padding: clamp(12px, 1.8vw, 18px);
+  margin: 0;
+  min-width: 0;
+}
+.ls3-app .ls-teach-card .ls-teach-example > p + p { margin-top: 7px; }
+.ls3-app .ls-teach-card .ls-teach-example > .fp-hear + p { margin-top: 7px; }
+.ls3-app .ls-teach-card .ls-teach-card { background: #fff; border-top-width: 1px; box-shadow: none; }
+.ls3-app .ls-teach-card mark {
+  background: #fbefd3;
+  color: #654c20;
+  border-radius: 4px;
+  padding: 2px 5px;
+}
+.ls3-app .ls-teach-card .fp-hear {
+  background: #fff;
+  color: #21476d;
+  border: 1px solid #d4dfe9;
+  border-radius: 9px;
+  padding: 10px 12px;
+  min-height: 44px;
+  max-width: 100%;
+  gap: 10px;
+  justify-content: space-between;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.55;
+  box-shadow: 0 1px 2px #22364d06;
+}
+.ls3-app .ls-teach-card .fp-hear > span { min-width: 0; overflow-wrap: anywhere; }
+.ls3-app .ls-teach-card .fp-hear:not(:disabled):hover { background: #f4f8fc; border-color: #90aac3; }
+.ls3-app .ls-teach-card .fp-hear:focus-visible { outline: 2px solid #527ca4; outline-offset: 3px; }
+.ls3-app .ls-teach-card .fp-hear[aria-pressed="true"] { background: #155d54; color: #fff; border-color: #155d54; }
+.ls3-app .ls-teach-card .fp-hear[data-done="true"]:not([aria-pressed="true"]) { background: #edf7f1; color: #155548; border-color: #bdd9cb; }
+.ls3-app .ls-teach-card .fp-hear:disabled { opacity: .6; }
+.ls3-app .ls-teach-audio > .ls-audio-icon { flex: none; margin-left: 3px; vertical-align: middle; }
+.ls3-app .ls-teach-card .fp-chat { display: grid; gap: 10px; min-width: 0; }
+.ls3-app .ls-teach-card .fp-chat > div {
+  margin: 0;
+  padding: 10px 12px;
+  background: #fff;
+  border: 1px solid var(--lesson-border);
+  border-radius: 11px;
+  align-items: center;
+  min-width: 0;
+}
+.ls3-app .ls-teach-card .fp-chat > div > b {
+  flex: none;
+  font-size: .85rem;
+  color: #284765;
+  background: #e9eff6;
+  border-radius: 7px;
+  padding: 4px 9px;
+}
+.ls3-app .ls-teach-card .fp-chat > div.fp-right { background: #f9fcfa; justify-content: flex-end; }
+.ls3-app .ls-teach-card .fp-chat > div.fp-right > b { color: #245b4d; background: #e2f1e9; }
+.ls3-app .ls-teach-card .fp-chat .fp-hear { background: transparent; border-color: transparent; box-shadow: none; padding: 6px 8px; }
+.ls3-app .ls-teach-card .fp-chat .fp-hear:hover { background: #edf4fa; }
+.ls3-app .ls-teach-card .m4-lines > div { align-items: center; }
+.ls3-app .ls-teach-status { display: flex; align-items: center; gap: 8px; color: #284765; }
+@media (max-width: 600px) {
+  .ls3-app .fp.ls-teach { padding: 10px; }
+  .ls3-app .ls-teach { gap: 16px; }
+  .ls3-app .ls-teach-card { padding: 14px; gap: 11px; border-radius: 12px; }
+  .ls3-app .ls-teach-card .ls-teach-example:not(.ls-teach-card) { padding: 12px; }
+  .ls3-app .ls-teach-card .fp-chat > div { padding: 7px; gap: 5px; }
+  .ls3-app .ls-teach-card .fp-hear { padding: 9px 10px; gap: 7px; }
+  .ls3-app .ls-teach-card .m4-lines > div { margin-left: 0; margin-right: 0; }
+}

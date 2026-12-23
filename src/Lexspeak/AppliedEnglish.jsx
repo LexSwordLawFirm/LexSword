@@ -67,14 +67,15 @@ function Listen({ audio, text, done, label, onEnd, rate }) {
   return (
     <button
       type="button"
-      className="fp-hear m4-clip"
+      className="fp-hear m4-clip ls-teach-audio"
+      title={active ? "অডিও থামান" : "উচ্চারণ শুনুন"}
       aria-pressed={active}
       disabled={!audio.ready}
       data-done={done}
       onClick={() => audio.play(text, onEnd, rate)}
     >
-      {active ? <Square size={15} fill="currentColor" /> : <Volume2 size={17} />}
       <span>{label || <span lang="en">{text}</span>}</span>
+      {active ? <Square className="ls-audio-icon" size={15} fill="currentColor" aria-hidden="true" /> : <Mic className="ls-audio-icon" size={18} aria-hidden="true" />}
       {done && <Check size={16} aria-label="শোনা হয়েছে" />}
     </button>
   );
@@ -1007,12 +1008,12 @@ export default function AppliedEnglish({
       )}
       {step === 0 && !review && <section className="ls-teach">
         <h3>তিনটি পরিস্থিতি — অনুশীলনের আগে শেখা</h3>
-        {state.scenes.map((scene,i)=><article key={i} className="ls-teach-card ls-teach-pattern">
+        {state.scenes.map((scene,i)=><article key={i} className="ls-teach-card ls-teach-pattern ls-teach-situation" data-situation={i}>
           <h3>{contexts[i]}</h3>
           <Study day={day} scene={scene} book={state.book} which={i} speed={speed} teaching/>
           <p>উপরের গঠনটি ব্যবহার করে বাক্যগুলি বুঝুন। শব্দগুলির অর্থ পড়ে উচ্চারণ শুনুন।</p>
           <div className="ls-teach-card ls-teach-dialog"><b>পরবর্তী পাল্টা প্রশ্নের নমুনা</b>
-          {(state.book.dialogs[i].surprise || []).map((line,j)=><p key={j}><button type="button" className="fp-hear" onClick={()=>ctx.speak(line)}>{line} 🔊</button></p>)}</div>
+          {(state.book.dialogs[i].surprise || []).map((line,j)=><p key={j}><button type="button" className="fp-hear ls-teach-audio" title="উচ্চারণ শুনুন" onClick={()=>ctx.speak(line)}><span lang="en">{line}</span><Mic className="ls-audio-icon" size={18} aria-hidden="true" /></button></p>)}</div>
         </article>)}
       </section>}
       {step === 0 && !review && !done && !state.preview && (

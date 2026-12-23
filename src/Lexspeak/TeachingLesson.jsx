@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Volume2, ArrowRight, Headphones, BookOpen } from 'lucide-react';
+import { Mic, ArrowRight, Headphones, BookOpen } from 'lucide-react';
 import { normal } from './lexspeakCurriculum';
 import {
   names,
@@ -19,9 +19,9 @@ import './fluency.css';
 export const clock = (n) => Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
 export function Hear({ text, speak, children }) {
   return (
-    <button type="button" className="fp-hear" onClick={() => speak(text)}>
-      <Volume2 size={16} />
+    <button type="button" className="fp-hear ls-teach-audio" title="উচ্চারণ শুনুন" onClick={() => speak(text)}>
       <span lang="en">{children || text}</span>
+      <Mic className="ls-audio-icon" size={18} aria-hidden="true" />
     </button>
   );
 }
