@@ -92,6 +92,7 @@ function Dialogue({ audio, x, role, onEnd, listened }) {
           বিস্তারিত
         </button>
       </div>
+      {x.meaning && <p><b>সংলাপের বাংলা সূত্র:</b> {x.meaning}</p>}
       <div className="m4-lines">
         {x.dialog.slice(0, showFull ? 5 : 2).map((line, i) => (
           <div key={i} data-role={i % 2 ? 'b' : 'a'}>
@@ -149,12 +150,7 @@ function Bank({ g, audio, x, all = true, teaching = false }) {
         <strong lang="en">{g.pattern}</strong>
         <p>{reasonFor(g)}</p>
       </div>
-      {g.lines.map((t, i) => (
-        <React.Fragment key={t}>
-          <Listen text={t} audio={audio} />
-          {!i && <small>{x.meaning}</small>}
-        </React.Fragment>
-      ))}
+      {g.lines.map(t => <Listen key={t} text={t} audio={audio} />)}
       <b>একসঙ্গে বলুন</b>
       {g.chunks.map((t) => (
         <Listen key={t} text={t} audio={audio} />
@@ -671,7 +667,7 @@ function Task({ state, ctx, send, task: t, ...props }) {
         )}
       {type === 'repair' && (
         <div className="m4-panel">
-          <p>{i < 12 ? t.term?.[1] : i === 13 ? body.tip : i === 14 ? 'শব্দগুলোর ক্রম খেয়াল করুন।' : x.meaning}</p>
+          <p>{i < 12 ? t.term?.[1] : i === 13 ? body.tip : i === 14 ? 'শব্দগুলোর ক্রম খেয়াল করুন।' : reasonFor(g)}</p>
           {i < 12 && <small>আজকের শব্দপরিবার · {body.family}</small>}
         </div>
       )}
@@ -684,7 +680,6 @@ function Task({ state, ctx, send, task: t, ...props }) {
             <div className="ap-stack">
               <small>{i < 4 ? 'বাক্য ' + ratio(i + 1, 4) : 'কথার অংশ ' + ratio(i - 3, 2)}</small>
               <Listen audio={audio} text={t.sound} onEnd={() => send({ heard: true, text: t.sound })} />
-              {i === 0 && <p>{x.meaning}</p>}
               <small>শেষ পর্যন্ত শুনলে পরেরটি খুলবে। মাঝপথে থামাতে আরেকবার চাপুন।</small>
             </div>
           ) : (
@@ -1012,7 +1007,6 @@ export default function AppliedEnglish({
         {state.scenes.map((scene,i)=><article key={i} className="ls-teach-card ls-teach-pattern ls-teach-situation" data-situation={i}>
           <h3>{contexts[i]}</h3>
           <Study day={day} scene={scene} book={state.book} which={i} speed={speed} teaching/>
-          <p>উপরের গঠনটি ব্যবহার করে বাক্যগুলি বুঝুন। শব্দগুলির অর্থ পড়ে উচ্চারণ শুনুন।</p>
           <div className="ls-teach-card ls-teach-dialog"><b>পরবর্তী পাল্টা প্রশ্নের নমুনা</b>
           {(state.book.dialogs[i].surprise || []).map((line,j)=><p key={j}><button type="button" className="fp-hear ls-teach-audio" title="উচ্চারণ শুনুন" onClick={()=>ctx.speak(line)}><span lang="en">{line}</span><Mic className="ls-audio-icon" size={18} aria-hidden="true" /></button></p>)}</div>
         </article>)}
@@ -1036,12 +1030,10 @@ export default function AppliedEnglish({
       )}
       {step === 0 && !review && (
         <details>
-          <summary>আজকের শব্দপরিবার ও গঠন</summary>
+          <summary>আজকের শব্দপরিবার</summary>
           <div className="m4-panel">
             <b lang="en">{state.book.family}</b>
             <p>রূপ বদলালে অর্থ বা কাজ কীভাবে বদলায় দেখুন। দুটি রূপ দিয়ে আলাদা বাক্য বলুন।</p>
-            <p>{ctx.l.rule}</p>
-            <p>{ctx.l.patterns.join(' / ')}</p>
           </div>
         </details>
       )}

@@ -79,16 +79,19 @@ function Test({ items, form, put, set, speak, feedback }) {
     }
     return ids;
   }, [items]);
+  const shownExplanations = new Set();
   return order.map((i, displayed) => {
     const q = items[i];
     const selected = a[i],
       show = feedback && selected != null;
+    const showExplanation = show && q.why && !shownExplanations.has(q.why);
+    if (showExplanation) shownExplanations.add(q.why);
     return (
       <article key={i} className="ls-exercise-card">
         {q.source && <small className="ls-eyebrow">DAY {q.source}</small>}
         <p>
           <b>
-            {displayed + 1}. {q.q}
+            {displayed + 1}. {q.displayQ || q.q}
           </b>
         </p>
         {q.audioText && (
@@ -122,7 +125,7 @@ function Test({ items, form, put, set, speak, feedback }) {
         {show && (
           <div className={selected === q.answer ? 'ls-correct-box' : 'ls-error-box'}>
             <b>{selected === q.answer ? 'অভিনন্দন, সঠিক!' : 'আবার দেখুন। সঠিক উত্তর — ' + q.options[q.answer]}</b>
-            <p>{q.why}</p>
+            {showExplanation && <p>{q.why}</p>}
           </div>
         )}
       </article>
@@ -670,8 +673,7 @@ export default function LessonStepFlow({
                 </button>
                 {f['check' + i] && (
                   <p className={normal(a[i]) === l.fills[i].answer ? 'ls-correct-box' : 'ls-error-box'}>
-                    {normal(a[i]) === l.fills[i].answer ? 'সঠিক!' : 'ফাঁকে লিখুন — ' + l.fills[i].answer} · {r.en}{' '}
-                    {r.hint}
+                    {normal(a[i]) === l.fills[i].answer ? 'সঠিক!' : 'ফাঁকে লিখুন — ' + l.fills[i].answer + ' · ' + r.en}
                   </p>
                 )}
               </article>
@@ -711,7 +713,6 @@ export default function LessonStepFlow({
                         {r.en}
                       </b>
                       {!match && <WordDiff text={val.text} model={r.en} />}
-                      <p>{r.hint}</p>
                     </div>
                   )}
                 </article>

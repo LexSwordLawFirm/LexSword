@@ -5,6 +5,7 @@ import TimedRolePlay from './TimedRolePlay';
 import VoiceAnswer from './VoiceAnswer';
 import { stopAudio } from './audioSession';
 import { contexts } from './masteryModel';
+import { normal } from './lexspeakCurriculum';
 import { inspectStudioClip, studioClock, studioSeconds } from './studioRules';
 import './studio.css';
 
@@ -12,20 +13,41 @@ const unique = (xs) => [...new Set(xs.filter(Boolean))];
 const criteria = ['স্পষ্ট উচ্চারণ','সাবলীলতা','সঠিক বাক্য','শেখা শব্দ ও বিষয়বস্তু'];
 export function SituationRevision({ ctx, scenes, book }) {
   if (!scenes?.length || !book) return null;
+  const seenLines = new Set([
+    ...ctx.l.rows.map(r=>r.en), ...ctx.course.examples.map(r=>r.en),
+    ...ctx.course.dialogue.flatMap(d=>[...d.lines,d.model]),
+    ctx.l.partner,ctx.l.model
+  ].filter(Boolean).map(normal));
+  const seenGlosses = new Set([...ctx.l.rows,...ctx.course.words].map(r=>normal(r.word)+'|'+r.meaning.trim()));
+  const newLines = (lines) => unique(lines).filter(line=>{
+    const k=normal(line); if(seenLines.has(k))return false; seenLines.add(k); return true;
+  });
+  const newWords = (words) => words.filter(([w,b])=>{
+    const k=normal(w)+'|'+b.trim(); if(seenGlosses.has(k))return false; seenGlosses.add(k); return true;
+  });
   return <section className="ls-teach">
     <h3>তিন পরিস্থিতিতে শেখা ভাষা</h3>
     {scenes.map((g,i)=>{
       const d=book.dialogs?.[i];
+      const words=newWords(g.words||[]);
+      // A dialogue is a complete conversational unit: keep its full sequence,
+      // even when an individual line has already been heard in a different context.
+      (d?.dialog||[]).forEach(line=>seenLines.add(normal(line)));
+      const samples=newLines([...(g.lines||[]),...(g.chunks||[])]);
+      const variants=newLines([...(d?.style||[]),...(d?.surprise||[])]);
       return <article className="ls-teach-card ls-teach-pattern ls-teach-situation" data-situation={i} key={i}>
         <h3>{contexts[i]}</h3><p>{g.task}</p><strong lang="en">{g.pattern}</strong>
-        <p>{d?.meaning}</p>
-        <div className="st-wordgrid">{(g.words||[]).map(([w,b],j)=><div key={j}><Hear text={w} speak={ctx.speak}/><span>{b}</span></div>)}</div>
-        {unique([...(g.lines||[]),...(g.chunks||[]),...(d?.dialog||[]),...(d?.style||[]),...(d?.surprise||[])]).map((line,j)=><Hear key={j} text={line} speak={ctx.speak}/>)}
+        {!!words.length&&<div className="st-wordgrid">{words.map(([w,b],j)=><div key={j}><Hear text={w} speak={ctx.speak}/><span>{b}</span></div>)}</div>}
+        {samples.map((line,j)=><Hear key={j} text={line} speak={ctx.speak}/>)}
+        {!!d?.dialog?.length&&<><h4>সংলাপ</h4><div className="fp-chat">{d.dialog.map((line,j)=><div key={j} className={j%2?'fp-right':''}><b>{j%2?'B':'A'}</b><Hear text={line} speak={ctx.speak}/></div>)}</div>
+          {d.meaning&&<p><b>সংলাপের বাংলা সূত্র:</b> {d.meaning}</p>}</>}
+        {!!variants.length&&<><h4>পাল্টা প্রশ্ন ও ভদ্র ভাষা</h4>{variants.map((line,j)=><Hear key={j} text={line} speak={ctx.speak}/>)}</>}
       </article>;
     })}
-    <article className="ls-teach-card ls-teach-vocab"><h3>শব্দপরিবার ও প্রাসঙ্গিক বাক্য</h3><p>{book.family}</p>
-      {unique([book.reply,book.follow,book.close]).map(line=><Hear key={line} text={line} speak={ctx.speak}/>)}
-      <p>{book.tip}</p><p>{book.stems?.join(" · ")}</p><p lang="en">{book.gap?.replace("____",book.right||"")}</p>
+    <article className="ls-teach-card ls-teach-vocab"><h3>শব্দপরিবার</h3><p>{book.family}</p>
+      {book.tip && !ctx.l.patternExplanations.includes(book.tip) && <p>{book.tip}</p>}
+      {!!book.stems?.length && <p>{book.stems.join(" · ")}</p>}
+      {newLines([book.reply,book.follow,book.close]).map(line=><Hear key={line} text={line} speak={ctx.speak}/>)}
     </article>
   </section>;
 }

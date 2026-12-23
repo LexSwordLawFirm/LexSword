@@ -70,7 +70,7 @@ export function ExtraGap({ ctx, f, change }) {
   return (
     <article className="fp">
       <b>ব্যাকরণ ও প্রসঙ্গ · বাড়তি চর্চা</b>
-      <p>{s.gist}</p>
+      <p>{s.replyBn}</p>
       <label>
         {s.gap}
         <input
