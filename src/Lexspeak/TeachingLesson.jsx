@@ -294,7 +294,7 @@ export default function TeachingLesson({ ctx, revision = false, listened, onList
     {l.custom && <div className="ls-explanation-box">{l.rule}</div>}
     {l.patterns.map((pattern,p)=><article className="ls-teach-card ls-teach-pattern" key={p}>
       <h3>গঠন {p+1}: <span lang="en">{pattern}</span></h3>
-      <h4>শব্দ ও অর্থ</h4><div className="ls-teach-example">{l.rows.filter(r=>r.p===p).map(r=><div key={r.word}><Hear text={r.word} speak={speak}/> — {r.meaning}{day===1 && !revision && <button type="button" className="ls-secondary ls-spell" onClick={()=>speak(r.word.toUpperCase().split("").join(", "))}>বানান</button>}</div>)}</div>
+      <h4>শব্দ ও অর্থ</h4><div className="ls-teach-example" style={{display:"grid",rowGap:10}}>{l.rows.filter(r=>r.p===p).map(r=><div key={r.word}><Hear text={r.word} speak={speak}/> — {r.meaning}{day===1 && !revision && <button type="button" className="ls-secondary ls-spell" onClick={()=>speak(r.word.toUpperCase().split("").join(", "))}>বানান</button>}</div>)}</div>
       <h4>বাক্য তৈরির নিয়ম</h4>
       <p>{l.patternExplanations[p]}</p>
       <p>বাক্যের স্থির অংশ একই রাখুন। নিচের উদাহরণে রঙিন শব্দটি বদলালে অর্থ কীভাবে বদলায় খেয়াল করুন।</p>
