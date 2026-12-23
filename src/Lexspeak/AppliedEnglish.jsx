@@ -19,7 +19,6 @@ import {
 } from './masteryModel';
 import { useSituationAudio } from './situationAudio';
 import { audioEvidence, localClips } from './recording';
-import TimedRolePlay from './TimedRolePlay';
 import { Rhythm } from './TeachingLesson';
 import './mastery.css';
 
@@ -67,15 +66,14 @@ function Listen({ audio, text, done, label, onEnd, rate }) {
   return (
     <button
       type="button"
-      className="fp-hear m4-clip ls-teach-audio"
-      title={active ? "অডিও থামান" : "উচ্চারণ শুনুন"}
+      className="fp-hear m4-clip"
       aria-pressed={active}
       disabled={!audio.ready}
       data-done={done}
       onClick={() => audio.play(text, onEnd, rate)}
     >
+      {active ? <Square size={15} fill="currentColor" /> : <Volume2 size={17} />}
       <span>{label || <span lang="en">{text}</span>}</span>
-      {active ? <Square className="ls-audio-icon" size={15} fill="currentColor" aria-hidden="true" /> : <Mic className="ls-audio-icon" size={18} aria-hidden="true" />}
       {done && <Check size={16} aria-label="শোনা হয়েছে" />}
     </button>
   );
@@ -92,7 +90,6 @@ function Dialogue({ audio, x, role, onEnd, listened }) {
           বিস্তারিত
         </button>
       </div>
-      {x.meaning && <p><b>সংলাপের বাংলা সূত্র:</b> {x.meaning}</p>}
       <div className="m4-lines">
         {x.dialog.slice(0, showFull ? 5 : 2).map((line, i) => (
           <div key={i} data-role={i % 2 ? 'b' : 'a'}>
@@ -142,7 +139,7 @@ function Dialogue({ audio, x, role, onEnd, listened }) {
     </div>
   );
 }
-function Bank({ g, audio, x, all = true, teaching = false }) {
+function Bank({ g, audio, x, all = true }) {
   return (
     <div className="ap-stack">
       <div className="m4-panel">
@@ -150,12 +147,17 @@ function Bank({ g, audio, x, all = true, teaching = false }) {
         <strong lang="en">{g.pattern}</strong>
         <p>{reasonFor(g)}</p>
       </div>
-      {g.lines.map(t => <Listen key={t} text={t} audio={audio} />)}
+      {g.lines.map((t, i) => (
+        <React.Fragment key={t}>
+          <Listen text={t} audio={audio} />
+          {!i && <small>{x.meaning}</small>}
+        </React.Fragment>
+      ))}
       <b>একসঙ্গে বলুন</b>
       {g.chunks.map((t) => (
         <Listen key={t} text={t} audio={audio} />
       ))}
-      <details open={teaching || undefined}>
+      <details>
         <summary>শব্দ ও অর্থ · {bn(g.words.length)}টি</summary>
         <div className="ap-stack">
           {g.words.map(([w, v]) => (
@@ -258,17 +260,16 @@ function Review({ day, request, speed }) {
     </details>
   );
 }
-function Study({ day, scene, which, speed, book, teaching = false }) {
+function Study({ day, scene, which, speed, book }) {
   const audio = useSituationAudio(day, speed);
   const [draft, set] = useState({});
   return (
     <>
       <SoundNotice audio={audio} />
-      <Bank audio={audio} g={scene} x={book.dialogs[which]} teaching={teaching} />
-      {!teaching && <>
+      <Bank audio={audio} g={scene} x={book.dialogs[which]} />
       <b>{tasks[Math.floor((day - 1) / 30)]}</b>
       <VoiceAnswer value={draft} min={day <= 30 ? 2 : day <= 90 ? 5 : 10} onChange={set} />
-      <small>নিজে চর্চা করে নিন। এতে সেভ করা ফল বদলাবে না।</small></>}
+      <small>নিজে চর্চা করে নিন। এতে সেভ করা ফল বদলাবে না।</small>
     </>
   );
 }
@@ -623,7 +624,6 @@ function Task({ state, ctx, send, task: t, ...props }) {
   const [heard, mark] = useState(false),
     [failure, warn] = useState('');
   const [hint, show] = useState(false);
-  const [roleDone, setRoleDone] = useState(false);
   const { g, type, s, i, dialog: x, body } = t;
   const echo = type === 'echo',
     shadow = type === 'shadow';
@@ -644,7 +644,7 @@ function Task({ state, ctx, send, task: t, ...props }) {
   const role = ['roleA', 'roleB'].includes(type);
   const dialoguePrompt = ['opinion', 'ask', 'paraphrase', 'quiz'].includes(type);
   const showSound = dialoguePrompt || !!t.sound || t.active || t.checkpoint || ['back', 'past'].includes(type);
-  const record = t.spoken && (!t.needPlay || heard) && (!role || roleDone);
+  const record = t.spoken && (!t.needPlay || heard);
   return (
     <div className="ap-stack">
       {showSound && <SoundNotice audio={audio} />}
@@ -667,7 +667,7 @@ function Task({ state, ctx, send, task: t, ...props }) {
         )}
       {type === 'repair' && (
         <div className="m4-panel">
-          <p>{i < 12 ? t.term?.[1] : i === 13 ? body.tip : i === 14 ? 'শব্দগুলোর ক্রম খেয়াল করুন।' : reasonFor(g)}</p>
+          <p>{i < 12 ? t.term?.[1] : i === 13 ? body.tip : i === 14 ? 'শব্দগুলোর ক্রম খেয়াল করুন।' : x.meaning}</p>
           {i < 12 && <small>আজকের শব্দপরিবার · {body.family}</small>}
         </div>
       )}
@@ -680,6 +680,7 @@ function Task({ state, ctx, send, task: t, ...props }) {
             <div className="ap-stack">
               <small>{i < 4 ? 'বাক্য ' + ratio(i + 1, 4) : 'কথার অংশ ' + ratio(i - 3, 2)}</small>
               <Listen audio={audio} text={t.sound} onEnd={() => send({ heard: true, text: t.sound })} />
+              {i === 0 && <p>{x.meaning}</p>}
               <small>শেষ পর্যন্ত শুনলে পরেরটি খুলবে। মাঝপথে থামাতে আরেকবার চাপুন।</small>
             </div>
           ) : (
@@ -711,7 +712,7 @@ function Task({ state, ctx, send, task: t, ...props }) {
               </button>
             </>
           )}
-          {role && <TimedRolePlay lines={x.dialog} speak={(line,done,fail)=>audio.ready ? audio.play(line,done,props.speed) : speak(line,done,fail)} speed={props.speed} requiredRole={type.slice(-1)} onComplete={()=>setRoleDone(true)} />}
+          {role && <Dialogue audio={audio} x={x} role={type.slice(-1)} />}
           {type === 'both' && (
             <p>শুরু করুন, উত্তর দিন, একটি প্রশ্ন করে বিস্তারিত তথ্য দিন। দুই কণ্ঠের মাঝে ছোট বিরতি রাখুন।</p>
           )}
@@ -816,7 +817,7 @@ function Task({ state, ctx, send, task: t, ...props }) {
           {record ? (
             <Record {...{ task: t, ctx, state, send, heard, ...props }} />
           ) : t.spoken ? (
-            <small>{role ? "আগে সময়ভিত্তিক সংলাপ শেষ করুন, তারপর নিজের রেকর্ড দিয়ে বাধ্যতামূলক কাজ সেভ করুন।" : "রেকর্ড খুলতে আগে সম্পূর্ণ নমুনা শুনুন।"}</small>
+            <small>রেকর্ড খুলতে আগে সম্পূর্ণ নমুনা শুনুন।</small>
           ) : null}
         </>
       )}
@@ -880,12 +881,12 @@ export default function AppliedEnglish({
       : done
         ? state.route.length
           ? 'বাধ্যতামূলক চর্চা সম্পন্ন · ' + ratio(state.pos, state.route.length)
-          : step === 7 ? 'আগের বাধ্যতামূলক চর্চা সম্পন্ন' : 'তিনটি পরিস্থিতি সম্পন্ন · রিকলের প্রশ্নগুলোর উত্তর দিন।'
+          : 'তিনটি পরিস্থিতি সম্পন্ন · রিকলের প্রশ্নগুলোর উত্তর দিন।'
         : 'চর্চা ' + ratio(state.pos, state.route.length) + ' · বাকি আছে ' + task.title;
   const saved = state?.saved;
   useEffect(() => {
-    if (current) onStatus({ ready: done, label, step, saved, ...(step === 7 ? { book: state?.book, scenes: state?.scenes } : {}) });
-  }, [step, current, done, label, onStatus, saved, state?.book, state?.scenes]);
+    if (current) onStatus({ ready: done, label, step, saved });
+  }, [step, current, done, label, onStatus, saved]);
   const scroll = () => requestAnimationFrame(() => anchor.current?.scrollIntoView({ block: 'start' }));
   const sync = React.useCallback(
     async (action = null) => {
@@ -915,13 +916,11 @@ export default function AppliedEnglish({
             select(null);
           } else if (r.passed) notify(r.grade != null ? 'স্বমূল্যায়ন ' + bn(r.grade) + '% · গৃহীত' : 'সেভ হয়েছে');
           if (r.error === 'rubric') focus(action.rates.indexOf(Math.min(...action.rates)));
-          scroll();
         } else select(r.preview ? 0 : null);
         return r;
       } catch (e) {
         if (version === owner.current) {
           warn(errorText(e));
-          scroll();
         }
       } finally {
         if (version === owner.current) {
@@ -959,7 +958,6 @@ export default function AppliedEnglish({
         {issue || <small role="status">চর্চা লোড হচ্ছে…</small>}
       </section>
     );
-  if (step === 7 && current && done && !review) return null;
   const title = heading(task, step, day, review);
   const showTabs = !review && ([0, 1, 7].includes(step) || !!task?.active);
   const opened = state.scenes.length;
@@ -1002,15 +1000,6 @@ export default function AppliedEnglish({
           <progress aria-label="এই ধাপের চর্চা" value={state.pos} max={state.route.length} />
         </div>
       )}
-      {step === 0 && !review && <section className="ls-teach">
-        <h3>তিনটি পরিস্থিতি — অনুশীলনের আগে শেখা</h3>
-        {state.scenes.map((scene,i)=><article key={i} className="ls-teach-card ls-teach-pattern ls-teach-situation" data-situation={i}>
-          <h3>{contexts[i]}</h3>
-          <Study day={day} scene={scene} book={state.book} which={i} speed={speed} teaching/>
-          <div className="ls-teach-card ls-teach-dialog"><b>পরবর্তী পাল্টা প্রশ্নের নমুনা</b>
-          {(state.book.dialogs[i].surprise || []).map((line,j)=><p key={j}><button type="button" className="fp-hear ls-teach-audio" title="উচ্চারণ শুনুন" onClick={()=>ctx.speak(line)}><span lang="en">{line}</span><Mic className="ls-audio-icon" size={18} aria-hidden="true" /></button></p>)}</div>
-        </article>)}
-      </section>}
       {step === 0 && !review && !done && !state.preview && (
         <details>
           <summary>আজ কীভাবে এগোবেন</summary>
@@ -1030,10 +1019,12 @@ export default function AppliedEnglish({
       )}
       {step === 0 && !review && (
         <details>
-          <summary>আজকের শব্দপরিবার</summary>
+          <summary>আজকের শব্দপরিবার ও গঠন</summary>
           <div className="m4-panel">
             <b lang="en">{state.book.family}</b>
             <p>রূপ বদলালে অর্থ বা কাজ কীভাবে বদলায় দেখুন। দুটি রূপ দিয়ে আলাদা বাক্য বলুন।</p>
+            <p>{ctx.l.rule}</p>
+            <p>{ctx.l.patterns.join(' / ')}</p>
           </div>
         </details>
       )}
@@ -1122,7 +1113,7 @@ export default function AppliedEnglish({
           </b>
           <p>
             {step === 7
-              ? 'এবার দিনের স্পিকিং স্টুডিও সম্পন্ন করুন।'
+              ? 'চারটি স্বমূল্যায়ন দিয়ে দিনটি সম্পন্ন করুন।'
               : step === 0
                 ? 'তিনটি পরিস্থিতি সম্পন্ন। মূল পাঠের দশটি বাক্যে টিক থাকলে এখন সেভ করে এগিয়ে যান।'
                 : step === 2
