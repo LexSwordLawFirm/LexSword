@@ -9,6 +9,7 @@ import VoiceAnswer from './Lexspeak/VoiceAnswer';
 import { useFluency } from './Lexspeak/useFluency';
 import Admin from './Lexspeak/SpeakingAdmin';
 import './Lexspeak/applied.css';
+import MasteryReport from './Lexspeak/MasteryReport';
 import LessonStepFlow from './Lexspeak/LessonStepFlow';
 import {
   ArrowLeft,
@@ -61,7 +62,7 @@ function useAudio() {
     };
   }, []);
   const selected = voices.find((v) => v.voiceURI === chosen);
-  function speak(text, done, failed) {
+  function speak(text, done, failed, rateOverride) {
     const synth = window.speechSynthesis;
     const clip = Object.prototype.hasOwnProperty.call(audioIndex, text) && audioIndex[text];
     const task = {};
@@ -102,7 +103,6 @@ function useAudio() {
       clearTimeout(task.timeout);
       clearPlayer();
       if (!synth || !window.SpeechSynthesisUtterance) return fail();
-      if (!selected && clip) status('ডিভাইসের ইংরেজি কণ্ঠ ব্যবহার হচ্ছে।');
       // A long interview is read sentence by sentence. A cancelled or stale
       // utterance must never finish another question or unlock its answers.
       const parts = text.length > 140 ? text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [text] : [text];
@@ -115,7 +115,7 @@ function useAudio() {
           const v = selected || voices[0];
           if (v) u.voice = v;
           u.lang = v?.lang || 'en-US';
-          u.rate = speed;
+          u.rate = rateOverride || speed;
           u.onend = () => {
             if (!live() || task.utterance !== u) return;
             clearTimeout(task.timeout);
@@ -130,19 +130,21 @@ function useAudio() {
       };
       playNext();
     };
-    if (selected || !clip) return device();
+    // Device voices are opt-in. A failed audio download must not silently change the speaker.
+    if (selected) return device();
+    if (!clip) return fail();
     try {
       const player = (task.player = new Audio());
       player.onended = finish;
-      player.onerror = device;
+      player.onerror = fail;
       player.src = import.meta.env.BASE_URL + 'lexspeak/audio/' + clip + '.mp3';
-      player.defaultPlaybackRate = player.playbackRate = speed;
+      player.defaultPlaybackRate = player.playbackRate = rateOverride || speed;
       player.preservesPitch = true;
-      task.timeout = setTimeout(device, 12000);
+      task.timeout = setTimeout(fail, 25000);
       player.onplaying = () => clearTimeout(task.timeout);
-      player.play()?.catch(device);
+      player.play()?.catch(fail);
     } catch {
-      device();
+      fail();
     }
   }
   const settings = (
@@ -184,11 +186,11 @@ function useAudio() {
         <button className="ls-preview" onClick={() => speak('Welcome to LexSpeak. Let us begin.')}>
           <Play size={15} fill="currentColor" /> শুনে দেখুন
         </button>
-        <small className="col-span-full text-slate-600">নতুন সংলাপে ডিভাইসের ইংরেজি কণ্ঠ ব্যবহার হয়। তালিকায় থাকলে একই কথা US, UK বা অন্য উচ্চারণে শুনে দেখুন।</small>
+        <small className="col-span-full text-slate-600">মূল পাঠে অন্য কণ্ঠ বেছে নিতে পারেন। তিনটি পরিস্থিতিতে সব সময় LexSpeak-এর পুরুষ কণ্ঠে অডিও বাজবে।</small>
       </div>
     </details>
   );
-  return { settings, speak, audioNotice };
+  return { settings, speak, audioNotice, speed };
 }
 function Brand() {
   return (
@@ -413,7 +415,7 @@ function Academy({ user, onBack }) {
     [entry, open] = useState(),
     [status, mark] = useState(''),
     [serial, tick] = useState(0);
-  const { speak, settings, audioNotice } = useAudio();
+  const { speak, settings, audioNotice, speed } = useAudio();
   const revision = useRef(0),
     pending = useRef(),
     timer = useRef(),
@@ -429,6 +431,8 @@ function Academy({ user, onBack }) {
       : await supabase.rpc('lexspeak_v3', { p_op, p });
     if (error) {
       const reason = error.message;
+      if (/Mastery tasks pending|Reload recorded work/.test(reason))
+        throw new Error('বাধ্যতামূলক চর্চা শেষ করুন। অন্য ট্যাবে শেষ করলে পেজ রিফ্রেশ করুন।');
       if (listening && /lexspeak_learn10|schema cache/i.test(reason))
         throw new Error('প্রথম ধাপের জন্য এই আপডেটের SQL চালিয়ে আবার সেভ করুন।');
       if (listening && /Listen again: [0-9]+/.test(reason))
@@ -442,6 +446,11 @@ function Academy({ user, onBack }) {
       throw new Error(reason);
     }
     return answer;
+  }
+  async function mastery(scope, step, action = null) {
+    const { data, error } = await supabase.rpc('lexspeak_mastery', { p_scope: String(scope), p_step: step, p_action: action });
+    if (error) throw error;
+    return data;
   }
   async function practice(day, rating) {
     const { data, error } = await supabase.rpc('lexspeak_practice_v1', { p_day: day, p_rating: rating });
@@ -740,7 +749,7 @@ function Academy({ user, onBack }) {
                       </section>
                       <LessonStepFlow
                         key={serial}
-                        {...{ entry, lesson, save, speak, refresh, coach, practice }}
+                        {...{ entry, lesson, save, speak, refresh, coach, practice, speed, mastery }} uid={user.id}
                         edition={info.speakingPlan} today={info.today} frontier={Math.min(180,firstOpen(info))}
                         initialStep={tab === 'practice' ? 7 : undefined}
                       />
@@ -772,11 +781,12 @@ function Academy({ user, onBack }) {
                 {entry && (
                   <LessonStepFlow
                     key={serial}
-                    {...{ entry, lesson, save, speak, refresh, coach }}
+                    {...{ entry, lesson, save, speak, refresh, coach, speed, mastery }} uid={user.id}
                     edition={info.speakingPlan} today={info.today} frontier={Math.min(180,firstOpen(info))}
                     review={info.due[0]}
                   />
                 )}
+                <MasteryReport uid={user.id} />
                 <section className="ls-step-panel">
                   <h3 className="font-bold">সাম্প্রতিক ফল</h3>
                   {info.history.map((h, i) => (
