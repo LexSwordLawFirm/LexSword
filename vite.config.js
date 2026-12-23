@@ -7,7 +7,7 @@ import { gunzipSync } from 'node:zlib'
 // Production still serves individual MP3s, one request per lesson clip.
 function* lexSpeakClips() {
   const seen = new Set()
-  for (let part = 1; part <= 3; part++) {
+  for (let part = 1; part <= 6; part++) {
     const file = new URL('./src/Lexspeak/audio-' + part + '.json.gz', import.meta.url)
     const clips = JSON.parse(gunzipSync(readFileSync(file)).toString('utf8'))
     for (const [id, base64] of Object.entries(clips)) {
@@ -18,7 +18,7 @@ function* lexSpeakClips() {
       yield ['lexspeak/audio/' + id + '.mp3', Buffer.from(base64, 'base64')]
     }
   }
-  if (seen.size !== 2614) throw new Error('LexSpeak audio upload incomplete')
+  if (seen.size !== 3924) throw new Error('LexSpeak audio upload incomplete')
 }
 
 const lexSpeakAudio = {
