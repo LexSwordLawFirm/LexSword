@@ -233,12 +233,46 @@
   .ls3-app .m4.ap .m4-panel {
     padding: 10px;
   }
-  .ls3-app .m4.ap .m4-tabs button {
-    flex-direction: column;
-    font-size: 14px;
+  /* Keep both three-tab groups compact, with status beside the label. */
+  .ls3-app .m4.ap .m4-tabs {
+    grid-template-columns: repeat(3, minmax(84px, 1fr));
     gap: 3px;
-    padding: 6px 1px;
-    min-height: 52px;
+    padding: 3px;
+    border-radius: 11px;
+    min-width: 0;
+    overflow-x: auto;
+  }
+  .ls3-app .m4.ap .ap-tabs.m4-tabs > button {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 44px;
+    gap: 3px;
+    padding: 4px 2px;
+    border-radius: 8px;
+    font-size: clamp(11px, 3.3vw, 13px);
+    line-height: 1.35;
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+  .ls3-app .m4.ap .ap-tabs.m4-tabs > button > span {
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+  .ls3-app .m4.ap .ap-tabs.m4-tabs > button > svg {
+    width: 12px;
+    height: 12px;
+    flex: 0 0 12px;
+  }
+  .ls3-app .m4.ap .ap-tabs.m4-tabs > button > small {
+    font-size: 10px;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    flex: 0 0 auto;
   }
   .ls3-app .m4.ap .m4-pair button {
     font-size: 14px;
@@ -254,8 +288,10 @@
   }
 }
 @media (max-width: 345px) {
-  .ls3-app .m4.ap .m4-tabs button {
-    font-size: 13px;
+  .ls3-app .m4.ap .ap-tabs.m4-tabs > button {
+    font-size: 11px;
+    gap: 2px;
+    padding-inline: 1px;
   }
   .ls3-app .m4 h3 {
     font-size: 17px;
