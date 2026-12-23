@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Volume2, ArrowRight, Headphones, BookOpen } from 'lucide-react';
+import { Volume2, ArrowRight, Headphones, BookOpen, CheckCircle2 } from 'lucide-react';
 import { normal } from './lexspeakCurriculum';
 import {
   names,
@@ -41,10 +41,17 @@ function SkillPractice({ ctx, weakest, stretch }) {
   const [i, go] = useState(0),
     [answer, choose] = useState(null),
     [played, set] = useState(null),
-    [reply, put] = useState({});
+    [reply, put] = useState({}),
+    [recordingClip, setRecordingClip] = useState(null),
+    [submitted, setSubmitted] = useState(false);
   const unlocked = session.done?.includes('independent');
   const q = items[i],
     correct = answer === q.answer;
+  const speakingMin = day <= 30 ? 2 : day <= 90 ? 8 : 15;
+  const replyWords = normal(reply?.text || '').split(' ').filter((word) => /[a-z]/i.test(word)).length;
+  const replyReady = Boolean(recordingClip?.seconds >= 1 && replyWords >= speakingMin);
+  const saved = session.done?.includes('independent-speaking');
+  const isSubmitted = submitted || saved;
   if (unlocked)
     return (
       <div className="fp-inset">
@@ -60,7 +67,49 @@ function SkillPractice({ ctx, weakest, stretch }) {
               ? 'নিজের অভিজ্ঞতা থেকে কারণ ও ফলাফল যোগ করুন।'
               : 'একই কথা দুইভাবে বলুন। একবার আনুষ্ঠানিক ভঙ্গিতে, একবার বন্ধুর মতো।'}
         </p>
-        <VoiceAnswer min={day <= 30 ? 2 : day <= 90 ? 8 : 15} value={reply} onChange={put} />
+        <VoiceAnswer
+          min={speakingMin}
+          value={reply}
+          onChange={(value) => {
+            put(value);
+            setSubmitted(false);
+          }}
+          onRecordStart={() => {
+            setRecordingClip(null);
+            setSubmitted(false);
+          }}
+          onRecordingComplete={(clip) => {
+            setRecordingClip(clip);
+            ctx.onClip?.(clip);
+            setSubmitted(false);
+          }}
+        />
+        <div className="ls-speaking-submit-wrap">
+          <small className="ls-speaking-submit-hint" role="status">
+            {!recordingClip
+              ? 'প্রথমে নিজের উত্তর রেকর্ড করুন।'
+              : replyWords < speakingMin
+                ? 'রেকর্ডের পর ইংরেজিতে অন্তত ' + speakingMin + 'টি শব্দ লিখুন।'
+                : 'রেকর্ড ও লেখা প্রস্তুত। এখন উত্তর সম্পন্ন করুন।'}
+          </small>
+          <button
+            type="button"
+            className="ls-speaking-submit"
+            disabled={!replyReady || isSubmitted}
+            onClick={() => {
+              ctx.track?.({ check: 'independent-speaking' });
+              setSubmitted(true);
+            }}
+          >
+            <CheckCircle2 size={18} />
+            {isSubmitted ? 'উত্তর সম্পন্ন হয়েছে' : 'রেকর্ড ও লেখা সম্পন্ন করুন'}
+          </button>
+          {isSubmitted && (
+            <p className="ls-speaking-submit-success" role="status">
+              ✓ আপনার রেকর্ড ও লিখিত উত্তর সংরক্ষিত হয়েছে। এখন কারিকুলামের পরবর্তী ধাপে এগিয়ে যান।
+            </p>
+          )}
+        </div>
       </div>
     );
   return (
