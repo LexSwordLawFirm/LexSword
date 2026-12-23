@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Mic, ArrowRight, Headphones, BookOpen } from 'lucide-react';
+import { Mic, ArrowRight, Headphones, BookOpen, Check, Volume2 } from 'lucide-react';
 import { normal } from './lexspeakCurriculum';
 import {
   names,
@@ -10,7 +10,7 @@ import {
   wordQuestion,
   roleListening,
   hintFor,
-  recallSet, choiceSet, dailyQuiz,
+  teachingReview,
 } from './lexspeakTeachingContent';
 import { average, revisionFor, epoch } from './fluencyProgress';
 import VoiceAnswer from './VoiceAnswer';
@@ -68,7 +68,7 @@ function SkillPractice({ ctx, weakest, stretch }) {
     <div className="fp-inset">
       <b>ব্যক্তিগত অনুশীলন · {i + 1}/৩</b>
       <p>তিনটি ঠিক হলে নোট ছাড়া বলার চ্যালেঞ্জ খুলবে।</p>
-      <p>{q.q}</p>
+      <p>{q.displayQ || q.q}</p>
       {q.audioText && (
         <button
           className="fp-link"
@@ -103,7 +103,7 @@ function SkillPractice({ ctx, weakest, stretch }) {
       {answer != null && (
         <>
           <p className={correct ? 'ls-correct-box' : 'ls-error-box'}>
-            {correct ? 'সঠিক। ' : 'আবার চেষ্টা করুন। '}
+            {correct ? 'সঠিক। ' : 'সঠিক উত্তর: ' + q.options[q.answer] + '। '}
             {q.why}
           </p>
           <button
@@ -135,7 +135,8 @@ export function Profile({ ctx }) {
     model = r?.en || (source && sceneAt(+source).reply);
   const reviewAudio =
     target && (+row === -2 ? roleListening(+source).audioText : +row === -1 ? turns(+source).join(' ') : model);
-  const reviewHint = target && (+row === -2 ? target.brief : r?.bn || sceneAt(+source).gist);
+  const reviewHint = target && (+row === -2 ? target.brief : r?.bn ||
+    (s === 'c' ? sceneAt(+source).gist : sceneAt(+source).replyBn));
   const skill = { g: 'grammar', v: 'vocabulary', c: 'comprehension' }[s];
   const focus = {
     grammar: 'শূন্যস্থান পূরণের আগে কর্তা আর ক্রিয়াটি আলাদা করে বলুন।',
@@ -223,13 +224,13 @@ export function Profile({ ctx }) {
                   শুনে অর্থ বলুন
                 </Hear>
               ) : (
-                <p>{r?.bn || sceneAt(+source).gist}</p>
+                <p>{r?.bn || (+row === -3 ? target.cue : sceneAt(+source).gap)}</p>
               )}
               <details>
                 <summary>আগে বলুন, তারপর মিলিয়ে নিন</summary>
                 <p>{reviewHint}</p>
-                <Hear text={+row === -2 ? target.model : model} speak={speak} />
-                <p>{r?.hint || hintFor(+source)}</p>
+                <Hear text={skill === 'comprehension' ? reviewAudio : model} speak={speak} />
+                {skill !== 'comprehension' && <p>{r?.hint || hintFor(+source)}</p>}
                 <p>“{r?.word || sceneAt(+source).right}” নিয়ে আজকের প্রসঙ্গে আরেকটি বাক্য বলুন।</p>
                 <div className="fp-actions">
                   {[false, true].map((ok) => (
@@ -282,45 +283,71 @@ export function Rhythm({ row, day }) {
     </div>
   );
 }
-export default function TeachingLesson({ ctx }) {
+export default function TeachingLesson({ ctx, revision = false, listened, onListen }) {
   const { day, l, course, speak } = ctx;
-  const [x,y,why] = course.contrast;
-  const examples = course.examples.filter(r=>r.day!==day);
-  const words = course.words.filter(r=>r.day!==day);
-  const models = [...recallSet(day), ...choiceSet(day), ...dailyQuiz(day)].filter((q,i,a)=>a.findIndex(v=>v.q===q.q && v.audioText===q.audioText)===i);
+  const review = teachingReview(course, l);
+  const scene = course.scene;
+  const roleDialogs = course.dialogue.slice(1);
+  const mainDialog = turns(day);
+  const sameAsCore = l.rows.some(r => normal(r.en) === normal(scene.reply));
   return <section className="fp ls-teach">
-    <h2>আজকের পূর্ণাঙ্গ শেখার পাঠ</h2>
-    <p>দিন {day} · {l.title}। আগে নিচের সব গঠন, শব্দ ও সংলাপ বুঝে নিন। তারপর আটটি ধাপে শুনবেন, বলবেন, লিখবেন ও উত্তর দেবেন।</p>
+    <h2>{revision ? 'দিনের মূল পাঠ' : 'আজকের শেখার পাঠ'}</h2>
+    <p>দিন {day} · {l.title}। শব্দ বুঝুন, গঠন শিখুন এবং সংলাপে প্রয়োগ করুন।</p>
     {l.patterns.map((pattern,p)=><article className="ls-teach-card ls-teach-pattern" key={p}>
-      <h3>গঠন: <span lang="en">{pattern}</span></h3>
+      <h3>গঠন {p+1}: <span lang="en">{pattern}</span></h3>
+      <h4>শব্দ ও অর্থ</h4>
+      <div className="ls-teach-example" style={{display:'grid',rowGap:10}}>
+        {l.rows.filter(r=>r.p===p).map(r=><div key={r.word}>
+          <Hear text={r.word} speak={speak}/> — {r.meaning}
+          {day===1 && !revision && <button type="button" className="ls-secondary ls-spell" onClick={()=>speak(r.word.toUpperCase().split('').join(', '))}>বানান</button>}
+        </div>)}
+      </div>
+      <h4>বাক্য তৈরির নিয়ম</h4>
       <p>{l.patternExplanations[p]}</p>
-      <p>বাক্যের স্থির অংশ একই রাখুন। নিচের উদাহরণে রঙিন শব্দটি বদলালে অর্থ কীভাবে বদলায় খেয়াল করুন।</p>
-      {l.rows.filter(r=>r.p===p).map(r=><div className="ls-teach-example" key={r.en}>
-        <Hear text={r.en} speak={speak}/><p>{r.bn}</p>
-        <p><mark>{r.word}</mark> অর্থ {r.meaning}। {r.hint}</p>
-      </div>)}
+      <h4>শুনুন, বুঝুন ও বলুন</h4>
+      {l.rows.filter(r=>r.p===p).map(r=>{
+        const i=l.rows.indexOf(r);
+        return <div className="ls-teach-example" key={r.en}>
+          {onListen ? <button type="button" className={'ls-secondary '+(listened?.[i]?'bg-emerald-50':'')} aria-label={'Listen '+r.en} onClick={()=>onListen(i)}>
+            {listened?.[i]?<Check size={18}/>:<Volume2 size={18}/>} <span lang="en">{r.en}</span>
+          </button> : <Hear text={r.en} speak={speak}/>}
+          <p>{r.bn}</p>
+          {!revision && <details><summary>উচ্চারণ ও ছন্দ</summary><Rhythm row={r} day={day}/></details>}
+        </div>;
+      })}
     </article>)}
     {day===4 && <article className="ls-teach-card ls-teach-pattern"><h3>পেশা পরিচয়: I work as …</h3>
       <p>What do you do? অর্থ আপনি কী করেন বা আপনার পেশা কী? উত্তরে I work as + a/an + পেশা ব্যবহার করা যায়। I am a teacher ও I work as a teacher — উভয়টিই শিক্ষকতা বোঝায়। তবে শিক্ষার্থী হলে I am a student বলুন।</p>
       {['teacher|শিক্ষক','lawyer|আইনজীবী','nurse|নার্স','driver|চালক','engineer|প্রকৌশলী'].map(pair=>{const [job,bn]=pair.split('|');return <div className="ls-teach-example" key={job}><Hear text={'I work as '+(job==='engineer'?'an':'a')+' '+job+'.'} speak={speak}/><p>আমি একজন {bn} হিসেবে কাজ করি।</p></div>})}
       <p>Profession ও occupation অর্থ পেশা। Profession প্রায়ই বিশেষ দক্ষতাভিত্তিক পেশা বোঝায়; occupation সাধারণভাবে জীবিকার কাজ বোঝায়।</p>
-      </article>}
-    {day===5 && <article className="ls-teach-card ls-teach-vocab"><h3>পরিবার ও পরিচিত মানুষ</h3><p>Parent অর্থ মা অথবা বাবা; parents অর্থ মা-বাবা। Neighbour অর্থ প্রতিবেশী।</p><Hear text="These are my parents." speak={speak}/><p>এঁরা আমার মা-বাবা।</p><Hear text="She is my neighbour." speak={speak}/><p>তিনি আমার প্রতিবেশী।</p></article>}
-    <article className="ls-teach-card ls-teach-vocab"><h3>শব্দভান্ডার ও বাক্যে ব্যবহার</h3>
-      {[...l.rows,...words].map((r,i)=><div className="ls-teach-example" key={i}><Hear text={r.word} speak={speak}/> — {r.meaning}<p><Hear text={r.en} speak={speak}/></p><p>{r.bn}</p></div>)}
+    </article>}
+    {day===5 && <article className="ls-teach-card ls-teach-vocab"><h3>পরিবার ও পরিচিত মানুষ</h3><p>Parent অর্থ মা অথবা বাবা; parents অর্থ মা-বাবা।</p><Hear text="These are my parents." speak={speak}/><p>এঁরা আমার মা-বাবা।</p><Hear text="She is my neighbour." speak={speak}/><p>তিনি আমার প্রতিবেশী।</p></article>}
+    {course.contrast && <article className="ls-teach-card ls-teach-pattern"><h3>দুটি গঠনের পার্থক্য</h3>
+      <Hear text={course.contrast[0]} speak={speak}/><Hear text={course.contrast[1]} speak={speak}/><p>{course.contrast[2]}</p>
+    </article>}
+    <article className="ls-teach-card ls-teach-dialog">
+      <h3>বাস্তব কথোপকথন</h3>
+      <div className="fp-chat">{mainDialog.map((line,j)=><div key={j} className={j%2?'fp-right':''}>
+        <b>{j%2?'B':'A'}</b><div style={{minWidth:0}}><Hear text={line} speak={speak}/>
+          {j===1 && <p>{scene.replyBn}</p>}
+          {j===3 && scene.closeBn && <p>{scene.closeBn}</p>}
+        </div></div>)}</div>
+      {!scene.closeBn && <p><b>সংলাপের সারকথা:</b> {scene.gist}।</p>}
+      <details><summary>সংলাপের ব্যাকরণ · ভুল ও সঠিক রূপ</summary>
+        <p>ভুল: <s lang="en">{scene.errors[0]}</s></p>
+        <p>সঠিক: <span lang="en">{scene.reply}</span></p>
+        {!sameAsCore && <p>{hintFor(day)}</p>}
+      </details>
+      <h4>{l.role}</h4><p>{l.brief}</p>
+      {roleDialogs.length ? roleDialogs.map((dialog,i)=><div className="fp-chat" key={i}>{[...dialog.lines,...(dialog.lines.length%2&&dialog.model?[dialog.model]:[])].map((line,j)=><div key={j} className={j%2?'fp-right':''}><b>{j%2?'B':'A'}</b><Hear text={line} speak={speak}/></div>)}</div>) :
+        <div className="fp-chat">{[l.partner,l.model].map((line,j)=><div key={j} className={j%2?'fp-right':''}><b>{j%2?'B':'A'}</b><Hear text={line} speak={speak}/></div>)}</div>}
     </article>
-    <article className="ls-teach-card ls-teach-pattern"><h3>ব্যাকরণের পার্থক্য</h3><Hear text={x} speak={speak}/><Hear text={y} speak={speak}/><p>{why}</p>
-      <p>এই প্রসঙ্গে সঠিক বাক্য: <Hear text={course.scene.reply} speak={speak}/></p><p>{course.scene.gist}। {hintFor(day)}</p>
-      <p>ভুল রূপ: <s>{course.scene.errors[0]}</s>। সঠিক রূপটি আবার পড়ুন।</p>
-    </article>
-    <article className="ls-teach-card ls-teach-dialog"><h3>বাস্তব কথোপকথন আগে বুঝে নিন</h3><p>{course.scene.gist}</p>
-      {course.dialogue.map((dialog,i)=><div className="fp-chat" key={i}>{[...dialog.lines,...(dialog.lines.length%2&&dialog.model?[dialog.model]:[])].map((line,j)=><div key={j} className={j%2?'fp-right':''}><b>{j%2?'B':'A'}</b><Hear text={line} speak={speak}/></div>)}</div>)}
-      <p>{l.brief}</p><Hear text={l.partner} speak={speak}/><Hear text={l.model} speak={speak}/>
-    </article>
-    {!!examples.length && <article className="ls-teach-card ls-teach-example"><h3>আগের শেখা গঠনের পুনরালোচনা</h3>{examples.map((r,i)=><div key={i}><Hear text={r.en} speak={speak}/><p>{r.bn}</p></div>)}</article>}
-    <article className="ls-teach-card ls-teach-pattern"><h3>পরবর্তী অনুশীলনের ভাষা ও ব্যাখ্যা</h3><p>নিচের নমুনাগুলো পরীক্ষার আগে অর্থ ও ব্যবহার বুঝে পড়ুন। আগের দিনের পুনরালোচনার নমুনাও এখানে আছে।</p>
-      {models.map((q,i)=><div className="ls-teach-example" key={i}>{q.audioText && <Hear text={q.audioText} speak={speak}/>}<p>{q.why}</p><p><b>সঠিক ব্যবহার:</b> {q.options[q.answer]}</p></div>)}
-    </article>
-    <article className="ls-teach-card ls-teach-vocab"><h3>উচ্চারণ ও ছন্দ</h3>{l.rows.map(r=><div key={r.en}><Rhythm row={r} day={day}/><Hear text={r.en} speak={speak}/></div>)}</article>
+    {(review.words.length>0 || review.examples.length>0) && <article className="ls-teach-card ls-teach-vocab">
+      <h3>আগের পাঠ থেকে পুনরালোচনা</h3>
+      {!!review.words.length && <><h4>শব্দ ও অর্থ</h4><div className="ls-teach-example" style={{display:'grid',rowGap:10}}>
+        {review.words.map(r=><div key={r.word}><Hear text={r.word} speak={speak}/> — {r.meaning} <small>দিন {r.day}</small></div>)}
+      </div></>}
+      {!!review.examples.length && <><h4>বাক্যে প্রয়োগ</h4>{review.examples.map((r,i)=><div className="ls-teach-example" key={i}><Hear text={r.en} speak={speak}/><p>{r.bn}</p><small>দিন {r.day}</small></div>)}</>}
+    </article>}
   </section>;
 }

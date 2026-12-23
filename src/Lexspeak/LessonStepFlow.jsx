@@ -13,6 +13,7 @@ import {
 import SpeakingWorkshop, { SpokenTest, Writing, ExtraGap } from './SpeakingWorkshop';
 import { assess } from './fluencyProgress';
 import AppliedEnglish from './AppliedEnglish';
+import FinalStudio from './FinalStudio';
 import VoiceAnswer from './VoiceAnswer';
 import { stopAudio } from './audioSession';
 import { normal, recallFor, reviewFor } from './lexspeakCurriculum';
@@ -78,16 +79,19 @@ function Test({ items, form, put, set, speak, feedback }) {
     }
     return ids;
   }, [items]);
+  const shownExplanations = new Set();
   return order.map((i, displayed) => {
     const q = items[i];
     const selected = a[i],
       show = feedback && selected != null;
+    const showExplanation = show && q.why && !shownExplanations.has(q.why);
+    if (showExplanation) shownExplanations.add(q.why);
     return (
       <article key={i} className="ls-exercise-card">
         {q.source && <small className="ls-eyebrow">DAY {q.source}</small>}
         <p>
           <b>
-            {displayed + 1}. {q.q}
+            {displayed + 1}. {q.displayQ || q.q}
           </b>
         </p>
         {q.audioText && (
@@ -121,7 +125,7 @@ function Test({ items, form, put, set, speak, feedback }) {
         {show && (
           <div className={selected === q.answer ? 'ls-correct-box' : 'ls-error-box'}>
             <b>{selected === q.answer ? 'অভিনন্দন, সঠিক!' : 'আবার দেখুন। সঠিক উত্তর — ' + q.options[q.answer]}</b>
-            <p>{q.why}</p>
+            {showExplanation && <p>{q.why}</p>}
           </div>
         )}
       </article>
@@ -160,6 +164,7 @@ export default function LessonStepFlow({
     n = entry.n;
   const [step, go] = useState(review ? 0 : (initialStep ?? (n === 8 ? 0 : n)));
   const [gate, status] = useState(null);
+  const [studio, setStudio] = useState(null);
   const anchor = useRef(null);
   const [forms, update] = useState(entry.forms || {}),
     [busy, wait] = useState(false),
@@ -224,7 +229,7 @@ export default function LessonStepFlow({
     };
   }, []);
   function navigate(j) {
-    if (j !== step) status(null);
+    if (j !== step) { status(null); setStudio(null); }
     stopAudio();
     go(j);
     notify('');
@@ -261,7 +266,7 @@ export default function LessonStepFlow({
   const ready = questions
     ? questions.every((q, i) => a[i] != null && (!q.audioText || f['heard' + i] === true))
     : step === 7
-      ? rating >= 12 && Object.values(f.rating || {}).filter(Number).length === 4
+      ? studio?.stage === 5
       : step === 2 ||
         rows.every((r, i) =>
           step === 0
@@ -275,7 +280,7 @@ export default function LessonStepFlow({
   const verified = (active) => {
     if (review) return active;
     if (learning) return { ...active, a: listenFlags(active.a, rows) };
-    const saved = gate?.saved || {};
+    const saved = step === 7 ? studio?.saved || {} : gate?.saved || {};
     if (step === 2)
       return {
         ...active,
@@ -297,6 +302,7 @@ export default function LessonStepFlow({
     if (step === 7)
       return {
         ...active,
+        rating: studio.rating,
         words: { text: saved.words, via: 'playback' },
         a: Object.fromEntries(
           ['story', 'role', 'talk'].map((name, i) => [i, { text: saved[name], via: 'playback' }]),
@@ -330,7 +336,7 @@ export default function LessonStepFlow({
         panel.current?.scrollIntoView({ block: 'start' });
       } else if (step === 7) {
         track({
-          items: ['pronunciation', 'fluency'].map((skill, i) => ({ skill, value: 20 * Number(f.rating[i]) })),
+          items: ['pronunciation', 'fluency'].map((skill, i) => ({ skill, value: 20 * Number(studio.rating[i]) })),
         });
         await refresh(true);
       } else {
@@ -405,8 +411,7 @@ export default function LessonStepFlow({
           ))}
         </nav>
       )}
-      {!review && step === 0 && <TeachingLesson ctx={ctx} />}
-      {!review && <Profile ctx={ctx} />}
+      {!review && step !== 7 && <Profile ctx={ctx} />}
       <section className="ls-step-panel space-y-4" key={step}>
         <h2 className="ls-step-title">{review ? reviewName + ' রিভিউ · ' + review.deadline : labels[step]}</h2>
         <p>
@@ -435,7 +440,8 @@ export default function LessonStepFlow({
           {!review && !current && step === 3 && <ExtraGap ctx={ctx} f={f} change={change} />}
           {!review && !current && step === 5 && <Writing ctx={ctx} f={f} change={change} />}
           {(review || step !== 0) && appliedPractice}
-          {!review && step === 7 && <SpeakingWorkshop ctx={ctx} />}
+          {!review && step === 7 && current && gate?.step === 7 && gate.ready && <FinalStudio key={scope} ctx={ctx} scope={scope} mastery={mastery} scenes={gate.scenes} book={gate.book} speed={speed} onStatus={setStudio}/>}
+          {!review && step === 7 && !current && <SpeakingWorkshop ctx={ctx} />}
           {questions ? (
             <Test
               items={questions}
@@ -472,53 +478,7 @@ export default function LessonStepFlow({
                   <p className="mt-3">B + A + G → bag · ব্যাগ। এবার শব্দটি শুনুন, বানান বলুন।</p>
                 </div>
               )}
-              {l.custom && <div className="ls-explanation-box">{l.rule}</div>}
-              {l.patterns.map((p, j) => (
-                <article className="ls-pattern-card" key={j}>
-                  <small className="ls-eyebrow">PATTERN 0{j + 1}</small>
-                  <h4>{p}</h4>
-                  <p>{l.patternExplanations[j]}</p>
-                  {rows.map((r, i) =>
-                    r.p !== j ? null : (
-                      <div className="ls3-line" key={i}>
-                        <div>
-                          <b>{r.en}</b>
-                          <p>{r.bn}</p>
-                          <button className="ls3-word" onClick={() => speak(r.word)}>
-                            <Volume2 size={14} />
-                            {r.word} · {r.meaning}
-                          </button>
-                          {day === 1 && (
-                            <button
-                              className="ls-secondary ls-spell"
-                              onClick={() => speak(r.word.toUpperCase().split('').join(', '))}
-                            >
-                              বানান
-                            </button>
-                          )}
-                        </div>
-                        <div>
-                          <button
-                            aria-label={'Listen ' + r.en}
-                            className={'ls-secondary ' + (a[i] ? 'bg-emerald-50' : '')}
-                            onClick={() =>
-                              speak(
-                                r.en,
-                                () => put(i, true),
-                                () => notify('অডিও চালানো যায়নি। আবার চেষ্টা করুন।'),
-                              )
-                            }
-                          >
-                            {a[i] ? <Check size={18} /> : <Volume2 size={18} />}
-                            শুনুন
-                          </button>
-                          <small className="block text-slate-500 mt-1">শুনে সঙ্গে সঙ্গে বাক্যটি জোরে বলুন।</small>
-                        </div>
-                      </div>
-                    ),
-                  )}
-                </article>
-              ))}
+              <TeachingLesson ctx={ctx} listened={a} onListen={i=>speak(rows[i].en,()=>put(i,true),()=>notify('অডিও চালানো যায়নি। আবার চেষ্টা করুন।'))}/>
               <p className="ls3-note">
                 {rows.filter((_, i) => a[i] === true).length}/{rows.length} · প্রতিটি বাক্য পড়ুন, শুনুন এবং মুখে বলুন।
               </p>
@@ -713,8 +673,7 @@ export default function LessonStepFlow({
                 </button>
                 {f['check' + i] && (
                   <p className={normal(a[i]) === l.fills[i].answer ? 'ls-correct-box' : 'ls-error-box'}>
-                    {normal(a[i]) === l.fills[i].answer ? 'সঠিক!' : 'ফাঁকে লিখুন — ' + l.fills[i].answer} · {r.en}{' '}
-                    {r.hint}
+                    {normal(a[i]) === l.fills[i].answer ? 'সঠিক!' : 'ফাঁকে লিখুন — ' + l.fills[i].answer + ' · ' + r.en}
                   </p>
                 )}
               </article>
@@ -754,13 +713,12 @@ export default function LessonStepFlow({
                         {r.en}
                       </b>
                       {!match && <WordDiff text={val.text} model={r.en} />}
-                      <p>{r.hint}</p>
                     </div>
                   )}
                 </article>
               );
             })
-          ) : (
+          ) : step === 7 && current ? null : (
             <>
               {!current && (
                 <>
@@ -874,7 +832,7 @@ export default function LessonStepFlow({
             {complete && !ready && (
               <span>
                 {step === 7
-                  ? 'স্বমূল্যায়নে অন্তত ১২/২০ লাগবে। কম হলে আরও চর্চা করে আবার মূল্যায়ন করুন।'
+                  ? 'স্টুডিওর বক্তব্য, স্বমূল্যায়ন এবং তিনটি ভূমিকা সম্পন্ন করুন।'
                   : 'এবার মূল পাঠের বাকি কাজ শেষ করুন।'}
               </span>
             )}
