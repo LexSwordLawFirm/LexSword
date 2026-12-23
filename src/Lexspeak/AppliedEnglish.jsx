@@ -915,13 +915,11 @@ export default function AppliedEnglish({
             select(null);
           } else if (r.passed) notify(r.grade != null ? 'স্বমূল্যায়ন ' + bn(r.grade) + '% · গৃহীত' : 'সেভ হয়েছে');
           if (r.error === 'rubric') focus(action.rates.indexOf(Math.min(...action.rates)));
-          scroll();
         } else select(r.preview ? 0 : null);
         return r;
       } catch (e) {
         if (version === owner.current) {
           warn(errorText(e));
-          scroll();
         }
       } finally {
         if (version === owner.current) {

@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Check, Eye, EyeOff, Mic } from 'lucide-react';
-import TeachingLesson, { Hear } from './TeachingLesson';
+import { Hear } from './TeachingLesson';
+import { PatternExamples } from './PatternLearning';
 import TimedRolePlay from './TimedRolePlay';
 import VoiceAnswer from './VoiceAnswer';
 import { stopAudio } from './audioSession';
@@ -129,7 +130,7 @@ export default function FinalStudio({ctx, scope, mastery, scenes, book, speed, o
     <div className="st-progress">{['রিভিশন','বক্তব্য','মূল্যায়ন','A','B','সম্পূর্ণ'].map((label,i)=><span key={label} data-done={i===0?(hidden||stage>0):stage>=i}>{(i===0?(hidden||stage>0):stage>=i)&&<Check size={14}/>} {label}</span>)}</div>
     <article className="ls-teach-card ls-teach-pattern">
       <div className="st-row"><h3>১. দিনের পূর্ণ রিভিশন</h3><button className="st-toggle" type="button" disabled={recording||busy} onClick={()=>{stopAudio();setHidden(!hidden);}} aria-expanded={!hidden}>{hidden?<Eye size={17}/>:<EyeOff size={17}/>} {hidden?'সব দেখুন':'সব লুকান'}</button></div>
-      <div hidden={hidden}><p>সব শব্দ, বাক্য, গঠন ও সংলাপ পড়ুন ও শুনুন। প্রস্তুত হলে সব লুকান।</p><TeachingLesson ctx={ctx} revision/><SituationRevision ctx={ctx} scenes={state?.scenes||scenes} book={state?.book||book}/></div>
+      <div hidden={hidden}><p>সব শব্দ, বাক্য, গঠন ও সংলাপ পড়ুন ও শুনুন। প্রস্তুত হলে সব লুকান।</p><PatternExamples day={ctx.day} speak={ctx.speak}/><SituationRevision ctx={ctx} scenes={state?.scenes||scenes} book={state?.book||book}/></div>
       {hidden&&<p>রিভিশন লুকানো হয়েছে। স্মৃতি থেকে বলুন।</p>}
     </article>
     {error&&<p className="m4-warning" role="alert">{error} <button type="button" className="fp-link" disabled={busy} onClick={()=>send()}>অগ্রগতি আবার লোড করুন</button></p>}
