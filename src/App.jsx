@@ -3163,7 +3163,15 @@ const AdminDashboard = ({ session, userRole, onLogout }) => {
 export default function App() {
   const [session, setSession] = useState(null);
   const [userRole, setUserRole] = useState(null); 
-  const [view, setView] = useState('home');
+  const [view, changeView] = useState(() => {
+    try { return sessionStorage.getItem('lexsword-view') === 'english' ? 'english' : 'home'; } catch { return 'home'; }
+  });
+  const viewRef = useRef(view);
+  const setView = (next) => {
+    viewRef.current = next;
+    try { sessionStorage.setItem('lexsword-view', next); } catch {}
+    changeView(next);
+  };
   const [loading, setLoading] = useState(false);
   
   useEffect(() => {
@@ -3175,7 +3183,7 @@ export default function App() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
       if(session) checkRole(session.user.id);
-      else { setView('home'); setUserRole(null); }
+      else { if (viewRef.current !== 'english' || _event === 'SIGNED_OUT') setView('home'); setUserRole(null); }
     });
     return () => subscription.unsubscribe();
   }, []);
@@ -3184,7 +3192,7 @@ export default function App() {
     const { data, error } = await supabase.from('profiles').select('role').eq('id', uid).single();
     if (data) {
       setUserRole(data.role);
-      setView('dashboard');
+      if (viewRef.current !== 'english') setView('dashboard');
       setLoading(false);
     } else {
       // Academy-only accounts use the same Supabase Auth session but do not need a LexSword case profile.
