@@ -218,57 +218,13 @@
   }
 }
 
-
-/* Clear, explicit completion control for the recorded + written speaking task. */
-.ls3-app .ls-speaking-submit-wrap {
-  display: grid;
-  gap: 10px;
-  margin-top: 14px;
-}
-.ls3-app .ls-speaking-submit-hint {
-  display: block;
-  color: #475569;
-  font-size: 13px;
-  line-height: 1.5;
-}
-.ls3-app .ls-speaking-submit {
-  display: inline-flex;
-  width: 100%;
-  min-height: 50px;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  padding: 12px 18px;
-  border: 1px solid #0f766e;
-  border-radius: 14px;
-  background: linear-gradient(135deg, #147d70 0%, #105e59 100%);
-  color: #fff;
-  font-weight: 700;
-  font-size: 15px;
-  letter-spacing: 0.01em;
-  box-shadow: 0 5px 14px rgba(15, 94, 89, 0.16);
-  transition: transform 140ms ease, box-shadow 140ms ease, opacity 140ms ease;
-}
-.ls3-app .ls-speaking-submit:not(:disabled):hover {
-  transform: translateY(-1px);
-  box-shadow: 0 8px 18px rgba(15, 94, 89, 0.22);
-}
-.ls3-app .ls-speaking-submit:focus-visible {
-  outline: 3px solid #93c5fd;
-  outline-offset: 3px;
-}
-.ls3-app .ls-speaking-submit:disabled {
-  cursor: not-allowed;
-  opacity: 0.48;
-  box-shadow: none;
-}
-.ls3-app .ls-speaking-submit-success {
-  margin: 0;
-  padding: 11px 13px;
-  border: 1px solid #b7e4d0;
-  border-radius: 12px;
-  background: #effaf4;
-  color: #176b45;
-  font-size: 14px;
-  line-height: 1.5;
-}
+/* Scoped lesson palette; does not affect the rest of LexSword. */
+.ls-teach { display:grid; gap:16px; line-height:1.75; }
+.ls-teach h2 { font-size:1.35rem; font-weight:800; color:#194c49; }
+.ls-teach-card { border:1px solid #dbe5e9; border-radius:16px; padding:16px; margin:12px 0; color:#263c45; }
+.ls-teach-card h3 { font-size:1.12rem; font-weight:750; margin-bottom:10px; }
+.ls-teach-pattern { background:#eef6fc; }
+.ls-teach-vocab { background:#eff8ef; }
+.ls-teach-dialog { background:#f5effb; }
+.ls-teach-example { background:#fffaf0; border-radius:10px; padding:12px; margin:8px 0; }
+.ls-teach-card mark { background:#fce9bc; color:#55421d; padding:2px 5px; border-radius:4px; }

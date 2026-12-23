@@ -19,6 +19,7 @@ import {
 } from './masteryModel';
 import { useSituationAudio } from './situationAudio';
 import { audioEvidence, localClips } from './recording';
+import TimedRolePlay from './TimedRolePlay';
 import { Rhythm } from './TeachingLesson';
 import './mastery.css';
 
@@ -139,7 +140,7 @@ function Dialogue({ audio, x, role, onEnd, listened }) {
     </div>
   );
 }
-function Bank({ g, audio, x, all = true }) {
+function Bank({ g, audio, x, all = true, teaching = false }) {
   return (
     <div className="ap-stack">
       <div className="m4-panel">
@@ -157,7 +158,7 @@ function Bank({ g, audio, x, all = true }) {
       {g.chunks.map((t) => (
         <Listen key={t} text={t} audio={audio} />
       ))}
-      <details>
+      <details open={teaching || undefined}>
         <summary>শব্দ ও অর্থ · {bn(g.words.length)}টি</summary>
         <div className="ap-stack">
           {g.words.map(([w, v]) => (
@@ -260,16 +261,17 @@ function Review({ day, request, speed }) {
     </details>
   );
 }
-function Study({ day, scene, which, speed, book }) {
+function Study({ day, scene, which, speed, book, teaching = false }) {
   const audio = useSituationAudio(day, speed);
   const [draft, set] = useState({});
   return (
     <>
       <SoundNotice audio={audio} />
-      <Bank audio={audio} g={scene} x={book.dialogs[which]} />
+      <Bank audio={audio} g={scene} x={book.dialogs[which]} teaching={teaching} />
+      {!teaching && <>
       <b>{tasks[Math.floor((day - 1) / 30)]}</b>
       <VoiceAnswer value={draft} min={day <= 30 ? 2 : day <= 90 ? 5 : 10} onChange={set} />
-      <small>নিজে চর্চা করে নিন। এতে সেভ করা ফল বদলাবে না।</small>
+      <small>নিজে চর্চা করে নিন। এতে সেভ করা ফল বদলাবে না।</small></>}
     </>
   );
 }
@@ -624,6 +626,7 @@ function Task({ state, ctx, send, task: t, ...props }) {
   const [heard, mark] = useState(false),
     [failure, warn] = useState('');
   const [hint, show] = useState(false);
+  const [roleDone, setRoleDone] = useState(false);
   const { g, type, s, i, dialog: x, body } = t;
   const echo = type === 'echo',
     shadow = type === 'shadow';
@@ -644,7 +647,7 @@ function Task({ state, ctx, send, task: t, ...props }) {
   const role = ['roleA', 'roleB'].includes(type);
   const dialoguePrompt = ['opinion', 'ask', 'paraphrase', 'quiz'].includes(type);
   const showSound = dialoguePrompt || !!t.sound || t.active || t.checkpoint || ['back', 'past'].includes(type);
-  const record = t.spoken && (!t.needPlay || heard);
+  const record = t.spoken && (!t.needPlay || heard) && (!role || roleDone);
   return (
     <div className="ap-stack">
       {showSound && <SoundNotice audio={audio} />}
@@ -712,7 +715,7 @@ function Task({ state, ctx, send, task: t, ...props }) {
               </button>
             </>
           )}
-          {role && <Dialogue audio={audio} x={x} role={type.slice(-1)} />}
+          {role && <TimedRolePlay lines={x.dialog} speak={(line,done,fail)=>audio.ready ? audio.play(line,done,props.speed) : speak(line,done,fail)} speed={props.speed} requiredRole={type.slice(-1)} onComplete={()=>setRoleDone(true)} />}
           {type === 'both' && (
             <p>শুরু করুন, উত্তর দিন, একটি প্রশ্ন করে বিস্তারিত তথ্য দিন। দুই কণ্ঠের মাঝে ছোট বিরতি রাখুন।</p>
           )}
@@ -817,7 +820,7 @@ function Task({ state, ctx, send, task: t, ...props }) {
           {record ? (
             <Record {...{ task: t, ctx, state, send, heard, ...props }} />
           ) : t.spoken ? (
-            <small>রেকর্ড খুলতে আগে সম্পূর্ণ নমুনা শুনুন।</small>
+            <small>{role ? "আগে সময়ভিত্তিক সংলাপ শেষ করুন, তারপর নিজের রেকর্ড দিয়ে বাধ্যতামূলক কাজ সেভ করুন।" : "রেকর্ড খুলতে আগে সম্পূর্ণ নমুনা শুনুন।"}</small>
           ) : null}
         </>
       )}
@@ -1002,6 +1005,16 @@ export default function AppliedEnglish({
           <progress aria-label="এই ধাপের চর্চা" value={state.pos} max={state.route.length} />
         </div>
       )}
+      {step === 0 && !review && <section className="ls-teach">
+        <h3>তিনটি পরিস্থিতি — অনুশীলনের আগে শেখা</h3>
+        {state.scenes.map((scene,i)=><article key={i} className="ls-teach-card ls-teach-pattern">
+          <h3>{contexts[i]}</h3>
+          <Study day={day} scene={scene} book={state.book} which={i} speed={speed} teaching/>
+          <p>উপরের গঠনটি ব্যবহার করে বাক্যগুলি বুঝুন। শব্দগুলির অর্থ পড়ে উচ্চারণ শুনুন।</p>
+          <div className="ls-teach-card ls-teach-dialog"><b>পরবর্তী পাল্টা প্রশ্নের নমুনা</b>
+          {(state.book.dialogs[i].surprise || []).map((line,j)=><p key={j}><button type="button" className="fp-hear" onClick={()=>ctx.speak(line)}>{line} 🔊</button></p>)}</div>
+        </article>)}
+      </section>}
       {step === 0 && !review && !done && !state.preview && (
         <details>
           <summary>আজ কীভাবে এগোবেন</summary>

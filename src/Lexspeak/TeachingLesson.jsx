@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Volume2, ArrowRight, Headphones, BookOpen, CheckCircle2 } from 'lucide-react';
+import { Volume2, ArrowRight, Headphones, BookOpen } from 'lucide-react';
 import { normal } from './lexspeakCurriculum';
 import {
   names,
@@ -10,6 +10,7 @@ import {
   wordQuestion,
   roleListening,
   hintFor,
+  recallSet, choiceSet, dailyQuiz,
 } from './lexspeakTeachingContent';
 import { average, revisionFor, epoch } from './fluencyProgress';
 import VoiceAnswer from './VoiceAnswer';
@@ -41,17 +42,10 @@ function SkillPractice({ ctx, weakest, stretch }) {
   const [i, go] = useState(0),
     [answer, choose] = useState(null),
     [played, set] = useState(null),
-    [reply, put] = useState({}),
-    [recordingClip, setRecordingClip] = useState(null),
-    [submitted, setSubmitted] = useState(false);
+    [reply, put] = useState({});
   const unlocked = session.done?.includes('independent');
   const q = items[i],
     correct = answer === q.answer;
-  const speakingMin = day <= 30 ? 2 : day <= 90 ? 8 : 15;
-  const replyWords = normal(reply?.text || '').split(' ').filter((word) => /[a-z]/i.test(word)).length;
-  const replyReady = Boolean(recordingClip?.seconds >= 1 && replyWords >= speakingMin);
-  const saved = session.done?.includes('independent-speaking');
-  const isSubmitted = submitted || saved;
   if (unlocked)
     return (
       <div className="fp-inset">
@@ -67,49 +61,7 @@ function SkillPractice({ ctx, weakest, stretch }) {
               ? 'নিজের অভিজ্ঞতা থেকে কারণ ও ফলাফল যোগ করুন।'
               : 'একই কথা দুইভাবে বলুন। একবার আনুষ্ঠানিক ভঙ্গিতে, একবার বন্ধুর মতো।'}
         </p>
-        <VoiceAnswer
-          min={speakingMin}
-          value={reply}
-          onChange={(value) => {
-            put(value);
-            setSubmitted(false);
-          }}
-          onRecordStart={() => {
-            setRecordingClip(null);
-            setSubmitted(false);
-          }}
-          onRecordingComplete={(clip) => {
-            setRecordingClip(clip);
-            ctx.onClip?.(clip);
-            setSubmitted(false);
-          }}
-        />
-        <div className="ls-speaking-submit-wrap">
-          <small className="ls-speaking-submit-hint" role="status">
-            {!recordingClip
-              ? 'প্রথমে নিজের উত্তর রেকর্ড করুন।'
-              : replyWords < speakingMin
-                ? 'রেকর্ডের পর ইংরেজিতে অন্তত ' + speakingMin + 'টি শব্দ লিখুন।'
-                : 'রেকর্ড ও লেখা প্রস্তুত। এখন উত্তর সম্পন্ন করুন।'}
-          </small>
-          <button
-            type="button"
-            className="ls-speaking-submit"
-            disabled={!replyReady || isSubmitted}
-            onClick={() => {
-              ctx.track?.({ check: 'independent-speaking' });
-              setSubmitted(true);
-            }}
-          >
-            <CheckCircle2 size={18} />
-            {isSubmitted ? 'উত্তর সম্পন্ন হয়েছে' : 'রেকর্ড ও লেখা সম্পন্ন করুন'}
-          </button>
-          {isSubmitted && (
-            <p className="ls-speaking-submit-success" role="status">
-              ✓ আপনার রেকর্ড ও লিখিত উত্তর সংরক্ষিত হয়েছে। এখন কারিকুলামের পরবর্তী ধাপে এগিয়ে যান।
-            </p>
-          )}
-        </div>
+        <VoiceAnswer min={day <= 30 ? 2 : day <= 90 ? 8 : 15} value={reply} onChange={put} />
       </div>
     );
   return (
@@ -303,7 +255,6 @@ export function Profile({ ctx }) {
     </section>
   );
 }
-const stages = ['নিয়ম', 'উদাহরণ', 'শব্দ', 'ছন্দ', 'সংলাপ', 'বলুন', 'মনে করুন', 'প্রয়োগ'];
 export function Rhythm({ row, day }) {
   const focus = row.word;
   const tokens = row.en.split(' ');
@@ -332,165 +283,44 @@ export function Rhythm({ row, day }) {
   );
 }
 export default function TeachingLesson({ ctx }) {
-  const { day, l, course, session, track, speak, plan } = ctx;
-  const [index, set] = useState(0),
-    [values, update] = useState({});
-  const value = values[index],
-    put = (v) => update((prev) => ({ ...prev, [index]: v }));
-  const done = session.done || [],
-    key = 'stage' + index,
-    n = stages.filter((_, i) => done.includes('stage' + i)).length;
-  const initiallyOpen = React.useRef(n === 0);
-  const [x, y, why] = course.contrast;
-  const stageTop = React.useRef(null);
-  const challenge = course.scene;
-  return (
-    <details className="fp fp-study" open={initiallyOpen.current}>
-      <summary>
-        <BookOpen size={17} /> পাঠের প্রস্তুতি · {n}/৮
-      </summary>
-      <div className="fp-section">
-        <p>{plan.goal} এগুলো বাড়তি চর্চা। নিচের দশটি মূল বাক্য আলাদাভাবে শুনুন।</p>
-        <div className="fp-stages" ref={stageTop}>
-          {stages.map((s, i) => (
-            <button type="button" key={s} aria-pressed={i === index} onClick={() => set(i)}>
-              {done.includes('stage' + i) ? '✓ ' : i + 1 + '. '}
-              {s}
-            </button>
-          ))}
-        </div>
-        <div key={index} className="fp-content">
-          {index === 0 ? (
-            <>
-              <b>{l.title}</b>
-              <p>{l.rule}</p>
-              <div className="fp-inset">
-                <b>ব্যবহারের পার্থক্য</b>
-                <div className="fp-actions">
-                  <Hear text={x} speak={speak} />
-                  <Hear text={y} speak={speak} />
-                </div>
-                <p>{why}</p>
-              </div>
-              <p>প্রসঙ্গ · {challenge.gist}</p>
-              <p>
-                <s>{challenge.errors[0]}</s>
-              </p>
-              <Hear text={challenge.reply} speak={speak} />
-              <p>{hintFor(day)}</p>
-            </>
-          ) : index === 1 ? (
-            <>
-              <p>প্রথম ১০টি নিচের মূল বাক্য। একই গঠন দিয়ে নতুন বাক্য বানান।</p>
-              {course.examples.map((r, i) => (
-                <div key={i}>
-                  <small>
-                    {i + 1} · দিন {r.day}
-                  </small>
-                  <br />
-                  <Hear text={r.en} speak={speak} />
-                  <p>
-                    {r.kind === 'প্রসঙ্গ' ? 'সংলাপের প্রসঙ্গ · ' : ''}
-                    {r.bn}
-                  </p>
-                </div>
-              ))}
-            </>
-          ) : index === 2 ? (
-            <>
-              <p>আজকের প্রথম ১০টি শব্দই স্টুডিওতে লাগবে।</p>
-              {course.words.map((r) => (
-                <div key={r.word}>
-                  <Hear text={r.word} speak={speak} /> {r.meaning} · দিন {r.day}
-                  <p>{r.en}</p>
-                </div>
-              ))}
-            </>
-          ) : index === 3 ? (
-            <>
-              <Rhythm row={l.rows[0]} day={day} />
-              <Hear text={l.rows[0].en} speak={speak} />
-              <VoiceAnswer target={l.rows[0].en} value={value} onChange={put} />
-            </>
-          ) : index === 4 ? (
-            <>
-              <p>A শুনুন। B-এর জায়গায় নিজে বলুন। শেষে B-এর উত্তর মিলিয়ে নিন।</p>
-              {day > 120 && <small>এই পাঠের ঘটনা, শুনানি ও চুক্তির শর্ত কল্পিত।</small>}
-              {course.dialogue.map(({ source, lines, role, model }) => (
-                <div className="fp-chat" key={role || source}>
-                  <b>
-                    দিন {source} · {role || lessonAt(source).title}
-                  </b>
-                  <button className="fp-link" onClick={() => speak(lines.join(' '))}>
-                    <Headphones size={16} /> পুরোটা শুনুন
-                  </button>
-                  {lines.map((text, i) => (
-                    <div key={i} className={i % 2 ? 'fp-right' : ''}>
-                      <b>{i % 2 ? 'B' : 'A'}</b>
-                      <Hear text={text} speak={speak} />
-                    </div>
-                  ))}
-                  {lines.length % 2 === 1 && (
-                    <details>
-                      <summary>এবার নিজে উত্তর দিন</summary>
-                      <p>{model}</p>
-                    </details>
-                  )}
-                </div>
-              ))}
-            </>
-          ) : index === 5 ? (
-            <>
-              <Hear text={l.cue} speak={speak} />
-              <p>নমুনা না দেখে নিজের তথ্য দিয়ে উত্তর দিন।</p>
-              <VoiceAnswer min={2} value={value} onChange={put} />
-              <details>
-                <summary>নমুনা</summary>
-                <p>{challenge.reply}</p>
-              </details>
-            </>
-          ) : index === 6 ? (
-            <>
-              <p>বাংলা দেখে মনে করুন। উত্তর দেওয়ার পর খুলুন।</p>
-              {[l.rows[0], l.rows[6], course.bridge].filter(Boolean).map((r, i) => (
-                <details key={i}>
-                  <summary>{r.bn}</summary>
-                  <Hear text={r.en} speak={speak} />
-                </details>
-              ))}
-            </>
-          ) : (
-            <>
-              <p>নতুন দৃশ্য · {l.brief}</p>
-              <Hear text={l.partner} speak={speak} />
-              {course.bridge && (
-                <p>
-                  দিন {day - 1} থেকে “{course.bridge.pattern}” এবং আজকের “{l.patterns[0]}” ব্যবহার করে দুজনের কথা
-                  সাজান।
-                </p>
-              )}
-              <details>
-                <summary>একটি সম্ভাব্য উত্তর</summary>
-                <Hear text={l.model} speak={speak} />
-              </details>
-            </>
-          )}
-        </div>
-        <button
-          type="button"
-          className="fp-pill"
-          onClick={() => {
-            if (!done.includes(key)) track({ check: key });
-            if (index < 7) {
-              set(index + 1);
-              stageTop.current?.scrollIntoView({ block: 'center' });
-            }
-          }}
-        >
-          {done.includes(key) ? '✓ চর্চা হয়েছে' : 'চর্চা করেছি'}
-          {index < 7 && <ArrowRight size={15} />}
-        </button>
-      </div>
-    </details>
-  );
+  const { day, l, course, speak } = ctx;
+  const [x,y,why] = course.contrast;
+  const examples = course.examples.filter(r=>r.day!==day);
+  const words = course.words.filter(r=>r.day!==day);
+  const models = [...recallSet(day), ...choiceSet(day), ...dailyQuiz(day)].filter((q,i,a)=>a.findIndex(v=>v.q===q.q && v.audioText===q.audioText)===i);
+  return <section className="fp ls-teach">
+    <h2>আজকের পূর্ণাঙ্গ শেখার পাঠ</h2>
+    <p>দিন {day} · {l.title}। আগে নিচের সব গঠন, শব্দ ও সংলাপ বুঝে নিন। তারপর আটটি ধাপে শুনবেন, বলবেন, লিখবেন ও উত্তর দেবেন।</p>
+    {l.patterns.map((pattern,p)=><article className="ls-teach-card ls-teach-pattern" key={p}>
+      <h3>গঠন: <span lang="en">{pattern}</span></h3>
+      <p>{l.patternExplanations[p]}</p>
+      <p>বাক্যের স্থির অংশ একই রাখুন। নিচের উদাহরণে রঙিন শব্দটি বদলালে অর্থ কীভাবে বদলায় খেয়াল করুন।</p>
+      {l.rows.filter(r=>r.p===p).map(r=><div className="ls-teach-example" key={r.en}>
+        <Hear text={r.en} speak={speak}/><p>{r.bn}</p>
+        <p><mark>{r.word}</mark> অর্থ {r.meaning}। {r.hint}</p>
+      </div>)}
+    </article>)}
+    {day===4 && <article className="ls-teach-card ls-teach-pattern"><h3>পেশা পরিচয়: I work as …</h3>
+      <p>What do you do? অর্থ আপনি কী করেন বা আপনার পেশা কী? উত্তরে I work as + a/an + পেশা ব্যবহার করা যায়। I am a teacher ও I work as a teacher — উভয়টিই শিক্ষকতা বোঝায়। তবে শিক্ষার্থী হলে I am a student বলুন।</p>
+      {['teacher|শিক্ষক','lawyer|আইনজীবী','nurse|নার্স','driver|চালক','engineer|প্রকৌশলী'].map(pair=>{const [job,bn]=pair.split('|');return <div className="ls-teach-example" key={job}><Hear text={'I work as '+(job==='engineer'?'an':'a')+' '+job+'.'} speak={speak}/><p>আমি একজন {bn} হিসেবে কাজ করি।</p></div>})}
+      <p>Profession ও occupation অর্থ পেশা। Profession প্রায়ই বিশেষ দক্ষতাভিত্তিক পেশা বোঝায়; occupation সাধারণভাবে জীবিকার কাজ বোঝায়।</p>
+      </article>}
+    {day===5 && <article className="ls-teach-card ls-teach-vocab"><h3>পরিবার ও পরিচিত মানুষ</h3><p>Parent অর্থ মা অথবা বাবা; parents অর্থ মা-বাবা। Neighbour অর্থ প্রতিবেশী।</p><Hear text="These are my parents." speak={speak}/><p>এঁরা আমার মা-বাবা।</p><Hear text="She is my neighbour." speak={speak}/><p>তিনি আমার প্রতিবেশী।</p></article>}
+    <article className="ls-teach-card ls-teach-vocab"><h3>শব্দভান্ডার ও বাক্যে ব্যবহার</h3>
+      {[...l.rows,...words].map((r,i)=><div className="ls-teach-example" key={i}><Hear text={r.word} speak={speak}/> — {r.meaning}<p><Hear text={r.en} speak={speak}/></p><p>{r.bn}</p></div>)}
+    </article>
+    <article className="ls-teach-card ls-teach-pattern"><h3>ব্যাকরণের পার্থক্য</h3><Hear text={x} speak={speak}/><Hear text={y} speak={speak}/><p>{why}</p>
+      <p>এই প্রসঙ্গে সঠিক বাক্য: <Hear text={course.scene.reply} speak={speak}/></p><p>{course.scene.gist}। {hintFor(day)}</p>
+      <p>ভুল রূপ: <s>{course.scene.errors[0]}</s>। সঠিক রূপটি আবার পড়ুন।</p>
+    </article>
+    <article className="ls-teach-card ls-teach-dialog"><h3>বাস্তব কথোপকথন আগে বুঝে নিন</h3><p>{course.scene.gist}</p>
+      {course.dialogue.map((dialog,i)=><div className="fp-chat" key={i}>{[...dialog.lines,...(dialog.lines.length%2&&dialog.model?[dialog.model]:[])].map((line,j)=><div key={j} className={j%2?'fp-right':''}><b>{j%2?'B':'A'}</b><Hear text={line} speak={speak}/></div>)}</div>)}
+      <p>{l.brief}</p><Hear text={l.partner} speak={speak}/><Hear text={l.model} speak={speak}/>
+    </article>
+    {!!examples.length && <article className="ls-teach-card ls-teach-example"><h3>আগের শেখা গঠনের পুনরালোচনা</h3>{examples.map((r,i)=><div key={i}><Hear text={r.en} speak={speak}/><p>{r.bn}</p></div>)}</article>}
+    <article className="ls-teach-card ls-teach-pattern"><h3>পরবর্তী অনুশীলনের ভাষা ও ব্যাখ্যা</h3><p>নিচের নমুনাগুলো পরীক্ষার আগে অর্থ ও ব্যবহার বুঝে পড়ুন। আগের দিনের পুনরালোচনার নমুনাও এখানে আছে।</p>
+      {models.map((q,i)=><div className="ls-teach-example" key={i}>{q.audioText && <Hear text={q.audioText} speak={speak}/>}<p>{q.why}</p><p><b>সঠিক ব্যবহার:</b> {q.options[q.answer]}</p></div>)}
+    </article>
+    <article className="ls-teach-card ls-teach-vocab"><h3>উচ্চারণ ও ছন্দ</h3>{l.rows.map(r=><div key={r.en}><Rhythm row={r} day={day}/><Hear text={r.en} speak={speak}/></div>)}</article>
+  </section>;
 }

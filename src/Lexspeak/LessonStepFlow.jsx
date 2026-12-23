@@ -405,6 +405,7 @@ export default function LessonStepFlow({
           ))}
         </nav>
       )}
+      {!review && step === 0 && <TeachingLesson ctx={ctx} />}
       {!review && <Profile ctx={ctx} />}
       <section className="ls-step-panel space-y-4" key={step}>
         <h2 className="ls-step-title">{review ? reviewName + ' রিভিউ · ' + review.deadline : labels[step]}</h2>
@@ -430,7 +431,7 @@ export default function LessonStepFlow({
         )}
         {bar}
         <fieldset disabled={busy || !!score?.passed} className="space-y-4 min-w-0">
-          {!review && step === 0 && <TeachingLesson ctx={ctx} />}
+
           {!review && !current && step === 3 && <ExtraGap ctx={ctx} f={f} change={change} />}
           {!review && !current && step === 5 && <Writing ctx={ctx} f={f} change={change} />}
           {(review || step !== 0) && appliedPractice}

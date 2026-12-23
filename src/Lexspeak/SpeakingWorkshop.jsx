@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { Mic, Shuffle } from 'lucide-react';
-import { buildDailySpeakingTasks, scenarios, roleFor } from './lexspeakOfflineEngine';
+import TimedRolePlay from './TimedRolePlay';
+import { Mic } from 'lucide-react';
+import { buildDailySpeakingTasks } from './lexspeakOfflineEngine';
 import { normal } from './lexspeakCurriculum';
 import { Hear, clock } from './TeachingLesson';
 
@@ -129,14 +130,10 @@ export function SpokenTest({ ctx, f, change, review }) {
   );
 }
 
-const categoryNames = [...new Set(scenarios.map((r) => r.category))];
 export default function SpeakingWorkshop({ ctx }) {
   const { l, day, plan, session, speak, track, onClip } = ctx;
   const tasks = useMemo(() => buildDailySpeakingTasks(l, plan), [l, plan]);
-  const dailyRole = roleFor(day);
-  const [index, pick] = useState(0),
-    [role, select] = useState(dailyRole),
-    [round, step] = useState(0);
+  const [index, pick] = useState(0);
   const [answers, update] = useState({}),
     [recs, remember] = useState({});
   const done = [...(session.done || []), ...roleHistory(session)],
@@ -161,7 +158,6 @@ export default function SpeakingWorkshop({ ctx }) {
       </div>
     );
   }
-  const first = role.id + 'a';
   const activityDone = tasks.filter((t) => done.includes(t.id)).length;
   return (
     <section className="fp fp-lab">
@@ -216,66 +212,9 @@ export default function SpeakingWorkshop({ ctx }) {
         </div>
       </details>
       <details open>
-        <summary>ভূমিকায় কথা বলুন · {role.category}</summary>
-        <div className="fp-section">
-          <div className="fp-actions">
-            <select
-              className="ls-select"
-              aria-label="ভূমিকা বাছুন"
-              value={role.id}
-              onChange={(e) => {
-                select(scenarios.find((r) => r.id === e.target.value));
-                step(0);
-              }}
-            >
-              {categoryNames.map((g) => (
-                <optgroup key={g} label={g}>
-                  {scenarios
-                    .filter((r) => r.category === g)
-                    .map((r, i) => (
-                      <option key={r.id} value={r.id}>
-                        {g} {i + 1} · {r.title}
-                      </option>
-                    ))}
-                </optgroup>
-              ))}
-            </select>
-            <button
-              className="fp-link"
-              onClick={() => {
-                select(dailyRole);
-                step(0);
-              }}
-            >
-              আজকের ভূমিকা
-            </button>
-            <button
-              className="fp-link"
-              onClick={() => {
-                select(scenarios[(scenarios.indexOf(role) + 1 + Math.floor(Math.random() * 99)) % 100]);
-                step(0);
-              }}
-            >
-              <Shuffle size={15} /> নতুন পরিস্থিতি
-            </button>
-          </div>
-          <p>{role.task} আজকের একটি শব্দ ব্যবহার করুন।</p>
-          <Hear text={role.opening} speak={speak} />
-          {round === 0 ? response(first, task.min) : <p>{answers[first]?.text}</p>}
-          {round === 0 ? (
-            <button disabled={!done.includes(first)} className="fp-link" onClick={() => step(1)}>
-              দ্বিতীয় প্রশ্ন নিন →
-            </button>
-          ) : (
-            <>
-              <Hear text={role.follow} speak={speak} />
-              {response(role.id + 'b', task.min)}
-              <button className="fp-link" onClick={() => step(0)}>
-                প্রথম প্রশ্নে ফিরুন
-              </button>
-            </>
-          )}
-        </div>
+        <summary>আজকের শেখা সংলাপে ভূমিকা নিন</summary>
+        {ctx.course.dialogue.map((dialog,i)=><TimedRolePlay key={i} lines={[...dialog.lines,...(dialog.lines.length%2&&dialog.model?[dialog.model]:[])]} speak={speak} onComplete={r=>track({check:'timed-dialog-'+i+'-'+r})}/>)}
+        <p>সম্পন্ন ভূমিকা: {done.filter(k=>k.startsWith('timed-dialog-')).length}</p>
       </details>
       <small>উপরের বাধ্যতামূলক চর্চা ও নিচের স্বমূল্যায়ন সম্পন্ন করুন। এখানে বাড়তি অনুশীলন করতে পারেন।</small>
     </section>
