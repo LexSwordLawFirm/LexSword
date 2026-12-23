@@ -448,9 +448,7 @@ function Academy({ user, onBack }) {
     return answer;
   }
   async function mastery(scope, step, action = null) {
-    const { data, error } = action && Object.hasOwn(action, 'studio')
-      ? await supabase.rpc('lexspeak_studio_v1', { p_scope: String(scope), p_action: action.studio })
-      : await supabase.rpc('lexspeak_mastery', { p_scope: String(scope), p_step: step, p_action: action });
+    const { data, error } = await supabase.rpc('lexspeak_mastery', { p_scope: String(scope), p_step: step, p_action: action });
     if (error) throw error;
     return data;
   }
