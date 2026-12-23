@@ -62,7 +62,7 @@ function useAudio() {
     };
   }, []);
   const selected = voices.find((v) => v.voiceURI === chosen);
-  function speak(text, done, failed, rateOverride, allowDevice = false) {
+  function speak(text, done, failed, rateOverride) {
     const synth = window.speechSynthesis;
     const clip = Object.prototype.hasOwnProperty.call(audioIndex, text) && audioIndex[text];
     const task = {};
@@ -132,7 +132,7 @@ function useAudio() {
     };
     // Device voices are opt-in. A failed audio download must not silently change the speaker.
     if (selected) return device();
-    if (!clip) return allowDevice ? device() : fail();
+    if (!clip) return fail();
     try {
       const player = (task.player = new Audio());
       player.onended = finish;
@@ -448,11 +448,7 @@ function Academy({ user, onBack }) {
     return answer;
   }
   async function mastery(scope, step, action = null) {
-    const { data, error } = action && Object.hasOwn(action, 'learning')
-      ? await supabase.rpc('lexspeak_learning_v2', { p_scope: String(scope), p_action: action.learning })
-      : action && Object.hasOwn(action, 'studio')
-      ? await supabase.rpc('lexspeak_studio_v1', { p_scope: String(scope), p_action: action.studio })
-      : await supabase.rpc('lexspeak_mastery', { p_scope: String(scope), p_step: step, p_action: action });
+    const { data, error } = await supabase.rpc('lexspeak_mastery', { p_scope: String(scope), p_step: step, p_action: action });
     if (error) throw error;
     return data;
   }
