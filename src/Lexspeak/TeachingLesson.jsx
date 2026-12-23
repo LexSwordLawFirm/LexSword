@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Mic, ArrowRight, Headphones, BookOpen } from 'lucide-react';
+import { Mic, ArrowRight, Headphones, BookOpen, Check, Volume2 } from 'lucide-react';
 import { normal } from './lexspeakCurriculum';
 import {
   names,
@@ -282,21 +282,26 @@ export function Rhythm({ row, day }) {
     </div>
   );
 }
-export default function TeachingLesson({ ctx }) {
+export default function TeachingLesson({ ctx, revision = false, listened, onListen }) {
   const { day, l, course, speak } = ctx;
   const [x,y,why] = course.contrast;
   const examples = course.examples.filter(r=>r.day!==day);
   const words = course.words.filter(r=>r.day!==day);
   const models = [...recallSet(day), ...choiceSet(day), ...dailyQuiz(day)].filter((q,i,a)=>a.findIndex(v=>v.q===q.q && v.audioText===q.audioText)===i);
   return <section className="fp ls-teach">
-    <h2>আজকের পূর্ণাঙ্গ শেখার পাঠ</h2>
-    <p>দিন {day} · {l.title}। আগে নিচের সব গঠন, শব্দ ও সংলাপ বুঝে নিন। তারপর আটটি ধাপে শুনবেন, বলবেন, লিখবেন ও উত্তর দেবেন।</p>
+    <h2>{revision ? "দিনের মূল পাঠ" : "আজকের শেখার পাঠ"}</h2>
+    <p>দিন {day} · {l.title}। শব্দ বুঝুন → গঠন শিখুন → উদাহরণ শুনে বলুন → সংলাপে প্রয়োগ করুন।</p>
+    {l.custom && <div className="ls-explanation-box">{l.rule}</div>}
     {l.patterns.map((pattern,p)=><article className="ls-teach-card ls-teach-pattern" key={p}>
-      <h3>গঠন: <span lang="en">{pattern}</span></h3>
+      <h3>গঠন {p+1}: <span lang="en">{pattern}</span></h3>
+      <h4>শব্দ ও অর্থ</h4><div className="ls-teach-example">{l.rows.filter(r=>r.p===p).map(r=><div key={r.word}><Hear text={r.word} speak={speak}/> — {r.meaning}{day===1 && !revision && <button type="button" className="ls-secondary ls-spell" onClick={()=>speak(r.word.toUpperCase().split("").join(", "))}>বানান</button>}</div>)}</div>
+      <h4>বাক্য তৈরির নিয়ম</h4>
       <p>{l.patternExplanations[p]}</p>
       <p>বাক্যের স্থির অংশ একই রাখুন। নিচের উদাহরণে রঙিন শব্দটি বদলালে অর্থ কীভাবে বদলায় খেয়াল করুন।</p>
+      <h4>শুনুন, বুঝুন ও বলুন</h4>
       {l.rows.filter(r=>r.p===p).map(r=><div className="ls-teach-example" key={r.en}>
-        <Hear text={r.en} speak={speak}/><p>{r.bn}</p>
+        {onListen ? <button type="button" className={'ls-secondary '+(listened?.[l.rows.indexOf(r)]?'bg-emerald-50':'')} aria-label={'Listen '+r.en} onClick={()=>onListen(l.rows.indexOf(r))}>{listened?.[l.rows.indexOf(r)]?<Check size={18}/>:<Volume2 size={18}/>} <span lang="en">{r.en}</span></button> : <Hear text={r.en} speak={speak}/>}<p>{r.bn}</p>
+        {onListen && <small>শুনে সঙ্গে সঙ্গে বাক্যটি জোরে বলুন।</small>}
         <p><mark>{r.word}</mark> অর্থ {r.meaning}। {r.hint}</p>
       </div>)}
     </article>)}
@@ -306,9 +311,9 @@ export default function TeachingLesson({ ctx }) {
       <p>Profession ও occupation অর্থ পেশা। Profession প্রায়ই বিশেষ দক্ষতাভিত্তিক পেশা বোঝায়; occupation সাধারণভাবে জীবিকার কাজ বোঝায়।</p>
       </article>}
     {day===5 && <article className="ls-teach-card ls-teach-vocab"><h3>পরিবার ও পরিচিত মানুষ</h3><p>Parent অর্থ মা অথবা বাবা; parents অর্থ মা-বাবা। Neighbour অর্থ প্রতিবেশী।</p><Hear text="These are my parents." speak={speak}/><p>এঁরা আমার মা-বাবা।</p><Hear text="She is my neighbour." speak={speak}/><p>তিনি আমার প্রতিবেশী।</p></article>}
-    <article className="ls-teach-card ls-teach-vocab"><h3>শব্দভান্ডার ও বাক্যে ব্যবহার</h3>
-      {[...l.rows,...words].map((r,i)=><div className="ls-teach-example" key={i}><Hear text={r.word} speak={speak}/> — {r.meaning}<p><Hear text={r.en} speak={speak}/></p><p>{r.bn}</p></div>)}
-    </article>
+    {!!words.length && <article className="ls-teach-card ls-teach-vocab"><h3>আগের শব্দ ও বাক্যের পুনরালোচনা</h3>
+      {words.map((r,i)=><div className="ls-teach-example" key={i}><Hear text={r.word} speak={speak}/> — {r.meaning}<p><Hear text={r.en} speak={speak}/></p><p>{r.bn}</p></div>)}
+    </article>}
     <article className="ls-teach-card ls-teach-pattern"><h3>ব্যাকরণের পার্থক্য</h3><Hear text={x} speak={speak}/><Hear text={y} speak={speak}/><p>{why}</p>
       <p>এই প্রসঙ্গে সঠিক বাক্য: <Hear text={course.scene.reply} speak={speak}/></p><p>{course.scene.gist}। {hintFor(day)}</p>
       <p>ভুল রূপ: <s>{course.scene.errors[0]}</s>। সঠিক রূপটি আবার পড়ুন।</p>

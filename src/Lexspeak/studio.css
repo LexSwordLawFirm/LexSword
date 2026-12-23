@@ -1,0 +1,21 @@
+.ls3-app .ls-studio { display:grid; gap:16px; background:white; padding:clamp(12px,2.5vw,24px); }
+.ls3-app .ls-studio .st-header,.ls3-app .ls-studio .st-row { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.ls3-app .ls-studio .st-header h2 { font-size:1.3rem; font-weight:750; color:#193b56; margin:0; }
+.ls3-app .ls-studio .st-header strong { background:#e7f3ef; color:#1b5e53; border-radius:9px; padding:8px 12px; font-variant-numeric:tabular-nums; }
+.ls3-app .ls-studio .st-progress { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+.ls3-app .ls-studio .st-progress span { display:flex; align-items:center; justify-content:center; gap:4px; min-height:32px; padding:4px; font-size:12px; font-weight:600; background:#f1f4f8; color:#52667c; border-radius:7px; }
+.ls3-app .ls-studio .st-progress span[data-done="true"],.ls3-app .ls-studio .st-ok { color:#15594a; background:#e3f4eb; }
+.ls3-app .ls-studio .st-ok { padding:11px; border-radius:8px; display:flex; align-items:center; gap:7px; }
+.ls3-app .ls-studio .st-toggle { display:inline-flex; align-items:center; gap:6px; padding:9px 12px; min-height:44px; background:white; color:#214b6e; border:1px solid #cbd9e6; border-radius:8px; font-weight:650; }
+.ls3-app .ls-studio .st-record { border:1px solid #d5e2eb; background:#fff; display:grid; gap:12px; border-radius:10px; padding:12px; min-width:0; }
+.ls3-app .ls-studio .st-record h4 { display:flex; align-items:center; gap:6px; font-weight:700; }
+.ls3-app .ls-studio .st-duration { display:grid; gap:5px; }
+.ls3-app .ls-studio .st-duration progress { width:100%; accent-color:#176958; }
+.ls3-app .ls-studio .st-rate { display:grid; grid-template-columns:minmax(0,1fr) 88px; align-items:center; gap:8px; background:white; border-radius:8px; padding:8px 10px; }
+.ls3-app .ls-studio .st-wordgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(135px,1fr)); gap:8px; }
+.ls3-app .ls-studio .st-wordgrid > div { display:grid; gap:4px; background:white; border:1px solid #d9e4ec; border-radius:8px; padding:8px; min-width:0; }
+.ls3-app .ls-studio .ls-teach-card .ls-teach { gap:12px; }
+.ls3-app .ls-studio .ls-teach-card .ls-teach-card { padding:12px; }
+@media(min-width:700px){.ls3-app .ls-studio .st-progress{grid-template-columns:repeat(6,minmax(0,1fr));}}
+
+.ls3-app .ls-studio [hidden]{display:none!important;}
