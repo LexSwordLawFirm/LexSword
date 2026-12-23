@@ -10,10 +10,10 @@ import {
   masterySet,
   lessonAt,
 } from './lexspeakTeachingContent';
-import SpeakingWorkshop, { SpokenTest, Writing, ExtraGap } from './SpeakingWorkshop';
+import { SpokenTest, Writing, ExtraGap } from './SpeakingWorkshop';
+import FinalStudio from './FinalStudio';
 import { assess } from './fluencyProgress';
 import AppliedEnglish from './AppliedEnglish';
-import FinalStudio from './FinalStudio';
 import VoiceAnswer from './VoiceAnswer';
 import { stopAudio } from './audioSession';
 import { normal, recallFor, reviewFor } from './lexspeakCurriculum';
@@ -79,19 +79,16 @@ function Test({ items, form, put, set, speak, feedback }) {
     }
     return ids;
   }, [items]);
-  const shownExplanations = new Set();
   return order.map((i, displayed) => {
     const q = items[i];
     const selected = a[i],
       show = feedback && selected != null;
-    const showExplanation = show && q.why && !shownExplanations.has(q.why);
-    if (showExplanation) shownExplanations.add(q.why);
     return (
       <article key={i} className="ls-exercise-card">
         {q.source && <small className="ls-eyebrow">DAY {q.source}</small>}
         <p>
           <b>
-            {displayed + 1}. {q.displayQ || q.q}
+            {displayed + 1}. {q.q}
           </b>
         </p>
         {q.audioText && (
@@ -125,7 +122,7 @@ function Test({ items, form, put, set, speak, feedback }) {
         {show && (
           <div className={selected === q.answer ? 'ls-correct-box' : 'ls-error-box'}>
             <b>{selected === q.answer ? 'অভিনন্দন, সঠিক!' : 'আবার দেখুন। সঠিক উত্তর — ' + q.options[q.answer]}</b>
-            {showExplanation && <p>{q.why}</p>}
+            <p>{q.why}</p>
           </div>
         )}
       </article>
@@ -140,7 +137,7 @@ const directions = [
   'অর্থ মিলিয়ে বাক্য বাছুন। ভুল খুঁজে ঠিক করুন ও প্রসঙ্গ অনুযায়ী উত্তর দিন।',
   'প্রথমে নিজে অনুবাদ করুন। উত্তর খুলে নমুনা মিলিয়ে প্রয়োজনে সংশোধন করুন। অন্য অনুবাদও সঠিক হতে পারে। এখানে শেখানো বাক্যটি লিখে অনুশীলন শেষ করুন।',
   'শব্দ, শোনা ও বাক্য গঠনের পরীক্ষা। সব প্রশ্নের উত্তর দিন। পাস নম্বর ৮০%।',
-  'দৈনন্দিন, ভ্রমণ ও কর্মক্ষেত্রের চর্চা ক্রমানুসারে পাস করুন। এরপর নিজের বক্তব্য ও মূল্যায়ন শেষ করুন।',
+  'আজকের শেখা ভাষা রিভিশন করুন, বক্তব্য রেকর্ড করে শুনুন, স্বমূল্যায়ন করুন এবং তিনটি রোল-প্লে সম্পন্ন করুন।',
 ];
 export default function LessonStepFlow({
   lesson: l,
@@ -236,32 +233,6 @@ export default function LessonStepFlow({
     result(null);
     panel.current?.scrollIntoView({ block: 'start' });
   }
-  const min = [1, 1, 2].map((x, i) =>
-    i < 2
-      ? day <= 10
-        ? 2
-        : day <= 60
-          ? 4
-          : 6
-      : day === 180
-        ? 60
-        : day > 120
-          ? 30
-          : day > 60
-            ? 16
-            : day > 10
-              ? 8
-              : 4,
-  );
-  const used = rows.filter((r) =>
-    normal(a[2]?.text || '')
-      .split(' ')
-      .includes(r.word),
-  ).length;
-
-  const spokenWords = normal(f.words?.text || '').split(' ');
-  const missing = rows.filter((r) => !spokenWords.includes(r.word));
-  const rating = Object.values(f.rating || {}).reduce((total, v) => total + Number(v), 0);
   const complete = !current || (gate?.step === step && gate.ready);
   const ready = questions
     ? questions.every((q, i) => a[i] != null && (!q.audioText || f['heard' + i] === true))
@@ -280,7 +251,7 @@ export default function LessonStepFlow({
   const verified = (active) => {
     if (review) return active;
     if (learning) return { ...active, a: listenFlags(active.a, rows) };
-    const saved = step === 7 ? studio?.saved || {} : gate?.saved || {};
+    const saved = (step === 7 ? studio?.saved : gate?.saved) || {};
     if (step === 2)
       return {
         ...active,
@@ -335,10 +306,12 @@ export default function LessonStepFlow({
         result(res);
         panel.current?.scrollIntoView({ block: 'start' });
       } else if (step === 7) {
-        track({
-          items: ['pronunciation', 'fluency'].map((skill, i) => ({ skill, value: 20 * Number(studio.rating[i]) })),
-        });
-        await refresh(true);
+        if (res.passed) {
+          track({
+            items: ['pronunciation', 'fluency'].map((skill, i) => ({ skill, value: 20 * Number(studio.rating[i]) })),
+          });
+          await refresh(true);
+        } else notify('দিন সম্পন্ন হয়নি। সার্ভারের যাচাই আবার পরীক্ষা করুন।');
       } else {
         if (step === 5)
           track({
@@ -436,12 +409,13 @@ export default function LessonStepFlow({
         )}
         {bar}
         <fieldset disabled={busy || !!score?.passed} className="space-y-4 min-w-0">
-
+          {!review && step === 0 && <TeachingLesson ctx={ctx} />}
           {!review && !current && step === 3 && <ExtraGap ctx={ctx} f={f} change={change} />}
           {!review && !current && step === 5 && <Writing ctx={ctx} f={f} change={change} />}
           {(review || step !== 0) && appliedPractice}
-          {!review && step === 7 && current && gate?.step === 7 && gate.ready && <FinalStudio key={scope} ctx={ctx} scope={scope} mastery={mastery} scenes={gate.scenes} book={gate.book} speed={speed} onStatus={setStudio}/>}
-          {!review && step === 7 && !current && <SpeakingWorkshop ctx={ctx} />}
+          {!review && step === 7 && gate?.step === 7 && (gate.ready || !current) && (
+            <FinalStudio key={scope} {...{ ctx, scope, mastery, speed, current }} scenes={gate.scenes} book={gate.book} onStatus={setStudio} />
+          )}
           {questions ? (
             <Test
               items={questions}
@@ -478,7 +452,53 @@ export default function LessonStepFlow({
                   <p className="mt-3">B + A + G → bag · ব্যাগ। এবার শব্দটি শুনুন, বানান বলুন।</p>
                 </div>
               )}
-              <TeachingLesson ctx={ctx} listened={a} onListen={i=>speak(rows[i].en,()=>put(i,true),()=>notify('অডিও চালানো যায়নি। আবার চেষ্টা করুন।'))}/>
+              {l.custom && <div className="ls-explanation-box">{l.rule}</div>}
+              {l.patterns.map((p, j) => (
+                <article className="ls-pattern-card" key={j}>
+                  <small className="ls-eyebrow">PATTERN 0{j + 1}</small>
+                  <h4>{p}</h4>
+                  <p>{l.patternExplanations[j]}</p>
+                  {rows.map((r, i) =>
+                    r.p !== j ? null : (
+                      <div className="ls3-line" key={i}>
+                        <div>
+                          <b>{r.en}</b>
+                          <p>{r.bn}</p>
+                          <button className="ls3-word" onClick={() => speak(r.word)}>
+                            <Volume2 size={14} />
+                            {r.word} · {r.meaning}
+                          </button>
+                          {day === 1 && (
+                            <button
+                              className="ls-secondary ls-spell"
+                              onClick={() => speak(r.word.toUpperCase().split('').join(', '))}
+                            >
+                              বানান
+                            </button>
+                          )}
+                        </div>
+                        <div>
+                          <button
+                            aria-label={'Listen ' + r.en}
+                            className={'ls-secondary ' + (a[i] ? 'bg-emerald-50' : '')}
+                            onClick={() =>
+                              speak(
+                                r.en,
+                                () => put(i, true),
+                                () => notify('অডিও চালানো যায়নি। আবার চেষ্টা করুন।'),
+                              )
+                            }
+                          >
+                            {a[i] ? <Check size={18} /> : <Volume2 size={18} />}
+                            শুনুন
+                          </button>
+                          <small className="block text-slate-500 mt-1">শুনে সঙ্গে সঙ্গে বাক্যটি জোরে বলুন।</small>
+                        </div>
+                      </div>
+                    ),
+                  )}
+                </article>
+              ))}
               <p className="ls3-note">
                 {rows.filter((_, i) => a[i] === true).length}/{rows.length} · প্রতিটি বাক্য পড়ুন, শুনুন এবং মুখে বলুন।
               </p>
@@ -673,7 +693,8 @@ export default function LessonStepFlow({
                 </button>
                 {f['check' + i] && (
                   <p className={normal(a[i]) === l.fills[i].answer ? 'ls-correct-box' : 'ls-error-box'}>
-                    {normal(a[i]) === l.fills[i].answer ? 'সঠিক!' : 'ফাঁকে লিখুন — ' + l.fills[i].answer + ' · ' + r.en}
+                    {normal(a[i]) === l.fills[i].answer ? 'সঠিক!' : 'ফাঁকে লিখুন — ' + l.fills[i].answer} · {r.en}{' '}
+                    {r.hint}
                   </p>
                 )}
               </article>
@@ -713,111 +734,13 @@ export default function LessonStepFlow({
                         {r.en}
                       </b>
                       {!match && <WordDiff text={val.text} model={r.en} />}
+                      <p>{r.hint}</p>
                     </div>
                   )}
                 </article>
               );
             })
-          ) : step === 7 && current ? null : (
-            <>
-              {!current && (
-                <>
-                  <p className="ls3-note">
-                    রেকর্ড শুনে বা সরাসরি উত্তর লিখুন। শুধু লেখা সেভ হয়। ‘কথা থেকে লেখা’ অনলাইনে চলতে পারে। ব্যক্তিগত
-                    তথ্য বলবেন না।
-                  </p>
-                  <article className="ls-exercise-card">
-                    <b>প্রস্তুতি · বাংলা দেখে আজকের দশটি শব্দ একসঙ্গে বলুন বা লিখুন</b>
-                    <p className="mt-2">{rows.map((r) => r.meaning).join(' · ')}</p>
-                    <VoiceAnswer
-                      onRecordingComplete={onClip}
-                      min={10}
-                      value={f.words}
-                      onChange={(words) => change({ words })}
-                    />
-                    <details className="mt-2">
-                      <summary>শব্দগুলো মিলিয়ে নিন</summary>
-                      <p>{rows.map((r) => r.word).join(' · ')}</p>
-                    </details>
-                    {f.words && (
-                      <p className={missing.length ? warn : 'ls-correct-box'}>
-                        {missing.length
-                          ? 'এখনও মেলেনি — ' + missing.map((r) => r.word).join(', ')
-                          : 'দশটি শব্দই মিলেছে।'}
-                      </p>
-                    )}
-                  </article>
-                  {[
-                    'নিজের অভিজ্ঞতা · ' + l.title,
-                    l.role + ' · ' + l.brief,
-                    day === 180
-                      ? 'চূড়ান্ত শুনানি · ঘটনা, শর্ত, প্রমাণ, পাল্টা যুক্তি ও প্রতিকারসহ অন্তত ৬০ শব্দ বলুন।'
-                      : 'নিজের বক্তব্য · আজকের প্যাটার্ন দিয়ে একটি দৃশ্য সাজিয়ে বলুন।',
-                  ].map((label, i) => (
-                    <article key={i} className="ls-exercise-card">
-                      <p>
-                        <b>
-                          {i + 1}. {label}
-                        </b>
-                      </p>
-                      {i !== 2 ? (
-                        <>
-                          <button className="ls-secondary my-2" onClick={() => speak(i ? l.partner : l.cue)}>
-                            <Volume2 size={16} />
-                            {i ? l.partner : l.cue}
-                          </button>
-                          {i === 1 && (
-                            <details>
-                              <summary>একটি নমুনা শুনে নিন</summary>
-                              <button onClick={() => speak(l.model)}>{l.model} 🔊</button>
-                            </details>
-                          )}
-                        </>
-                      ) : (
-                        <>
-                          <p>{l.patterns.join(' / ')}</p>
-                          <p className="text-blue-800">{rows.map((r) => r.word).join(' · ')}</p>
-                          <p>
-                            ব্যবহৃত শব্দ {used} / অন্তত {day <= 10 ? 1 : 3}
-                          </p>
-                        </>
-                      )}
-                      <p>নিজে অন্তত {min[i]}টি শব্দ বলুন বা লিখুন।</p>
-                      <VoiceAnswer
-                        onRecordingComplete={onClip}
-                        min={min[i]}
-                        value={a[i]}
-                        onChange={(v) => put(i, v)}
-                      />
-                    </article>
-                  ))}
-                </>
-              )}
-              <div className="ls-exercise-card">
-                <p>
-                  নিজের রেকর্ড শুনে নম্বর দিন। ১ মানে প্রায়ই আটকে যাচ্ছেন, ৩ মানে বিরতি নিয়ে বোঝাতে পারেন, ৫ মানে
-                  স্পষ্ট ও স্বচ্ছন্দ। এটি নিজের মূল্যায়ন।
-                </p>
-                <b>নিজের মূল্যায়ন · {rating}/20 · অন্তত ১২ প্রয়োজন</b>
-                {['স্পষ্ট উচ্চারণ', 'সাবলীলতা', 'সঠিক বাক্য', 'বিষয়বস্তু'].map((s, i) => (
-                  <label key={s} className="flex justify-between py-2">
-                    {s}
-                    <select
-                      className="border px-3"
-                      value={f.rating?.[i] || 0}
-                      onChange={(e) => change({ rating: { ...f.rating, [i]: Number(e.target.value) } })}
-                    >
-                      {[0, 1, 2, 3, 4, 5].map((x) => (
-                        <option key={x} value={x}>
-                          {x || 'বাছুন'}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                ))}
-              </div>
-            </>
-          )}
+          ) : null}
           {!review && step === 0 && appliedPractice}
           {(review || step === 6) && <SpokenTest ctx={ctx} f={f} change={change} review={review} />}
         </fieldset>
@@ -832,7 +755,7 @@ export default function LessonStepFlow({
             {complete && !ready && (
               <span>
                 {step === 7
-                  ? 'স্টুডিওর বক্তব্য, স্বমূল্যায়ন এবং তিনটি ভূমিকা সম্পন্ন করুন।'
+                  ? 'বক্তব্য, স্বমূল্যায়ন এবং A, B ও সম্পূর্ণ রোল-প্লে শেষ করুন।'
                   : 'এবার মূল পাঠের বাকি কাজ শেষ করুন।'}
               </span>
             )}

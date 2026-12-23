@@ -885,8 +885,10 @@ export default function AppliedEnglish({
         : 'চর্চা ' + ratio(state.pos, state.route.length) + ' · বাকি আছে ' + task.title;
   const saved = state?.saved;
   useEffect(() => {
-    if (current) onStatus({ ready: done, label, step, saved });
-  }, [step, current, done, label, onStatus, saved]);
+    if (current || (!review && step === 7))
+      onStatus({ ready: done, label: !review && step === 7 && done ? 'আগের বাধ্যতামূলক চর্চা সম্পন্ন' : label, step, saved,
+        ...(!review && step === 7 ? { book: state?.book, scenes: state?.scenes } : {}) });
+  }, [step, current, done, label, onStatus, saved, review, state?.book, state?.scenes]);
   const scroll = () => requestAnimationFrame(() => anchor.current?.scrollIntoView({ block: 'start' }));
   const sync = React.useCallback(
     async (action = null) => {
@@ -958,6 +960,7 @@ export default function AppliedEnglish({
         {issue || <small role="status">চর্চা লোড হচ্ছে…</small>}
       </section>
     );
+  if (!review && step === 7 && (done || !current)) return null;
   const title = heading(task, step, day, review);
   const showTabs = !review && ([0, 1, 7].includes(step) || !!task?.active);
   const opened = state.scenes.length;
