@@ -631,6 +631,23 @@ function Record({ task: t, ctx, uid, state, send, heard, draft, keep, choose, lo
     </div>
   );
 }
+function ProgressRecall({ task, send, speak }) {
+  const [value, setValue] = useState('');
+  const [revealed, setRevealed] = useState(false);
+  if (task.invalid) return <p role="alert">রিভিউ কার্ড পাওয়া যায়নি। পেজ রিফ্রেশ করে আবার চেষ্টা করুন।</p>;
+  const pattern = task.card.kind === 'pattern';
+  const prompt = task.prompt;
+  return <div className="ap-stack">
+    <LearningGuide compact title="রিভিউ চ্যালেঞ্জ" steps={["বাংলা অর্থ বা সূত্র দেখে ইংরেজি মনে করুন। সূত্র না থাকলে নমুনা শুনুন বা দেখে নিন।","মুখে বলুন, নমুনা ঢেকে উত্তর ইংরেজিতে লিখুন।"]} unlock="সঠিক উত্তর যাচাই ও সেভ হলেই পরের কার্ড খুলবে।" benefit="আগের পাঠের শব্দ, বাক্য ও গঠন সক্রিয় স্মৃতিতে ফিরে আসে।"/>
+    <div className="m4-panel"><b>দিন {bn(task.origin)} · {task.title}</b>{prompt && <p>{prompt}</p>}</div>
+    {!pattern && <button type="button" className="fp-hear" onClick={() => speak(task.answer)}><Volume2 size={16}/> ইংরেজি শুনুন</button>}
+    <button type="button" className="fp-link" onClick={() => {setRevealed(!revealed); if(revealed)setValue('');}}>{revealed?'নমুনা ঢেকে চেষ্টা করুন':'নমুনা দেখুন'}</button>
+    {revealed ? <p className="m4-panel" lang="en">{task.answer}</p> : <>
+      <input className="ls-input" lang="en" aria-label="ইংরেজি উত্তর" value={value} maxLength={400} onChange={e=>setValue(e.target.value)} onKeyDown={e=>{if(e.key==='Enter' && value.trim() && !e.nativeEvent.isComposing){e.preventDefault();send({text:value});}}}/>
+      <button type="button" className="fp-pill m4-next" disabled={!value.trim()} onClick={()=>send({text:value})}>উত্তর যাচাই করুন <ArrowRight size={16}/></button>
+    </>}
+  </div>;
+}
 function Task({ state, ctx, send, task: t, ...props }) {
   const { day, l, speak } = ctx;
   const audio = useSituationAudio(t.origin, props.speed);
@@ -840,6 +857,7 @@ function Task({ state, ctx, send, task: t, ...props }) {
 }
 function heading(t, step, day, review) {
   if (!t) return 'চর্চা সম্পন্ন';
+  if (t.type === 'reviewItem') return 'পূর্ণ রিভিউ · আগের পাঠ';
   if (t.type === 'repair') return 'সংশোধন ও পুনঃপরীক্ষা';
   if (t.type === 'final') return 'চূড়ান্ত পরীক্ষা · ' + ratio(t.s + 1, 8);
   if (t.checkpoint) {
@@ -1186,12 +1204,14 @@ export default function AppliedEnglish({
               <div className="m4-warning">মোট {bn(exam)}/১০০। ৮০ পেতে কম নম্বরের অংশটি আবার দিন।</div>
             )}
             <fieldset disabled={busy} className="ap-stack">
-              <Task
+              {task.type === 'reviewItem' ? (
+                <ProgressRecall key={state.pos + '-' + task.code} task={task} send={send} speak={ctx.speak} />
+              ) : <Task
                 key={state.pos + '-' + task.code}
                 task={task}
                 {...{ uid, ctx, state, draft, send, keep, choose, speed }}
                 localFailure={() => say('ফল সেভ হয়েছে। ডিভাইসে রেকর্ড রাখা যায়নি।')}
-              />
+              />}
               {task.active && !['own', 'surprise', 'both', 'recall', 'repair'].includes(task.type) && (
                 <details>
                   <summary>শব্দ, বাক্য ও নমুনা শুনুন</summary>

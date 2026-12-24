@@ -1,4 +1,4 @@
-import { normal } from './lexspeakCurriculum';
+import { normal, LESSONS } from './lexspeakCurriculum';
 export const contexts = ['দৈনন্দিন', 'ভ্রমণ', 'কর্মক্ষেত্র'];
 export const bn = (n) => String(n).replace(/\d/g, (i) => '০১২৩৪৫৬৭৮৯'[i]);
 export const ratio = (a, b) => bn(a) + '/' + bn(b);
@@ -105,6 +105,16 @@ export function makeTask(state, ctx) {
   const { route, pos, book, scenes, seed, review, past, failed } = state;
   const code = route[pos] || '',
     [type, part, item] = code.split('.');
+  if (type === 'reviewItem') {
+    const card = state.revisionItem;
+    if (!card || typeof card.answer !== 'string') {
+      return { code, type, origin: Number(part), title: 'রিভিউ কার্ড লোড করুন', invalid: true };
+    }
+    const row = LESSONS[card.day - 1]?.rows?.[card.index];
+    const labels = { coreWord: 'মূল শব্দ', coreLine: 'মূল বাক্য', pattern: 'প্যাটার্ন', sentence: 'পরিস্থিতির বাক্য', word: 'শব্দ', chunk: 'চাংক' };
+    const prompt = card.prompt || (card.kind === 'coreWord' ? row?.meaning : card.kind === 'coreLine' ? row?.bn : '') || '';
+    return { code, type, origin: card.day, title: labels[card.kind] || 'রিভিউ', prompt, answer: card.answer, card, active: false, spoken: false };
+  }
   const s = Number(part || 0),
     i = Number(item || 0);
   const { day: d, l, plan } = ctx;
@@ -179,8 +189,7 @@ export function makeTask(state, ctx) {
       answer = body.right;
       break;
     case 'pick':
-      // Use the same source as the answer, not the unrelated listening inference.
-      prompt = body.gap;
+      prompt = ctx.course.scene.gist;
       answer = body.reply;
       break;
     case 'write':
@@ -322,8 +331,8 @@ export function wordCount(t) {
 }
 export function reasonFor(g) {
   const p = g.pattern.toLowerCase();
-  if (p.trim().endsWith('?') && /^(wh|how )/.test(p)) return 'প্রশ্নের শব্দটি আগে বলুন। সহায়ক ক্রিয়া থাকলে সেটি কর্তার আগে রাখুন।';
-  if (p.trim().endsWith('?') && /^(could|can|would|should|will|may|do|did|does) /.test(p))
+  if (/^(wh|how )/.test(p)) return 'প্রশ্নের শব্দটি আগে বলুন। সহায়ক ক্রিয়া থাকলে সেটি কর্তার আগে রাখুন।';
+  if (/^(could|can|would|should|will|may|do|did|does) /.test(p))
     return 'প্রশ্নে সহায়ক ক্রিয়ার পরে কর্তা বলুন। মূল ক্রিয়ার রূপ খেয়াল করুন।';
   if (/^(if |even if |unless |had )/.test(p))
     return 'শর্ত ও ফলের মাঝে অল্প বিরতি দিন। সময় বদলালে দুই অংশের ক্রিয়াও মিলিয়ে নিন।';
@@ -332,6 +341,6 @@ export function reasonFor(g) {
   if (/\b(can|could|will|may|must|might|should|would)\b/.test(p))
     return 'সহায়ক ক্রিয়ার পর মূল ক্রিয়া ব্যবহার করুন। বাধ্যবাধকতা ও সম্ভাবনার পার্থক্য শুনুন।';
   if (/^(i'm |i am |he's |she's |it.s |they're |we're |this is |that.s )/.test(p))
-    return 'কর্তা ও সময়ের সঙ্গে be-এর রূপ মেলান এবং বাক্যের পরের অংশে কী বলা হচ্ছে খেয়াল করুন।';
+    return 'কর্তার সঙ্গে am, is বা are মেলান। পরিচয় দিতে একবচন গণনাযোগ্য পেশার আগে a বা an রাখুন।';
   return 'স্থির অংশটি রেখে ফাঁকা জায়গায় উদাহরণের মতো একই ধরনের শব্দ বা বাক্যাংশ বসান। কাল ও কর্তা মিলিয়ে নিন।';
 }

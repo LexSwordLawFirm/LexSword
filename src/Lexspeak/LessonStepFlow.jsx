@@ -401,13 +401,13 @@ export default function LessonStepFlow({
       )}
       {!review && step !== 7 && <Profile ctx={ctx} />}
       <section className="ls-step-panel space-y-4" key={step}>
-        <h2 className="ls-step-title">{review ? reviewName + ' রিভিউ · ' + review.deadline : labels[step]}</h2>
+        <h2 className="ls-step-title">{review ? reviewName + ' রিভিউ · ' + (review.beforeDay ? 'দিন ' + review.beforeDay + ' শুরুর আগে' : review.deadline) : labels[step]}</h2>
         <p>
           {!review && step === 6 && day % 60 === 0 && (
             <b className="block">স্তর সমাপনী পরীক্ষা · আগের পাঠসহ {questions.length}টি প্রশ্ন</b>
           )}
           {review
-            ? 'প্রতিটি পাঠের শব্দ ও বাক্য যাচাই করুন। পাস নম্বর ৮০%।'
+            ? 'আগের নির্ধারিত সব পাঠের রিভিউ কার্ড ও বাধ্যতামূলক চর্চা শেষ করুন। এরপর কুইজে অন্তত ৮০% পেলে নতুন পাঠ খুলবে।'
             : step === 1 && day === 1
               ? 'নতুন শব্দ মনে করুন। বাক্যও শুনে দেখুন।'
               : directions[step]}
