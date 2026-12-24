@@ -333,7 +333,7 @@ export default function TeachingLesson({ ctx }) {
                   <p>{contrast[2]}</p>
                 </div>
               )}
-              <p>প্রসঙ্গ · {challenge.gist}</p>
+              <p>অর্থ · {challenge.replyBn}</p>
               <p>
                 <s>{challenge.errors[0]}</s>
               </p>

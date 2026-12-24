@@ -336,7 +336,7 @@ export function contextual(day, type) {
     s = sceneAt(day);
   const hint = hintFor(day);
   const why = s.reply + ' — ' + s.replyBn + ' ' + hint;
-  if (type === 'gap') return { ...mc(day, 1, s.gap + ' · ' + s.gist, s.right, s.wrong, why, 'grammar'), displayQ: s.gap, };
+  if (type === 'gap') return { ...mc(day, 1, s.gap + ' · ' + s.replyBn, s.right, s.wrong, why, 'grammar'), displayQ: s.gap, };
   if (type === 'edit')
     return mc(day, 2, 'ভুলটি ঠিক করুন — ' + s.errors[0], s.reply, [s.errors[1], s.errors[0]], why, 'grammar');
   if (type === 'reply') {

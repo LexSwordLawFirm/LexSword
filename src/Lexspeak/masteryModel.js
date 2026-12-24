@@ -188,10 +188,17 @@ export function makeTask(state, ctx) {
       prompt = body.gap;
       answer = body.right;
       break;
-    case 'pick':
-      prompt = ctx.course.scene.gist;
+    case 'pick': {
+      // The gist summarizes the whole dialogue; it is NOT the translation
+      // of the sentence the server grades. Keep the server answer and use
+      // its matching translation only when the sentence matches exactly.
+      const scene = ctx.course.scene;
+      prompt = scene?.replyBn && normal(scene.reply) === normal(body.reply)
+        ? scene.replyBn
+        : body.gap || 'নিচের বাক্যগুলোর মধ্যে ব্যাকরণগতভাবে সঠিক বাক্যটি বাছুন।';
       answer = body.reply;
       break;
+    }
     case 'write':
       prompt = ctx.course.writing[1];
       min = body.writing;
