@@ -20,6 +20,22 @@ export function DailyReading({ day, speak }) {
 }
 
 
+function patternTeachingTips(p) {
+  const structure=String(p.structure||p.pattern||'').trim();
+  const tips=[
+    'প্রথমে গঠনটি ধীরে পড়ুন। বাক্যের শব্দগুলোর ক্রম ঠিক রাখুন।',
+    p.meaningBn,
+  ];
+  if(/[.…]/.test(structure)) tips.push('গঠনের … চিহ্নের জায়গায় উপযুক্ত ব্যক্তি, বস্তু, কাজ বা তথ্য বসান।');
+  if(/\bV1\b|base verb|মূল ক্রিয়া/i.test(structure)) tips.push('V1 বা মূল ক্রিয়া মানে verb-এর সাধারণ রূপ—যেমন go, work, study। এর সঙ্গে অকারণে -s বা -ing যোগ করবেন না।');
+  if(/V-ing|gerund/i.test(structure)) tips.push('V-ing মানে verb-এর শেষে -ing যোগ করা রূপ—যেমন read → reading, speak → speaking।');
+  if(/not|never|neither/i.test(structure)) tips.push('না-বোধক অংশটি কোথায় বসেছে খেয়াল করুন। not-কে ভুল জায়গায় বসাবেন না।');
+  if(/\?|what|where|when|who|how|do you|is you/i.test(structure)) tips.push('প্রশ্ন হলে প্রশ্নের শব্দ ও helping verb-এর অবস্থান লক্ষ্য করুন; উদাহরণটি প্রশ্নের স্বাভাবিক সুরে বলুন।');
+  if(/and|but|or|both|either|neither/i.test(structure)) tips.push('দুই পাশে একই ধরনের শব্দ বা বাক্যাংশ রাখুন, যাতে বাক্যের গঠন সমান থাকে।');
+  tips.push('উদাহরণটি শুনে বাংলা অর্থ মিলিয়ে নিন। তারপর একই গঠন রেখে নিজের পরিচিত শব্দ বসিয়ে নতুন বাক্য বলুন।');
+  return [...new Set(tips.filter(Boolean))];
+}
+
 export function DailyPatternPanel({ day }) {
   const items = useMemo(() => patternsForDay(day), [day]);
   if (!items.length) return <section className="ls-step-panel"><b>আজকের Sentence Patterns</b><p className="text-sm text-rose-700">এই দিনের Pattern কনটেন্ট পাওয়া যায়নি।</p></section>;
@@ -34,8 +50,13 @@ export function DailyPatternPanel({ day }) {
       <h3 className="font-bold text-lg mt-1" lang="en">{p.pattern}</h3>
       {p.structure && <p className="text-xs text-slate-500">Structure: {p.structure}</p>}
       <p className="mt-2">{p.meaningBn}</p>
-      <div className="rounded-lg bg-slate-50 p-3 mt-2"><p className="font-semibold" lang="en">{p.example}</p><p className="text-sm text-slate-600">{p.translationBn}</p></div>
-      <small className="text-slate-400">{p.source}</small>
+      <div className="rounded-lg border border-slate-200 bg-white p-3 mt-3">
+        <b className="text-sm">সহজভাবে ধাপে ধাপে শিখুন</b>
+        <ol className="list-decimal pl-5 mt-2 space-y-1 text-sm leading-7">{patternTeachingTips(p).map((tip,j)=><li key={j}>{tip}</li>)}</ol>
+      </div>
+      <div className="rounded-lg bg-slate-50 p-3 mt-2 space-y-2">
+        {(p.examples?.length?p.examples:[{example:p.example,translationBn:p.translationBn}]).map((ex,j)=><div key={j}><p className="font-semibold" lang="en">{ex.example}</p><p className="text-sm text-slate-600">{ex.translationBn}</p></div>)}
+      </div>
     </article>)}</div>
   </section>;
 }
@@ -45,7 +66,7 @@ export function PatternLibraryPanel() {
   const result=searchPatterns(query,30,offset);
   return <details className="ls-step-panel"><summary className="flex items-center gap-2"><Search size={17}/> Pattern Library · ৭০০টি</summary>
     <div className="mt-3"><input className="ls-input w-full" value={query} onChange={e=>{setQuery(e.target.value);setOffset(0)}} placeholder="Pattern, structure বা বাংলা অর্থ খুঁজুন"/>
-      <div className="grid gap-2 mt-3">{result.items.map(p=><article key={p.id} className="ls-exercise-card"><b>{p.pattern}</b><p>{p.meaningBn}</p><p lang="en">{p.example}</p><small>{p.translationBn} · {p.source}</small></article>)}</div>
+      <div className="grid gap-2 mt-3">{result.items.map(p=><article key={p.id} className="ls-exercise-card"><b>{p.pattern}</b><p>{p.meaningBn}</p><p lang="en">{p.example}</p><small>{p.translationBn}</small></article>)}</div>
       <div className="flex items-center justify-between mt-3"><small>{result.total?offset+1:0}–{Math.min(offset+30,result.total)} / {result.total}</small><div className="flex gap-2"><button className="ls-secondary" disabled={!offset} onClick={()=>setOffset(Math.max(0,offset-30))}>আগে</button><button className="ls-secondary" disabled={offset+30>=result.total} onClick={()=>setOffset(offset+30)}>আরও</button></div></div>
     </div></details>;
 }

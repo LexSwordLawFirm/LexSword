@@ -24,11 +24,63 @@ function Dialog({lines,play,own='both'}) {
     return <div key={i} className="st-turn" data-role={role} data-own={own==='both'||own===role}><span>{role}</span><Line text={line} play={play}/></div>;
   })}</div>;
 }
+
+function responseSeconds(line) {
+  const words=String(line||'').trim().split(/\s+/).filter(Boolean).length;
+  return Math.min(12,Math.max(3,Math.ceil(words*0.45+1.2)));
+}
+function TimedRolePlay({lines,role,audio,onComplete,busy}) {
+  const [index,setIndex]=useState(0),[remaining,setRemaining]=useState(0),[spokenMs,setSpokenMs]=useState(0);
+  const [error,setError]=useState('');
+  const onCompleteRef=useRef(onComplete);onCompleteRef.current=onComplete;
+  const learnerTurn=(index%2)===(role==='A'?0:1);
+  const current=lines[index];
+  useEffect(()=>{
+    if(!current||busy)return;
+    let timer=null, interval=null, cancelled=false;
+    if(learnerTurn){
+      const seconds=responseSeconds(current);
+      const started=Date.now();
+      setRemaining(seconds);setError('');
+      interval=setInterval(()=>setRemaining(Math.max(0,Math.ceil((seconds*1000-(Date.now()-started))/1000))),150);
+      timer=setTimeout(()=>{
+        if(cancelled)return;
+        clearInterval(interval);
+        setSpokenMs(v=>v+seconds*1000);
+        setIndex(v=>v+1);
+      },seconds*1000);
+    }else{
+      setRemaining(0);
+      if(!audio?.ready){setError('কাস্টম অডিও প্রস্তুত হচ্ছে…');return;}
+      setError('');
+      audio.play(current,()=>{if(!cancelled)setIndex(v=>v+1);});
+    }
+    return()=>{cancelled=true;if(timer)clearTimeout(timer);if(interval)clearInterval(interval);if(!learnerTurn)audio?.stop?.();};
+  },[index,current,learnerTurn,audio?.ready,busy]);
+  useEffect(()=>{
+    if(index>=lines.length&&lines.length)onCompleteRef.current?.(spokenMs);
+  },[index,lines.length,spokenMs]);
+  if(!lines.length)return <p className="st-note">এই দিনের সংলাপ পাওয়া যায়নি।</p>;
+  if(index>=lines.length)return <p className="st-success"><Check size={18}/> ভূমিকা {role} সম্পন্ন হয়েছে।</p>;
+  return <div className="st-role-live" aria-live="polite">
+    <p><b>সংলাপ {index+1}/{lines.length}</b> · আপনার ভূমিকা {role}</p>
+    {learnerTurn?
+      <div className="st-role-prompt"><small>এখন আপনি বলুন · ভূমিকা {role}</small><strong lang="en">{current}</strong><p>সময় বাকি: <b>{bnSeconds(remaining)}</b> সেকেন্ড</p><progress value={remaining?responseSeconds(current)-remaining:responseSeconds(current)} max={responseSeconds(current)}/></div>:
+      <div className="st-role-prompt st-role-listen"><small>অন্য পক্ষের কথা শুনুন</small><strong>অডিও বাজছে…</strong>{error&&<p role="status">{error}</p>}</div>}
+    {error&&audio?.error&&<p className="m4-warning" role="alert">{audio.error} <button type="button" className="fp-link" onClick={audio.reload}>অডিও আবার লোড করুন</button></p>}
+    <p className="st-note">নিজের বাক্য বলার সময় নির্দিষ্ট সময় দেওয়া হয়েছে। অন্য পক্ষের বাক্য কাস্টম অডিওতে নিজে থেকেই বাজবে।</p>
+  </div>;
+}
+function bnSeconds(n){return String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);}
+
 function Revision({ctx,scenes,book,play}) {
-  const {l,course,speak}=ctx;
-  const words=unique([...l.rows,...course.words],r=>r.word.toLowerCase()+'|'+r.meaning).map(r=>[r.word,r.meaning]);
-  const examples=unique([...l.rows,...course.examples,...(course.bridge?[course.bridge]:[])],r=>r.en.trim().toLowerCase());
-  const otherPatterns=unique(course.examples.filter(r=>r.pattern&&!l.patterns.includes(r.pattern)),r=>r.pattern);
+  const {l,course,speak,day}=ctx;
+  // Keep today's Studio learning separate from the spaced-revision system.
+  // The general teaching builder intentionally recycles older material.
+  const todayOnly=items=>(items||[]).filter(item=>item&&Number(item.day??day)===Number(day));
+  const words=unique([...l.rows,...todayOnly(course.words)],r=>r.word.toLowerCase()+'|'+r.meaning).map(r=>[r.word,r.meaning]);
+  const examples=unique([...l.rows,...todayOnly(course.examples)],r=>r.en.trim().toLowerCase());
+  const otherPatterns=unique(todayOnly(course.examples).filter(r=>r.pattern&&!l.patterns.includes(r.pattern)),r=>r.pattern);
   const extra=strings([l.cue,l.partner,l.model,course.scene?.reply,course.scene?.follow,course.scene?.close,...(Array.isArray(l.chunks)?l.chunks.filter(t=>!l.patterns.includes(t)):[])]);
   return <div className="st-revision">
     <section className="st-card">
@@ -61,7 +113,7 @@ function StudioFlow({ctx,scope,mastery,scenes,book,speed,current,onStatus}) {
   const {day,l}=ctx;
   const minimum=studioSeconds(day);
   const [state,setState]=useState(null),[busy,setBusy]=useState(true),[error,setError]=useState('');
-  const [hidden,setHidden]=useState(false),[active,setActive]=useState(false),[ratings,setRatings]=useState({});
+  const [hidden,setHidden]=useState(false),[active,setActive]=useState(false),[ratings,setRatings]=useState({}),[dialogHidden,setDialogHidden]=useState(true);
   const api=useRef(mastery);api.current=mastery;
   const onStatusRef=useRef(onStatus);onStatusRef.current=onStatus;
   const alive=useRef(false),locked=useRef(false);
@@ -79,7 +131,8 @@ function StudioFlow({ctx,scope,mastery,scenes,book,speed,current,onStatus}) {
       if(current){
         onStatusRef.current?.(r);
         if(action?.task==='speech')ctx.onClip?.({seconds:r.seconds});
-        if(['a','b','both'].includes(action?.task))ctx.onClip?.({seconds:action.seconds});
+        if(['a','b'].includes(action?.task))ctx.onClip?.({seconds:(action.spokenMs||0)/1000});
+        if(action?.task==='both')ctx.onClip?.({seconds:action.seconds||0});
       }
       if(action?.task==='retry_speech')setHidden(true);
       if(action?.task==='restart')setHidden(false);
@@ -98,7 +151,7 @@ function StudioFlow({ctx,scope,mastery,scenes,book,speed,current,onStatus}) {
   return <section className="ls-studio" aria-label="আজকের স্পিকিং স্টুডিও">
     <header className="st-header"><div><h2>স্পিকিং স্টুডিও</h2><p>দিন {day} · {l.title}</p></div><div className="st-target"><Mic size={20}/><strong>{minimum/60} মিনিট</strong><span>ন্যূনতম বক্তব্য</span></div></header>
     {!current&&<p className="st-success"><Check size={18}/> এই দিনটি আগে সম্পন্ন হয়েছে। এখন পুরো স্টুডিও আবার চর্চা করুন; আগের ফলাফল ও কোর্সের অগ্রগতি অপরিবর্তিত থাকবে।</p>}
-    <LearningGuide title="স্টুডিও কীভাবে সম্পন্ন করবেন" steps={["দিনের শেখা সব ভাষা পড়ুন; ‘সব লুকান’ চাপুন।", "আজকের দশটি মূল শব্দ ব্যবহার করে অন্তত "+minimum/60+" মিনিট বলুন। পুরো রেকর্ড শুনে বলা অংশ লিখুন।","চারটি মানদণ্ডে নিজেকে ১–৫ নম্বর দিন।","A, B ও সম্পূর্ণ সংলাপ আলাদা রেকর্ডে শেষ করুন।"]} unlock={current?"স্বমূল্যায়নে ১২/২০ এবং তিনটি রোল-প্লে যাচাই হলে দিন সম্পন্ন করার বাটন ব্যবহার করুন।":"পুনর্চর্চা আলাদাভাবে সেভ হবে; আগের ফল অক্ষুণ্ণ থাকবে।"} benefit="নোট ছাড়া কথা বলার দক্ষতা ও বাস্তব কথোপকথনের আত্মবিশ্বাস বাড়ে।"/>
+    <LearningGuide title="স্টুডিও কীভাবে সম্পন্ন করবেন" steps={["দিনের শেখা সব ভাষা পড়ুন; ‘সব লুকান’ চাপুন।", "আজকের দশটি মূল শব্দ ব্যবহার করে অন্তত "+minimum/60+" মিনিট বলুন এবং পুরো রেকর্ড শুনুন।","চারটি মানদণ্ডে নিজেকে ১–৫ নম্বর দিন।","ভূমিকা A ও B-তে নির্দিষ্ট সময়ে কথা বলুন; অন্য পক্ষের কাস্টম অডিও শুনুন। শেষে পুরো সংলাপ লুকিয়ে একবার রেকর্ড করে শুনুন।"]} unlock={current?"স্বমূল্যায়নে ১২/২০, সময়ভিত্তিক A/B কথোপকথন এবং সম্পূর্ণ সংলাপের রেকর্ড যাচাই হলে দিন সম্পন্ন হবে।":"পুনর্চর্চা এই সেশনে সম্পন্ন হবে; আগের কোর্স অগ্রগতি অপরিবর্তিত থাকবে।"} benefit="নোট ছাড়া কথা বলার দক্ষতা ও বাস্তব কথোপকথনের আত্মবিশ্বাস বাড়ে।"/>
     <ol className="st-steps">{stageNames.map((name,i)=><li key={name} data-done={stage>i} data-active={stage===i}><span>{stage>i?<Check size={16}/>:i+1}</span>{name}</li>)}</ol>
     <div className="st-revision-head"><div><h3><BookOpen size={21}/> দিনের পূর্ণ রিভিশন</h3>{hidden&&<p>রিভিশনের সব লেখা লুকানো আছে।</p>}</div><button type="button" className="st-secondary" disabled={active||busy} aria-expanded={!hidden} onClick={()=>{stopAudio();setHidden(h=>!h);}}>{hidden?<Eye size={18}/>:<EyeOff size={18}/>} {hidden?'সব দেখুন':'সব লুকান'}</button></div>
     {!hidden&&<><Revision ctx={ctx} scenes={state?.scenes||scenes||[]} book={state?.book||book} play={play}/><button type="button" className="st-primary" disabled={active||busy} onClick={()=>{stopAudio();setHidden(true);}}><EyeOff size={18}/> পড়া শেষ · সব লুকান</button></>}
@@ -115,9 +168,19 @@ function StudioFlow({ctx,scope,mastery,scenes,book,speed,current,onStatus}) {
       <div className="st-rating-total"><strong>{total}/20</strong><span>পাস: ১২/২০</span></div>
       <div className="st-actions"><button type="button" className="st-primary" disabled={busy||total<12||criteria.some((_,i)=>!ratings[i])} onClick={()=>send({task:'rate',rating:ratings})}>মূল্যায়ন সেভ করুন</button><button type="button" className="st-secondary" disabled={busy} onClick={()=>send({task:'retry_speech'})}><RotateCcw size={17}/> আবার বক্তব্য রেকর্ড করুন</button></div>
     </article>}
-    {state&&stage>=2&&stage<5&&<article className="st-card st-action"><h3>{role==='both'?'সম্পূর্ণ রোল-প্লে':'রোল-প্লে · '+role+'-এর ভূমিকা'}</h3><p>{role==='both'?'A ও B দুজনের ভূমিকায় সম্পূর্ণ সংলাপটি শুরু থেকে শেষ পর্যন্ত বলুন।':'সংলাপটি পড়ে নিন। অন্য পক্ষের লাইনটি সংকেত হিসেবে দেখে নিজের '+role+'-এর সব লাইন ক্রমানুসারে বলুন।'}</p>
-      <p>অন্তত {roleMin} সেকেন্ড রেকর্ড করে পুরোটা শুনুন। {role==='both'?'নিজের বলা অংশ ইংরেজিতে লিখে সেভ করুন।':'যাচাই ও সেভ হলে পরের অংশ খুলবে।'}</p><Dialog lines={lines} own={role} play={active?null:play}/>
-      <StudioRecorder key={role} minimum={roleMin} maximum={180} requireText={role==='both'} minWords={Math.max(day<=10?2:day<=60?4:6,Math.ceil(roleWords*.5))} busy={busy} onActivity={setActive} onPass={ev=>send({task:role.toLowerCase(),...ev})}/>
+    {state&&stage>=2&&stage<4&&<article className="st-card st-action">
+      <h3>রোল-প্লে · ভূমিকা {role}</h3>
+      <p>{role==='A'?'আপনি A-এর সংলাপ বলবেন। প্রতিটি A বাক্যের পর B-এর কাস্টম অডিও নিজে থেকে বাজবে।':'আপনি B-এর সংলাপ বলবেন। প্রতিটি A বাক্য কাস্টম অডিওতে বাজবে, তারপর আপনার উত্তর বলার সময় পাবেন।'}</p>
+      <p>এখানে কোনো রেকর্ডিং নেই। প্রতিটি নিজের বাক্যের জন্য বাক্যের দৈর্ঘ্য অনুযায়ী সময় দেওয়া হবে।</p>
+      <TimedRolePlay key={role+':'+day+':'+current} lines={lines} role={role} audio={audio} busy={busy} onComplete={spokenMs=>send({task:role.toLowerCase(),timed:true,spokenMs})}/>
+      {busy&&<p role="status" className="st-note">ভূমিকা সেভ হচ্ছে…</p>}
+    </article>}
+    {state&&stage===4&&<article className="st-card st-action">
+      <h3>সম্পূর্ণ সংলাপ · মুখস্থ বলুন</h3>
+      <p>এবার A ও B—দুই পক্ষের পুরো সংলাপ নিজে বলুন। সংলাপটি লুকানো থাকবে। রেকর্ড করে শুরু থেকে শেষ পর্যন্ত শুনলে ধাপ সম্পন্ন হবে।</p>
+      <button type="button" className="st-secondary" disabled={active||busy} onClick={()=>setDialogHidden(v=>!v)}>{dialogHidden?'প্রস্তুতির জন্য সংলাপ দেখুন':'সংলাপ আবার লুকান'}</button>
+      {!dialogHidden&&<><Dialog lines={lines} play={play}/><p className="st-note">রেকর্ড শুরু করার আগে সংলাপটি আবার লুকিয়ে নিন।</p></>}
+      {dialogHidden&&<StudioRecorder minimum={roleMin} maximum={180} requireText={false} busy={busy} onActivity={setActive} onPass={ev=>send({task:'both',dialogHidden:true,...ev})}/>}
     </article>}
     {state&&stage===5&&<div className="st-complete"><Check size={26}/><div><h3>{current?'আজকের স্টুডিও সম্পন্ন':'স্টুডিও পুনর্চর্চা সম্পন্ন'}</h3><p>{current?'বক্তব্য, স্বমূল্যায়ন এবং তিনটি রোল-প্লে সেভ হয়েছে। নিচে ‘দিন সম্পন্ন করুন’ চাপুন।':'বক্তব্য, স্বমূল্যায়ন ও তিনটি রোল-প্লে আলাদা করে সেভ হয়েছে। আগের অর্জিত ফলাফল অক্ষুণ্ণ আছে।'}</p></div></div>}
     {!current&&state&&stage===5&&<button type="button" className="st-primary" disabled={busy||active} onClick={()=>{stopAudio();send({task:'restart'});}}><RotateCcw size={18}/> আবার স্টুডিও শুরু করুন</button>}
