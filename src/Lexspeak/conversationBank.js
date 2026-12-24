@@ -6,7 +6,7 @@ It is [a/an/are] bag.|What is inside?|A pen and a book.|ব্যাগে ল�
 I say good [morning/mornings/morning's].|And at night?|I say good night.|দিনের সময় অনুযায়ী সম্ভাষণ বদলায়
 Please [sit/sits/sitting] here.|By the door?|Yes, thank you for waiting.|দরজার কাছে বসতে বলা হচ্ছে
 My name is Lina. I [am/is/are] a nurse.|Where do you work?|At the city clinic.|লিনা ক্লিনিকে কাজ করেন
-This [is/are/am] my brother.|Is he a student?|Yes, he studies art.|ভাই শিল্পকলা পড়ে
+This is [my/our/me] brother.|Who is here with you?|That is our teacher.|পরিবারের সদস্য ও পরিচিত ব্যক্তিকে পরিচয় করানো হচ্ছে
 I [live/lives/living] in Sylhet.|Are you at home now?|No, I am at work.|বক্তা এখন কর্মস্থলে
 I [feel/feels/feeling] tired.|Do you need a break?|Yes, five minutes, please.|পাঁচ মিনিট বিশ্রাম দরকার
 He [is/are/am] my uncle. She is my aunt.|Are they visiting?|Yes, for a week.|আত্মীয়েরা এক সপ্তাহ থাকবেন
@@ -197,7 +197,7 @@ const replyTranslations = {
   "I say good morning.": "আমি সুপ্রভাত বলি।",
   "Please sit here.": "দয়া করে এখানে বসুন।",
   "My name is Lina. I am a nurse.": "আমার নাম লিনা। আমি একজন নার্স।",
-  "This is my brother.": "এ আমার ভাই।",
+  "This is my brother.": "ইনি আমার ভাই।",
   "I live in Sylhet.": "আমি সিলেটে থাকি।",
   "I feel tired.": "আমার ক্লান্ত লাগছে।",
   "He is my uncle. She is my aunt.": "তিনি আমার চাচা বা মামা। আর তিনি আমার চাচি, মামী, ফুফু বা খালা।",
@@ -383,7 +383,6 @@ export const conversations = lines.map((line, index) => {
   return {
     reply: render(right),
     replyBn: replyTranslations[render(right)],
-    ...(index === 4 ? { closeBn: "হ্যাঁ, সে শিল্পকলা পড়ে।" } : {}),
     gap: render('____'),
     right,
     wrong,

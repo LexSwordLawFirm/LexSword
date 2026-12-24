@@ -50,6 +50,25 @@ const writing = [
   ['পেশাগত ইমেইল', 'বিষয়, উদ্দেশ্য, কারণ, করণীয় ও সময়সীমা দিয়ে ইমেইল লিখুন।', 50],
   ['যুক্তি ও সারসংক্ষেপ', 'একটি দাবি, প্রমাণ, বিপরীত যুক্তি ও উত্তর লিখুন। শেষে সাধারণ ভাষায় সিদ্ধান্তটি বলুন।', 70],
 ];
+function writingFor(day, lesson, plan) {
+  const base = writing[plan.band];
+  const patterns = lesson.patterns.join(' / ');
+  const topic = lesson.title;
+  let task = `আজকের “${topic}” পাঠের ${patterns} গঠন ব্যবহার করে নিজের মতো করে লিখুন। আজকের শেখা শব্দ ব্যবহার করুন এবং প্রতিটি বাক্যের অর্থ ঠিক রাখুন।`;
+  if (day === 4) {
+    task = 'নিজের নাম, পরিচয় এবং পেশা বা শিক্ষার্থী হিসেবে পরিচয় দিয়ে ২–৩টি সহজ বাক্য লিখুন। My name is … এবং I am … গঠন ব্যবহার করুন।';
+  } else if (day === 5) {
+    task = 'পরিবারের সদস্যদের পরিচয় করিয়ে ২–৩টি সহজ বাক্য লিখুন। This is my … এবং That is our … গঠন ব্যবহার করুন।';
+  } else if (day === 1) {
+    task = 'আজ শেখা It is … এবং This is … গঠন দিয়ে পরিচিত জিনিস সম্পর্কে বাক্য লিখুন। Spell …, please ব্যবহার করে একটি অনুরোধও লিখতে পারেন।';
+  } else if (day === 2) {
+    task = 'Hello …, Good … এবং See you … গঠন ব্যবহার করে কারও সঙ্গে দেখা ও বিদায়ের ২–৩টি বাক্য লিখুন।';
+  } else if (day === 3) {
+    task = 'Please … এবং Thank you for … গঠন ব্যবহার করে ভদ্রভাবে অনুরোধ ও ধন্যবাদ জানানোর ২–৩টি বাক্য লিখুন।';
+  }
+  return [base[0], task, base[2]];
+}
+
 export function getTeachingLesson(day) {
   const l = lessonAt(day),
     plan = targetsFor(day),
@@ -107,7 +126,7 @@ export function getTeachingLesson(day) {
     dialogue,
     examples,
     words,
-    writing: writing[plan.band],
+    writing: writingFor(day, l, plan),
     contrast: connections[[1,11,32,37,64,74,91,107,134,84,165,177].indexOf(day)] || null,
     bridge: day === 1 ? null : anchor.rows[day % 10],
     previous: anchor,
