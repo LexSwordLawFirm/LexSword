@@ -1,5 +1,6 @@
 import LearningGuide from "./LearningGuide";
-import { DailyReading, DailyPatternPanel } from './ExpandedContentPanels';
+import { DailyReading } from './ExpandedContentPanels';
+import { DailyPatternPractice } from './DailyPatternPractice';
 import React, { useState } from 'react';
 import { Volume2, ArrowRight, Headphones, BookOpen } from 'lucide-react';
 import { normal } from './lexspeakCurriculum';
@@ -306,7 +307,6 @@ export default function TeachingLesson({ ctx }) {
       </summary>
       <div className="fp-section">
         <DailyReading day={day} speak={speak} />
-        <DailyPatternPanel day={day} />
         <p>{plan.goal} এগুলো বাড়তি চর্চা। নিচের দশটি মূল বাক্য আলাদাভাবে শুনুন।</p>
         <div className="fp-stages" ref={stageTop}>
           {stages.map((s, i) => (
@@ -436,6 +436,7 @@ export default function TeachingLesson({ ctx }) {
               </details>
             </>
           )}
+          {index > 0 && <DailyPatternPractice key={day+'-prep-'+index} day={day} step={[0,8,9,2,8,5,1,6][index]} speak={speak} compact />}
         </div>
         <button
           type="button"

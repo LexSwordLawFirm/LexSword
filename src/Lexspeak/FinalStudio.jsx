@@ -4,6 +4,7 @@ import {BookOpen,Check,Eye,EyeOff,Mic,Volume2,RotateCcw,Play} from 'lucide-react
 import {stopAudio} from './audioSession';
 import {useSituationAudio} from './situationAudio';
 import StudioRecorder from './StudioRecorder';
+import { DailyPatternPractice } from './DailyPatternPractice';
 import {studioSeconds,studioClock} from './studioRules';
 import './studio.css';
 
@@ -81,14 +82,9 @@ function Revision({ctx,scenes,book,play}) {
   const todayOnly=items=>(items||[]).filter(item=>item&&Number(item.day??day)===Number(day));
   const words=unique([...l.rows,...todayOnly(course.words)],r=>r.word.toLowerCase()+'|'+r.meaning).map(r=>[r.word,r.meaning]);
   const examples=unique([...l.rows,...todayOnly(course.examples)],r=>r.en.trim().toLowerCase());
-  const otherPatterns=unique(todayOnly(course.examples).filter(r=>r.pattern&&!l.patterns.includes(r.pattern)),r=>r.pattern);
   const extra=strings([l.cue,l.partner,l.model,course.scene?.reply,course.scene?.follow,course.scene?.close,...(Array.isArray(l.chunks)?l.chunks.filter(t=>!l.patterns.includes(t)):[])]);
   return <div className="st-revision">
-    <section className="st-card">
-      <h4>বাক্যের প্যাটার্ন</h4><p>{l.rule}</p>
-      <div className="st-pattern-grid">{l.patterns.map((p,i)=><div key={i} className="st-pattern"><strong lang="en">{p}</strong><p>{l.patternExplanations?.[i]}</p>{l.rows.filter(r=>r.p===i).map(r=><Line key={r.en} text={r.en} meaning={r.bn} play={speak}/>)}</div>)}
-      {otherPatterns.map(r=><div className="st-pattern" key={r.pattern}><strong lang="en">{r.pattern}</strong></div>)}</div>
-    </section>
+    <DailyPatternPractice day={day} step={7} speak={speak}/>
     <section className="st-card"><h4>শেখা বাক্য ও উদাহরণ</h4><div className="st-list">{examples.map(r=><Line key={r.en} text={r.en} meaning={r.bn} play={speak}/>)}</div></section>
     <section className="st-card"><h4>শেখা শব্দ</h4><Words items={words} play={speak}/></section>
     <section className="st-card"><h4>ব্যবহারের পার্থক্য ও কথোপকথন</h4>{course.contrast&&<><Line text={course.contrast[0]} play={speak}/><Line text={course.contrast[1]} play={speak}/><p>{course.contrast[2]}</p></>}

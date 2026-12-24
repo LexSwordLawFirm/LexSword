@@ -13,6 +13,7 @@ import {
 } from './lexspeakTeachingContent';
 import { SpokenTest, Writing, ExtraGap } from './SpeakingWorkshop';
 import FinalStudio from './FinalStudio';
+import { DailyPatternPanel, DailyPatternPractice } from './DailyPatternPractice';
 import { assess } from './fluencyProgress';
 import AppliedEnglish from './AppliedEnglish';
 import VoiceAnswer from './VoiceAnswer';
@@ -409,9 +410,11 @@ export default function LessonStepFlow({
         )}
         {bar}
         <fieldset disabled={busy || !!score?.passed} className="space-y-4 min-w-0">
+          {!review && step === 0 && <ReadListenBoundary key={scope+"-daily-patterns"}><DailyPatternPanel day={day} speak={speak}/></ReadListenBoundary>}
           {!review && step === 0 && <ReadListenBoundary key={scope + "-teaching"}><TeachingLesson ctx={ctx} /></ReadListenBoundary>}
           {!review && !current && step === 3 && <ExtraGap ctx={ctx} f={f} change={change} />}
           {!review && !current && step === 5 && <Writing ctx={ctx} f={f} change={change} />}
+          {!review && step > 0 && step < 7 && <ReadListenBoundary key={scope+'-patterns-'+step}><DailyPatternPractice day={day} step={step} speak={speak}/></ReadListenBoundary>}
           {(review || step !== 0) && appliedPractice}
           {!review && step === 7 && gate?.step === 7 && (gate.ready || !current) && (
             <FinalStudio key={scope} {...{ ctx, scope, mastery, speed, current }} scenes={gate.scenes} book={gate.book} onStatus={setStudio} />

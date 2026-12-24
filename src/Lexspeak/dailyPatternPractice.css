@@ -1,0 +1,31 @@
+.dpp{min-width:0;overflow-wrap:anywhere}
+.dpp header{margin-bottom:1rem}
+.dpp header h2{font-size:1.15rem;font-weight:750;margin:0 0 .35rem}
+.dpp header p,.dpp header small{margin:.25rem 0;color:#475569;line-height:1.65}
+.dpp-grid{display:grid;gap:1rem;min-width:0}
+.dpp-card{min-width:0;display:grid;gap:.85rem;padding:clamp(.8rem,2vw,1.25rem)}
+.dpp-card h3{font-size:1.15rem;font-weight:750;margin:0;line-height:1.5}
+.dpp-number{font-weight:650;color:#475569}
+.dpp-block h4,.dpp-tip h4{font-size:.95rem;font-weight:700;margin:0 0 .35rem}
+.dpp-block p,.dpp-tip p,.dpp-example p{margin:0;line-height:1.6}
+.dpp-formula,.dpp-tip{border-radius:.75rem;padding:.8rem;background:#e9f4fa}
+.dpp-tip{background:#fff7e6}
+.dpp-example{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.55rem;background:#fff;border:1px solid #dbe4ec;border-radius:.65rem;padding:.65rem;margin:.35rem 0;min-width:0}
+.dpp-example>div{flex:1 1 12rem;min-width:0}
+.dpp-example p{font-size:.92rem;color:#475569}
+.dpp-hear{display:inline-flex;flex-direction:column;gap:.25rem;max-width:100%}
+.dpp-hear button{display:inline-flex;align-items:center;gap:.4rem;white-space:nowrap}
+.dpp-hear small{color:#9a3412}
+.dpp-chunks{display:grid;gap:.5rem}
+.dpp-chunk,.dpp-exercise{padding:.75rem;border:1px solid #d7e1eb;border-radius:.65rem;background:rgba(255,255,255,.76);min-width:0}
+.dpp-chunk summary,.dpp-exercise summary{cursor:pointer;color:#145c65;line-height:1.6;font-weight:650}
+.dpp-frame{margin-bottom:.4rem!important}
+.dpp-exercise{display:grid;gap:.5rem}
+.dpp-exercise>summary{display:list-item}
+.dpp-answer{display:flex;gap:.5rem;flex-wrap:wrap}
+.dpp-answer input{flex:1 1 12rem;min-width:0}
+.dpp-choice{display:grid;gap:.45rem}
+.dpp-choice button{text-align:left;white-space:normal;overflow-wrap:anywhere}
+.dpp-text{width:100%;min-width:0;resize:vertical}
+.dpp-compact{padding:.75rem}
+@media(max-width:480px){.dpp-card{padding:.75rem}.dpp-example{align-items:flex-start}.dpp-example>div{flex-basis:100%}.dpp-answer button{width:100%}}
