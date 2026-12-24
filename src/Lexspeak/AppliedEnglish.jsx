@@ -1,4 +1,4 @@
-import LearningGuide, { TaskGuide } from "./LearningGuide";
+import { TaskGuide } from "./LearningGuide";
 import React, { useState, useRef, useEffect } from 'react';
 import { Check, Volume2, Lock, ArrowRight, Play, Square, Mic, RotateCcw } from 'lucide-react';
 import { stopAudio } from './audioSession';
@@ -638,7 +638,6 @@ function ProgressRecall({ task, send, speak }) {
   const pattern = task.card.kind === 'pattern';
   const prompt = task.prompt;
   return <div className="ap-stack">
-    <LearningGuide compact title="রিভিউ চ্যালেঞ্জ" steps={["বাংলা অর্থ বা সূত্র দেখে ইংরেজি মনে করুন। সূত্র না থাকলে নমুনা শুনুন বা দেখে নিন।","মুখে বলুন, নমুনা ঢেকে উত্তর ইংরেজিতে লিখুন।"]} unlock="সঠিক উত্তর যাচাই ও সেভ হলেই পরের কার্ড খুলবে।" benefit="আগের পাঠের শব্দ, বাক্য ও গঠন সক্রিয় স্মৃতিতে ফিরে আসে।"/>
     <div className="m4-panel"><b>দিন {bn(task.origin)} · {task.title}</b>{prompt && <p>{prompt}</p>}</div>
     {!pattern && <button type="button" className="fp-hear" onClick={() => speak(task.answer)}><Volume2 size={16}/> ইংরেজি শুনুন</button>}
     <button type="button" className="fp-link" onClick={() => {setRevealed(!revealed); if(revealed)setValue('');}}>{revealed?'নমুনা ঢেকে চেষ্টা করুন':'নমুনা দেখুন'}</button>
@@ -677,7 +676,6 @@ function Task({ state, ctx, send, task: t, ...props }) {
   const record = t.spoken && (!t.needPlay || heard);
   return (
     <div className="ap-stack">
-      <TaskGuide t={t} />
       {showSound && <SoundNotice audio={audio} />}
       {t.active &&
         !(type === 'repair' && i >= 13) &&
@@ -707,12 +705,13 @@ function Task({ state, ctx, send, task: t, ...props }) {
       ) : (
         <>
           {!echo && t.prompt !== t.sound && <b>{t.prompt}</b>}
+          <TaskGuide t={t} />
           {type === 'hear' ? (
             <div className="ap-stack">
               <small>{i < 4 ? 'বাক্য ' + ratio(i + 1, 4) : 'কথার অংশ ' + ratio(i - 3, 2)}</small>
               <Listen audio={audio} text={t.sound} onEnd={() => send({ heard: true, text: t.sound })} />
               {i === 0 && <p>{x.meaning}</p>}
-              <small>শেষ পর্যন্ত শুনলে পরেরটি খুলবে। মাঝপথে থামাতে আরেকবার চাপুন।</small>
+              <small>পুরো অডিও শেষে পরেরটি খুলবে। মাঝপথে থামাতে আরেকবার চাপুন।</small>
             </div>
           ) : (
             t.sound && (
@@ -748,11 +747,14 @@ function Task({ state, ctx, send, task: t, ...props }) {
             <p>শুরু করুন, উত্তর দিন, একটি প্রশ্ন করে বিস্তারিত তথ্য দিন। দুই কণ্ঠের মাঝে ছোট বিরতি রাখুন।</p>
           )}
           {type === 'own' && (
-            <div className="m4-pair">
-              {g.chunks.map((t) => (
-                <Listen key={t} text={t} audio={audio} />
-              ))}
-            </div>
+            <>
+              <small>নিচের চাংকগুলো ব্যবহার করে নতুন বাক্য তৈরি করুন।</small>
+              <div className="m4-pair">
+                {g.chunks.map((t) => (
+                  <Listen key={t} text={t} audio={audio} />
+                ))}
+              </div>
+            </>
           )}
           {type === 'surprise' && <small>প্রশ্নের উত্তর নিজের ভাষায় বলুন। রেকর্ডটি শুনে আপনার কথাটি লিখুন।</small>}
           {(echo || shadow) && (
@@ -773,7 +775,7 @@ function Task({ state, ctx, send, task: t, ...props }) {
                 <Volume2 size={16} />
                 নমুনা শুনুন · {rate}× {heard && '✓'}
               </button>
-              <small>প্রথমে নমুনা শুনুন, তারপর রেকর্ড করে মিলিয়ে নিন। প্রতিটি বাক্যের ষষ্ঠ বারে লেখাও মিলতে হবে।</small>
+              {echo && i === 5 && <small>এইবার রেকর্ডের পাশাপাশি লেখাও মিলতে হবে।</small>}
               {failure && <p role="alert">{failure}</p>}
             </>
           )}
@@ -1026,7 +1028,6 @@ export default function AppliedEnglish({
         <h3>{preview ? 'পুনর্চর্চা' : title}</h3>
         <span className="m4-tag">{state.preview ? 'আগের পাঠ' : done ? 'সম্পন্ন' : 'বাধ্যতামূলক'}</span>
       </div>
-      {!done && !state.preview && <LearningGuide compact title="বাধ্যতামূলক চর্চা" steps={["বর্তমান কাজের নির্দেশনা পড়ুন।","একটি কাজ যাচাই ও সেভ হলে পরেরটি খুলবে। ভুল হলে প্রদর্শিত নির্দেশনা অনুযায়ী আবার চেষ্টা করুন।"]} unlock="এই ধাপের সব নির্ধারিত কাজ সম্পন্ন হলে মূল পাঠের বাকি কাজ মিলিয়ে এগিয়ে যান।" benefit="শেখা ভাষা বাস্তব পরিস্থিতিতে প্রয়োগ করতে পারবেন।" />}
       {!state.preview && state.route.length > 0 && (
         <div className="m4-meter">
           <div className="fp-line">
@@ -1035,23 +1036,6 @@ export default function AppliedEnglish({
           </div>
           <progress aria-label="এই ধাপের চর্চা" value={state.pos} max={state.route.length} />
         </div>
-      )}
-      {step === 0 && !review && !done && !state.preview && (
-        <details>
-          <summary>আজ কীভাবে এগোবেন</summary>
-          <p>
-            আজকের দশটি বাক্য শিখে তিনটি পরিস্থিতিতে প্রয়োগ করুন। প্রতিটিতে আগে শুনুন, তারপর শব্দ মনে করুন, দুই ভূমিকায় কথা
-            বলুন ও নিজের উত্তর দিন।
-          </p>
-          <p>
-            শেষ প্রশ্নে রেকর্ড শুনে যা বলেছেন তা লিখুন। ‘লেখা সম্পন্ন করুন’ চাপলেই পরের পরিস্থিতি খুলবে। তিনটি শেষ হলে মূল
-            পাঠের কাজ মিলিয়ে পরের ধাপে যান।
-          </p>
-          <small>
-            মাইক্রোফোন ও ইন্টারনেট লাগবে। প্রতিটি কাজ সেভ হলে পরেরটি খুলবে। বিরতি নিয়ে আবার একই অ্যাকাউন্টে ফিরতে
-            পারেন।
-          </small>
-        </details>
       )}
       {step === 0 && !review && (
         <details>

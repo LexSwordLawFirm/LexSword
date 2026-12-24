@@ -71,7 +71,6 @@ export function ExtraGap({ ctx, f, change }) {
   return (
     <article className="fp">
       <b>ব্যাকরণ ও প্রসঙ্গ · বাড়তি চর্চা</b>
-      <LearningGuide compact steps={["প্রসঙ্গ পড়ুন। ফাঁকা অংশ লিখে মিলিয়ে দেখুন।"]} benefit="সঠিক ব্যাকরণ মনে রাখতে সাহায্য করে।"/>
       <p>{s.gist}</p>
       <label>
         {s.gap}
@@ -104,12 +103,10 @@ export function SpokenTest({ ctx, f, change, review }) {
         <Mic size={17} /> তাৎক্ষণিক উত্তর · স্বমূল্যায়ন
       </summary>
       <div className="fp-section">
-        <p>
-          {review
-            ? 'পরীক্ষার এই দিনটির প্রশ্নের উত্তর দিন। তারপর আরেক দিনের একটি শব্দ জুড়ুন।'
-            : 'কথোপকথন চালিয়ে যান। আগে শুনুন, তারপর নোট ছাড়া উত্তর দিন।'}
-        </p>
-        <LearningGuide compact steps={["প্রশ্ন শুনে নিজের ভাষায় উত্তর দিন।","নমুনা শুনে তিনটি মানদণ্ডে নিজেকে যাচাই করুন।"]} unlock="এটি কুইজের পাস নম্বরে যোগ হয় না।" benefit="তাৎক্ষণিক ইংরেজি উত্তর দেওয়ার অনুশীলন হয়।"/>
+        <LearningGuide compact steps={[review
+          ? "প্রশ্ন শুনে নিজের ভাষায় উত্তর দিন; আরেক দিনের একটি শব্দ জুড়ুন।"
+          : "প্রশ্ন শুনে নোট ছাড়া নিজের ভাষায় উত্তর দিয়ে কথোপকথন চালিয়ে যান।",
+          "নমুনা শুনে তিনটি মানদণ্ডে নিজেকে যাচাই করুন।"]} unlock="এটি কুইজের পাস নম্বরে যোগ হয় না।" benefit="তাৎক্ষণিক ইংরেজি উত্তর দেওয়ার অনুশীলন হয়।"/>
         {!review && <p>{course.scene.reply}</p>}
         <Hear text={cue} speak={speak} />
         <VoiceAnswer value={f.spontaneous} min={min} onChange={(v) => change({ spontaneous: v })} />
@@ -126,7 +123,7 @@ export function SpokenTest({ ctx, f, change, review }) {
               {t}
             </label>
           ))}
-          <p>{[0, 1, 2].filter((i) => f['criterion' + i]).length}/৩ · এই অংশটি কুইজের পাস নম্বরে যোগ হয় না।</p>
+          <p>{[0, 1, 2].filter((i) => f['criterion' + i]).length}/৩</p>
         </details>
       </div>
     </details>

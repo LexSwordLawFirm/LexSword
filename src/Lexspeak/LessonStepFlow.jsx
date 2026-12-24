@@ -144,16 +144,6 @@ function Test({ items, form, put, set, speak, feedback }) {
     );
   });
 }
-const directions = [
-  'দশটি বাক্য পড়ে অর্থ বুঝুন, শুনুন ও জোরে বলুন। তারপর নিচে দৈনন্দিন, ভ্রমণ ও কর্মক্ষেত্রে নিজের কথা বলুন।',
-  'পুরোনো ও নতুন পাঠ মিলিয়ে উত্তর দিন। ভুল হলে কারণ পড়ে আবার চেষ্টা করুন।',
-  'ধীর গতি থেকে স্বাভাবিক গতিতে শুনুন। প্রতিটি বাক্য ছয়বার রেকর্ড করে শুনুন। শেষে যা বলেছেন তা লিখে মিলিয়ে নিন।',
-  'বাংলা দেখে ফাঁকা অংশ লিখুন। একাধিক ফাঁক থাকলে উত্তরগুলো একই ঘরে ক্রমানুসারে স্পেস দিয়ে লিখুন।',
-  'অর্থ মিলিয়ে বাক্য বাছুন। ভুল খুঁজে ঠিক করুন ও প্রসঙ্গ অনুযায়ী উত্তর দিন।',
-  'প্রথমে নিজে অনুবাদ করুন। উত্তর খুলে নমুনা মিলিয়ে প্রয়োজনে সংশোধন করুন। অন্য অনুবাদও সঠিক হতে পারে। এখানে শেখানো বাক্যটি লিখে অনুশীলন শেষ করুন।',
-  'শব্দ, শোনা ও বাক্য গঠনের পরীক্ষা। সব প্রশ্নের উত্তর দিন। পাস নম্বর ৮০%।',
-  'আজকের শেখা ভাষা রিভিশন করুন, বক্তব্য রেকর্ড করে শুনুন, স্বমূল্যায়ন করুন এবং তিনটি রোল-প্লে সম্পন্ন করুন।',
-];
 export default function LessonStepFlow({
   lesson: l,
   entry,
@@ -402,17 +392,11 @@ export default function LessonStepFlow({
       {!review && step !== 7 && <Profile ctx={ctx} />}
       <section className="ls-step-panel space-y-4" key={step}>
         <h2 className="ls-step-title">{review ? reviewName + ' রিভিউ · ' + (review.beforeDay ? 'দিন ' + review.beforeDay + ' শুরুর আগে' : review.deadline) : labels[step]}</h2>
-        <p>
-          {!review && step === 6 && day % 60 === 0 && (
-            <b className="block">স্তর সমাপনী পরীক্ষা · আগের পাঠসহ {questions.length}টি প্রশ্ন</b>
-          )}
-          {review
-            ? 'আগের নির্ধারিত সব পাঠের রিভিউ কার্ড ও বাধ্যতামূলক চর্চা শেষ করুন। এরপর কুইজে অন্তত ৮০% পেলে নতুন পাঠ খুলবে।'
-            : step === 1 && day === 1
-              ? 'নতুন শব্দ মনে করুন। বাক্যও শুনে দেখুন।'
-              : directions[step]}
-        </p>
-        <LessonGuide step={step} review={review} />
+        {!review && step === 6 && day % 60 === 0 && (
+          <p><b className="block">স্তর সমাপনী পরীক্ষা · আগের পাঠসহ {questions.length}টি প্রশ্ন</b></p>
+        )}
+        {(review || step !== 7 || gate?.step !== 7 || (!gate.ready && current)) &&
+          <LessonGuide step={step} review={review} day={day} />}
         {!current && (
           <p className="ls-correct-box">এই ধাপটি শেষ হয়েছে। এখানে আবার চর্চা করলে আগের ফল অক্ষুণ্ণ থাকবে।</p>
         )}
@@ -508,7 +492,6 @@ export default function LessonStepFlow({
                             {a[i] ? <Check size={18} /> : <Volume2 size={18} />}
                             শুনুন
                           </button>
-                          <small className="block text-slate-500 mt-1">শুনে সঙ্গে সঙ্গে বাক্যটি জোরে বলুন।</small>
                         </div>
                       </div>
                     ),
@@ -516,17 +499,12 @@ export default function LessonStepFlow({
                 </article>
               ))}
               <p className="ls3-note">
-                {rows.filter((_, i) => a[i] === true).length}/{rows.length} · প্রতিটি বাক্য পড়ুন, শুনুন এবং মুখে বলুন।
+                {rows.filter((_, i) => a[i] === true).length}/{rows.length}টি বাক্য সম্পন্ন।
               </p>
             </>
           ) : step === 2 ? (
             current ? null : (
               <>
-                <p className="ls3-note">
-                  প্রতিটি বাক্যের জন্য একই ক্রম অনুসরণ করুন: একবার শুনুন → চেপে ধরে বা ট্যাপ করে মুখে বলুন ও রেকর্ড করুন।
-                  এভাবে ৬ বার শুনে ৬ বার রেকর্ড করুন। তারপর বাক্যটি টাইপ করুন অথবা কথা থেকে লেখা তৈরি করুন। লেখা সঠিক
-                  হলে পরের বাক্য খুলবে। সব বাক্য শেষ না হলে পরের ধাপে যেতে পারবেন না।
-                </p>
                 {rows.map((r, i) => {
                   const item = a[i] && typeof a[i] === 'object' ? a[i] : {};
                   const listenCount = Number(item.listenCount || 0);
@@ -565,7 +543,7 @@ export default function LessonStepFlow({
                       <p className="text-slate-600">{r.bn}</p>
                       {!previousComplete ? (
                         <p className="ls3-note mt-3">
-                          আগের বাক্যটির ৬ বার শোনা, ৬ বার রেকর্ড এবং লেখা সম্পন্ন হলে এটি খুলবে।
+                          আগের বাক্য সম্পন্ন হলে এটি খুলবে।
                         </p>
                       ) : complete ? (
                         <div className="ls-correct-box mt-3">
