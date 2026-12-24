@@ -1,3 +1,4 @@
+import { LessonGuide } from "./LearningGuide";
 import React, { useState, useEffect, useRef } from 'react';
 import { Check, Lock, Volume2, ChevronRight } from 'lucide-react';
 import TeachingLesson, { Profile, Rhythm, Hear } from './TeachingLesson';
@@ -397,6 +398,7 @@ export default function LessonStepFlow({
               ? 'নতুন শব্দ মনে করুন। বাক্যও শুনে দেখুন।'
               : directions[step]}
         </p>
+        <LessonGuide step={step} review={review} />
         {!current && (
           <p className="ls-correct-box">এই ধাপটি শেষ হয়েছে। এখানে আবার চর্চা করলে আগের ফল অক্ষুণ্ণ থাকবে।</p>
         )}

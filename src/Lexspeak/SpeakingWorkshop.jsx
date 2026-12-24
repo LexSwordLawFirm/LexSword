@@ -1,7 +1,7 @@
+import LearningGuide from "./LearningGuide";
 import React, { useMemo, useState } from 'react';
-import TimedRolePlay from './TimedRolePlay';
-import { Mic } from 'lucide-react';
-import { buildDailySpeakingTasks } from './lexspeakOfflineEngine';
+import { Mic, Shuffle } from 'lucide-react';
+import { buildDailySpeakingTasks, scenarios, roleFor } from './lexspeakOfflineEngine';
 import { normal } from './lexspeakCurriculum';
 import { Hear, clock } from './TeachingLesson';
 
@@ -18,6 +18,7 @@ export function Writing({ ctx, f, change }) {
     <details className="fp">
       <summary>{label} · নিজের ভাষায় লিখুন</summary>
       <div className="fp-section">
+        <LearningGuide compact steps={["প্রসঙ্গ পড়ে নিজের ইংরেজি উত্তর লিখুন।","শব্দের লক্ষ্য ও ব্যবহৃত শব্দ দেখুন; শেষে নিজে যাচাই করুন।"]} unlock="এটি বাড়তি চর্চা; মূল ধাপের শর্ত আলাদা।" benefit="নিজস্ব বাক্য গঠন ও লেখার অনুশীলন হয়।"/>
         <p>{prompt}</p>
         <b>{l.cue}</b>
         <p>প্রসঙ্গ · {course.scene.gist}</p>
@@ -70,7 +71,8 @@ export function ExtraGap({ ctx, f, change }) {
   return (
     <article className="fp">
       <b>ব্যাকরণ ও প্রসঙ্গ · বাড়তি চর্চা</b>
-      <p>{s.replyBn}</p>
+      <LearningGuide compact steps={["প্রসঙ্গ পড়ুন। ফাঁকা অংশ লিখে মিলিয়ে দেখুন।"]} benefit="সঠিক ব্যাকরণ মনে রাখতে সাহায্য করে।"/>
+      <p>{s.gist}</p>
       <label>
         {s.gap}
         <input
@@ -107,6 +109,7 @@ export function SpokenTest({ ctx, f, change, review }) {
             ? 'পরীক্ষার এই দিনটির প্রশ্নের উত্তর দিন। তারপর আরেক দিনের একটি শব্দ জুড়ুন।'
             : 'কথোপকথন চালিয়ে যান। আগে শুনুন, তারপর নোট ছাড়া উত্তর দিন।'}
         </p>
+        <LearningGuide compact steps={["প্রশ্ন শুনে নিজের ভাষায় উত্তর দিন।","নমুনা শুনে তিনটি মানদণ্ডে নিজেকে যাচাই করুন।"]} unlock="এটি কুইজের পাস নম্বরে যোগ হয় না।" benefit="তাৎক্ষণিক ইংরেজি উত্তর দেওয়ার অনুশীলন হয়।"/>
         {!review && <p>{course.scene.reply}</p>}
         <Hear text={cue} speak={speak} />
         <VoiceAnswer value={f.spontaneous} min={min} onChange={(v) => change({ spontaneous: v })} />
@@ -130,10 +133,14 @@ export function SpokenTest({ ctx, f, change, review }) {
   );
 }
 
+const categoryNames = [...new Set(scenarios.map((r) => r.category))];
 export default function SpeakingWorkshop({ ctx }) {
   const { l, day, plan, session, speak, track, onClip } = ctx;
   const tasks = useMemo(() => buildDailySpeakingTasks(l, plan), [l, plan]);
-  const [index, pick] = useState(0);
+  const dailyRole = roleFor(day);
+  const [index, pick] = useState(0),
+    [role, select] = useState(dailyRole),
+    [round, step] = useState(0);
   const [answers, update] = useState({}),
     [recs, remember] = useState({});
   const done = [...(session.done || []), ...roleHistory(session)],
@@ -158,6 +165,7 @@ export default function SpeakingWorkshop({ ctx }) {
       </div>
     );
   }
+  const first = role.id + 'a';
   const activityDone = tasks.filter((t) => done.includes(t.id)).length;
   return (
     <section className="fp fp-lab">
@@ -167,6 +175,7 @@ export default function SpeakingWorkshop({ ctx }) {
           {clock(time)} / {clock(plan.seconds)}
         </b>
       </div>
+      <LearningGuide compact steps={["দিনের চ্যালেঞ্জ বা ভূমিকা বেছে নিন।","প্রশ্ন শুনে নিজের উত্তর বলুন; রেকর্ড শুনে যাচাই করুন।"]} unlock="এটি বাড়তি চর্চা; দিনের বাধ্যতামূলক ধাপের বিকল্প নয়।" benefit="বিভিন্ন পরিস্থিতিতে আত্মবিশ্বাসের সঙ্গে কথা বলতে পারবেন।"/>
       <progress className="fp-time" value={Math.min(time, plan.seconds)} max={plan.seconds} />
       <p>
         {
@@ -212,9 +221,66 @@ export default function SpeakingWorkshop({ ctx }) {
         </div>
       </details>
       <details open>
-        <summary>আজকের শেখা সংলাপে ভূমিকা নিন</summary>
-        {ctx.course.dialogue.map((dialog,i)=><TimedRolePlay key={i} lines={[...dialog.lines,...(dialog.lines.length%2&&dialog.model?[dialog.model]:[])]} speak={speak} onComplete={r=>track({check:'timed-dialog-'+i+'-'+r})}/>)}
-        <p>সম্পন্ন ভূমিকা: {done.filter(k=>k.startsWith('timed-dialog-')).length}</p>
+        <summary>ভূমিকায় কথা বলুন · {role.category}</summary>
+        <div className="fp-section">
+          <div className="fp-actions">
+            <select
+              className="ls-select"
+              aria-label="ভূমিকা বাছুন"
+              value={role.id}
+              onChange={(e) => {
+                select(scenarios.find((r) => r.id === e.target.value));
+                step(0);
+              }}
+            >
+              {categoryNames.map((g) => (
+                <optgroup key={g} label={g}>
+                  {scenarios
+                    .filter((r) => r.category === g)
+                    .map((r, i) => (
+                      <option key={r.id} value={r.id}>
+                        {g} {i + 1} · {r.title}
+                      </option>
+                    ))}
+                </optgroup>
+              ))}
+            </select>
+            <button
+              className="fp-link"
+              onClick={() => {
+                select(dailyRole);
+                step(0);
+              }}
+            >
+              আজকের ভূমিকা
+            </button>
+            <button
+              className="fp-link"
+              onClick={() => {
+                select(scenarios[(scenarios.indexOf(role) + 1 + Math.floor(Math.random() * 99)) % 100]);
+                step(0);
+              }}
+            >
+              <Shuffle size={15} /> নতুন পরিস্থিতি
+            </button>
+          </div>
+          <p>{role.task} আজকের একটি শব্দ ব্যবহার করুন।</p>
+          <Hear text={role.opening} speak={speak} />
+          {round === 0 ? response(first, task.min) : <p>{answers[first]?.text}</p>}
+          {round === 0 ? (
+            <button disabled={!done.includes(first)} className="fp-link" onClick={() => step(1)}>
+              দ্বিতীয় প্রশ্ন নিন →
+            </button>
+          ) : (
+            <>
+              <Hear text={role.follow} speak={speak} />
+              {response(role.id + 'b', task.min)}
+              <button className="fp-link" onClick={() => step(0)}>
+                প্রথম প্রশ্নে ফিরুন
+              </button>
+            </>
+          )}
+        </div>
       </details>
       <small>উপরের বাধ্যতামূলক চর্চা ও নিচের স্বমূল্যায়ন সম্পন্ন করুন। এখানে বাড়তি অনুশীলন করতে পারেন।</small>
     </section>

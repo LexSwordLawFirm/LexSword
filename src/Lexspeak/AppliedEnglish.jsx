@@ -1,3 +1,4 @@
+import LearningGuide, { TaskGuide } from "./LearningGuide";
 import React, { useState, useRef, useEffect } from 'react';
 import { Check, Volume2, Lock, ArrowRight, Play, Square, Mic, RotateCcw } from 'lucide-react';
 import { stopAudio } from './audioSession';
@@ -647,6 +648,7 @@ function Task({ state, ctx, send, task: t, ...props }) {
   const record = t.spoken && (!t.needPlay || heard);
   return (
     <div className="ap-stack">
+      <TaskGuide t={t} />
       {showSound && <SoundNotice audio={audio} />}
       {t.active &&
         !(type === 'repair' && i >= 13) &&
@@ -994,6 +996,7 @@ export default function AppliedEnglish({
         <h3>{preview ? 'পুনর্চর্চা' : title}</h3>
         <span className="m4-tag">{state.preview ? 'আগের পাঠ' : done ? 'সম্পন্ন' : 'বাধ্যতামূলক'}</span>
       </div>
+      {!done && !state.preview && <LearningGuide compact title="বাধ্যতামূলক চর্চা" steps={["বর্তমান কাজের নির্দেশনা পড়ুন।","একটি কাজ যাচাই ও সেভ হলে পরেরটি খুলবে। ভুল হলে প্রদর্শিত নির্দেশনা অনুযায়ী আবার চেষ্টা করুন।"]} unlock="এই ধাপের সব নির্ধারিত কাজ সম্পন্ন হলে মূল পাঠের বাকি কাজ মিলিয়ে এগিয়ে যান।" benefit="শেখা ভাষা বাস্তব পরিস্থিতিতে প্রয়োগ করতে পারবেন।" />}
       {!state.preview && state.route.length > 0 && (
         <div className="m4-meter">
           <div className="fp-line">
