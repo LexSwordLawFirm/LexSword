@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Volume2, Search, ChevronDown, BookOpen } from 'lucide-react';
 import { readingPassageFor } from './readingPassages';
-import { searchPatterns } from './patternLibrary';
+import { searchPatterns, patternsForDay } from './patternLibrary';
 import { searchVocabulary } from './vocabularyMaster';
 
 export function DailyReading({ day, speak }) {
@@ -17,6 +17,27 @@ export function DailyReading({ day, speak }) {
       <small className="text-slate-500">প্রথমে নিজে পড়ুন, তারপর অডিও শুনুন। শেষে প্রশ্নগুলোর উত্তর নিজের ভাষায় বলুন।</small>
     </div>
   </details>;
+}
+
+
+export function DailyPatternPanel({ day }) {
+  const items = useMemo(() => patternsForDay(day), [day]);
+  if (!items.length) return <section className="ls-step-panel"><b>আজকের Sentence Patterns</b><p className="text-sm text-rose-700">এই দিনের Pattern কনটেন্ট পাওয়া যায়নি।</p></section>;
+  return <section className="ls-step-panel" aria-label={`Day ${day} sentence patterns`}>
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div><h2 className="font-bold text-lg">আজকের Sentence Patterns</h2><p className="text-sm text-slate-500">Day {day} · {items.length}টি নির্ধারিত Pattern</p></div>
+      <span className="text-xs rounded-full px-3 py-1 bg-emerald-50 text-emerald-800">আজকের পাঠ</span>
+    </div>
+    <p className="text-sm text-slate-600 mt-2">প্রতিটি Pattern-এর গঠন ও অর্থ বুঝুন, উদাহরণ শুনুন, তারপর একই কাঠামো ব্যবহার করে নিজের বাক্য তৈরি করুন।</p>
+    <div className="grid gap-3 mt-3">{items.map((p,i)=><article key={p.id} className="ls-exercise-card">
+      <div className="flex items-center justify-between gap-2"><small className="font-semibold tracking-wide text-slate-500">PATTERN {String(i+1).padStart(2,'0')}</small><small className="text-slate-500">{p.level}</small></div>
+      <h3 className="font-bold text-lg mt-1" lang="en">{p.pattern}</h3>
+      {p.structure && <p className="text-xs text-slate-500">Structure: {p.structure}</p>}
+      <p className="mt-2">{p.meaningBn}</p>
+      <div className="rounded-lg bg-slate-50 p-3 mt-2"><p className="font-semibold" lang="en">{p.example}</p><p className="text-sm text-slate-600">{p.translationBn}</p></div>
+      <small className="text-slate-400">{p.source}</small>
+    </article>)}</div>
+  </section>;
 }
 
 export function PatternLibraryPanel() {
