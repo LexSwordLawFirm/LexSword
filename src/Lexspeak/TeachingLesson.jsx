@@ -22,7 +22,7 @@ export function Hear({ text, speak, children }) {
   return (
     <button type="button" className="fp-hear" onClick={() => speak(text)}>
       <Volume2 size={16} />
-      <span lang="en">{children || text}</span>
+      <span lang="en">{children || (Array.isArray(text) ? text.join(' ') : text)}</span>
     </button>
   );
 }
@@ -84,7 +84,7 @@ function SkillPractice({ ctx, weakest, stretch }) {
           ▶ শুনুন
         </button>
       )}
-      {played === 'read' && <p>{q.audioText}</p>}
+      {played === 'read' && <p>{Array.isArray(q.audioText) ? q.audioText.join(' ') : q.audioText}</p>}
       <div className="fp-actions">
         {q.options.map((opt, j) => (
           <button

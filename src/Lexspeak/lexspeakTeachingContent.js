@@ -384,7 +384,7 @@ export function contextual(day, type) {
     'সংলাপ থেকে বোঝা যায়: ' + s.gist + '।',
     'comprehension',
     -1,
-    turns(day).join(' '),
+    turns(day),
   );
 }
 export function roleListening(day) {
@@ -400,7 +400,7 @@ export function roleListening(day) {
     l.role + ' · ' + l.brief,
     'comprehension',
     -2,
-    excerpt.join(' '),
+    excerpt,
   );
 }
 export function wordQuestion(day, i, mode) {
