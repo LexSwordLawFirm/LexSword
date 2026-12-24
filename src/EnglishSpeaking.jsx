@@ -1,4 +1,5 @@
 import LearningGuide from "./Lexspeak/LearningGuide";
+import { VocabularyMasterPanel } from './Lexspeak/ExpandedContentPanels';
 import React, { useState, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { englishSupabase as supabase } from './englishSupabaseClient';
 import './Lexspeak/lexspeak-fonts.css';
@@ -752,7 +753,7 @@ function Academy({ user, onBack }) {
                           ১০টি শব্দ · {bn(lesson.patterns.length)}টি প্যাটার্ন · ধাপ {bn(entry.n)}/৮ · পাস ৮০%
                         </p>
                       </section>
-                      <p className="ls3-note">দিনের আটটি ধাপ সম্পন্ন করুন। সব বাধ্যতামূলক কাজ পাস করে দিন সম্পন্ন হলে কোর্সের নিয়ম অনুযায়ী পরের দিন খুলবে।</p>
+                      <LearningGuide title="আজকের পাঠ শুরু করার আগে" steps={["দিনের উদ্দেশ্য পড়ুন এবং বর্তমান আনলক হওয়া ধাপ বেছে নিন।","প্রতিটি ধাপের নির্দেশনা মেনে কাজ শেষ করে সেভ করুন।","শেষে স্টুডিওর বক্তব্য, স্বমূল্যায়ন ও তিনটি রোল-প্লে শেষ করুন।"]} unlock="সব বাধ্যতামূলক ধাপ পাস করে দিন সম্পন্ন করলে কোর্সের নিয়ম অনুযায়ী পরের দিন খুলবে।" benefit="ধাপে ধাপে শেখা, মনে রাখা এবং বাস্তবে বলার দক্ষতা তৈরি হবে।"/>
                       <LessonStepFlow
                         key={serial}
                         {...{ entry, lesson, save, speak, refresh, coach, practice, speed, mastery }} uid={user.id}
@@ -805,7 +806,7 @@ function Academy({ user, onBack }) {
               </div>
             )}
             {tab === 'placement' && <Placement {...{ rpc, setNotice, info }} />}
-            {tab === 'vocabulary' && <Words {...{ info, rpc, speak, setNotice }} />}
+            {tab === 'vocabulary' && <VocabularyMasterPanel speak={speak} onReview={async (word) => { try { const date = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10); await rpc('preference', { scope: 'v:' + word, form: { rating: 3, date } }); setNotice('রিভিউতে যোগ হয়েছে: ' + word); } catch (e) { setNotice(e.message || 'রিভিউ সেভ হয়নি।'); } }} />}
             {tab === 'admin' && info.admin && <Admin rpc={rpc} info={info} hydrate={hydrate}
               onEdit={(key, value) => load(prev => ({ ...prev, catalog: { ...prev.catalog, [key]: value } }))} />}
           </>
