@@ -410,7 +410,6 @@ export default function LessonStepFlow({
         )}
         {bar}
         <fieldset disabled={busy || !!score?.passed} className="space-y-4 min-w-0">
-          {!review && step === 0 && <ReadListenBoundary key={scope + "-teaching"}><TeachingLesson ctx={ctx} /></ReadListenBoundary>}
           {!review && !current && step === 3 && <ExtraGap ctx={ctx} f={f} change={change} />}
           {!review && !current && step === 5 && <Writing ctx={ctx} f={f} change={change} />}
           {!review && step > 0 && step < 7 && <ReadListenBoundary key={scope+'-patterns-'+step}><DailyPatternPractice day={day} step={step} speak={speak}/></ReadListenBoundary>}
@@ -456,12 +455,7 @@ export default function LessonStepFlow({
                 </div>
               )}
               {l.custom && <div className="ls-explanation-box">{l.rule}</div>}
-              <ReadListenBoundary key={scope+"-daily-patterns"}><DailyPatternPanel day={day} speak={speak} renderRequired={p=>{
-                const core=/^core-\d+-(\d+)$/.exec(p.id);
-                if(!core)return null;
-                const j=Number(core[1])-1;
-                return rows.map((r, i) =>
-                    r.p !== j ? null : (
+              <ReadListenBoundary key={scope+"-daily-patterns"}><DailyPatternPanel day={day} speak={speak} requiredRows={rows} renderRequiredRow={({row:r,index:i})=>(
                       <div className="ls3-line" key={i}>
                         <div>
                           <b>{r.en}</b>
@@ -496,9 +490,7 @@ export default function LessonStepFlow({
                           </button>
                         </div>
                       </div>
-                    ),
-                  );
-              }}/></ReadListenBoundary>
+              )}/></ReadListenBoundary>
               <p className="ls3-note">
                 {rows.filter((_, i) => a[i] === true).length}/{rows.length}টি বাক্য সম্পন্ন।
               </p>
@@ -736,6 +728,7 @@ export default function LessonStepFlow({
               );
             })
           ) : null}
+          {!review && step === 0 && <ReadListenBoundary key={scope + "-teaching"}><TeachingLesson ctx={ctx} /></ReadListenBoundary>}
           {!review && step === 0 && <ReadListenBoundary key={scope + "-practice"}>{appliedPractice}</ReadListenBoundary>}
           {(review || step === 6) && <SpokenTest ctx={ctx} f={f} change={change} review={review} />}
         </fieldset>

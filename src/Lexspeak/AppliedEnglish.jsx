@@ -21,7 +21,7 @@ import {
 import { useSituationAudio } from './situationAudio';
 import { audioEvidence, localClips } from './recording';
 import { Rhythm } from './TeachingLesson';
-import { DailyPatternPractice } from './DailyPatternPractice';
+import { DailyPatternPractice, PatternLessonLink } from './DailyPatternPractice';
 import { practicePatterns } from './patternPractice';
 import { sceneInstruction } from './sceneGuidance';
 import './mastery.css';
@@ -1046,8 +1046,7 @@ export default function AppliedEnglish({
           <div className="m4-panel">
             <b lang="en">{state.book?.family}</b>
             <p>রূপ বদলালে অর্থ বা কাজ কীভাবে বদলায় দেখুন। দুটি রূপ দিয়ে আলাদা বাক্য বলুন।</p>
-            <p>{ctx.l.rule}</p>
-            <p>{practicePatterns(day).map(p => p.displayPattern).join(' / ')}</p>
+            <PatternLessonLink day={day}/>
           </div>
         </details>
       )}
@@ -1105,6 +1104,7 @@ export default function AppliedEnglish({
               phase={preview ? 0 : Math.max(0, phase)}
               speak={ctx.speak}
               context={contexts[shown]}
+              lessonStep={step}
             />
           )}
           {state.scenesDone && (
@@ -1225,10 +1225,13 @@ export default function AppliedEnglish({
 }
 // Supplemental daily patterns are drawn from the same 700-pattern bank as the
 // main lessons. The official scene exercises, answers and save gate stay intact.
-export function SituationPatternPractice({ day, phase, speak, context }) {
-  const [open, setOpen] = useState(phase === 0);
+export function SituationPatternPractice({ day, phase, speak, context, lessonStep }) {
+  const [open, setOpen] = useState(false);
   const count = practicePatterns(day).length;
   if (!count) return null;
+  // Listening models already have their single home in the main lesson.
+  // Keep the situation’s distinct server-controlled listening task below.
+  if (phase === 0) return lessonStep === 0 ? <PatternLessonLink day={day}/> : null;
   const mode = [8, 1, 5][phase] ?? 8;
   return (
     <details className="m4-panel" open={open} onToggle={e => setOpen(e.currentTarget.open)}>
