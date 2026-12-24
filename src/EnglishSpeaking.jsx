@@ -64,7 +64,7 @@ function useAudio() {
     };
   }, []);
   const selected = voices.find((v) => v.voiceURI === chosen);
-  function speak(text, done, failed, rateOverride) {
+  function speak(text, done, failed, rateOverride, allowDeviceForNewText = false) {
     // A dialogue is stored as individual custom clips, not one combined key.
     // Play each supplied line in order and complete only after the final clip.
     if (Array.isArray(text)) {
@@ -73,7 +73,7 @@ function useAudio() {
       let index = 0;
       const playNext = () => {
         if (index >= parts.length) { done?.(); return; }
-        speak(parts[index++], playNext, failed, rateOverride);
+        speak(parts[index++], playNext, failed, rateOverride, allowDeviceForNewText);
       };
       playNext();
       return;
@@ -146,7 +146,7 @@ function useAudio() {
       playNext();
     };
     // Device voices are opt-in. A failed audio download must not silently change the speaker.
-    if (selected) return device();
+    if (selected || (!clip && allowDeviceForNewText)) return device();
     if (!clip) return fail();
     try {
       const player = (task.player = new Audio());
