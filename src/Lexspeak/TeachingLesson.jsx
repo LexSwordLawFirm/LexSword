@@ -1,6 +1,7 @@
 import LearningGuide from "./LearningGuide";
 import { DailyReading } from './ExpandedContentPanels';
 import { PreparationPatterns } from './DailyPatternPractice';
+import { lessonOverview } from './lessonOverview';
 import React, { useState } from 'react';
 import { Volume2, ArrowRight, Headphones, BookOpen } from 'lucide-react';
 import { normal } from './lexspeakCurriculum';
@@ -126,7 +127,7 @@ function SkillPractice({ ctx, weakest, stretch }) {
 }
 
 export function Profile({ ctx }) {
-  const { state, today, day, plan, speak, track, session } = ctx;
+  const { state, today, day, l, course, plan, speak, track, session } = ctx;
   const { weakest, due, count, stretch } = revisionFor(state, day, epoch(today));
   const [selected, set] = useState('');
   const [practice, put] = useState({});
@@ -147,7 +148,7 @@ export function Profile({ ctx }) {
     fluency: 'স্টুডিওতে নোট ছাড়া ছোট উত্তর দিয়ে শুরু করুন। দ্বিতীয়বার একটি কারণ যোগ করুন।',
   };
   const active = weakest === 'fluency' || weakest === 'pronunciation';
-  const pct = Math.min(100, Math.round((100 * (session.seconds || 0)) / plan.seconds));
+  const overview = React.useMemo(() => lessonOverview(day, l, course), [day, l, course]);
   return (
     <section className="fp fp-profile">
       <div className="fp-line">
@@ -156,17 +157,19 @@ export function Profile({ ctx }) {
       </div>
       <div className="fp-metrics">
         {[
-          [plan.examples, 'বাক্য ও উদাহরণ'],
-          [plan.words, 'নতুন ও পুরোনো শব্দ'],
-          [plan.lines, 'সংলাপের লাইন'],
-          [clock(plan.seconds), 'বলার লক্ষ্য'],
-        ].map(([n, label]) => (
+          [overview.sentences, 'বাক্য ও উদাহরণ', overview.patterns + 'টি প্যাটার্ন'],
+          [overview.words, 'নতুন ও পুরোনো শব্দ', overview.chunks + 'টি আলাদা চাংক'],
+          [overview.dialogueLines, 'প্রস্তুতির সংলাপের লাইন'],
+          [clock(overview.studioSeconds), 'স্টুডিওতে ন্যূনতম বক্তব্য'],
+        ].map(([n, label, detail]) => (
           <div key={label}>
             <strong>{n}</strong>
             <small>{label}</small>
+            {detail && <small className="block">{detail}</small>}
           </div>
         ))}
       </div>
+      <small>মূল পাঠ, প্রস্তুতি ও আজকের প্যাটার্নের আলাদা বাক্য, শব্দ ও চাংক। Reading, কুইজ ও তিনটি পরিস্থিতির চর্চা আলাদা।</small>
       <details open={count > 0 || undefined}>
         <summary>
           আমার পাঁচ দক্ষতা
@@ -191,7 +194,7 @@ export function Profile({ ctx }) {
             নেওয়া হয়। ড্যাশ মানে এখনও তথ্য নেই।
           </small>
           <p>
-            আজ স্টুডিওতে রেকর্ড {clock(session.seconds || 0)} / {clock(plan.seconds)} · {pct}%
+            আজকের মোট রেকর্ড {clock(session.seconds || 0)} · স্টুডিওতে ন্যূনতম বক্তব্য {clock(overview.studioSeconds)} (আলাদাভাবে যাচাই হয়)।
           </p>
           {weakest && (
             <p className="fp-tip">
