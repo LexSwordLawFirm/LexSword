@@ -1,6 +1,6 @@
 import LearningGuide from "./LearningGuide";
 import React, {useEffect,useRef,useState} from 'react';
-import {BookOpen,Check,Eye,EyeOff,Mic,Volume2,RotateCcw} from 'lucide-react';
+import {BookOpen,Check,Eye,EyeOff,Mic,Volume2,RotateCcw,Play} from 'lucide-react';
 import {stopAudio} from './audioSession';
 import {useSituationAudio} from './situationAudio';
 import StudioRecorder from './StudioRecorder';
@@ -27,16 +27,16 @@ function Dialog({lines,play,own='both'}) {
 
 function responseSeconds(line) {
   const words=String(line||'').trim().split(/\s+/).filter(Boolean).length;
-  return Math.min(12,Math.max(3,Math.ceil(words*0.45+1.2)));
+  return Math.min(15,Math.max(5,Math.ceil(words*0.5+2.2)));
 }
 function TimedRolePlay({lines,role,audio,onComplete,busy}) {
-  const [index,setIndex]=useState(0),[remaining,setRemaining]=useState(0),[spokenMs,setSpokenMs]=useState(0);
+  const [started,setStarted]=useState(false),[index,setIndex]=useState(0),[remaining,setRemaining]=useState(0),[spokenMs,setSpokenMs]=useState(0);
   const [error,setError]=useState('');
   const onCompleteRef=useRef(onComplete);onCompleteRef.current=onComplete;
   const learnerTurn=(index%2)===(role==='A'?0:1);
   const current=lines[index];
   useEffect(()=>{
-    if(!current||busy)return;
+    if(!started||!current||busy)return;
     let timer=null, interval=null, cancelled=false;
     if(learnerTurn){
       const seconds=responseSeconds(current);
@@ -56,11 +56,12 @@ function TimedRolePlay({lines,role,audio,onComplete,busy}) {
       audio.play(current,()=>{if(!cancelled)setIndex(v=>v+1);});
     }
     return()=>{cancelled=true;if(timer)clearTimeout(timer);if(interval)clearInterval(interval);if(!learnerTurn)audio?.stop?.();};
-  },[index,current,learnerTurn,audio?.ready,busy]);
+  },[started,index,current,learnerTurn,audio?.ready,busy]);
   useEffect(()=>{
     if(index>=lines.length&&lines.length)onCompleteRef.current?.(spokenMs);
   },[index,lines.length,spokenMs]);
   if(!lines.length)return <p className="st-note">এই দিনের সংলাপ পাওয়া যায়নি।</p>;
+  if(!started)return <div className="st-role-ready"><div className="st-role-ready-icon"><Play size={25} fill="currentColor"/></div><div className="st-role-ready-copy"><strong>আপনি প্রস্তুত হলে শুরু করুন</strong><span>শুরু করার আগে সংলাপ ও নিজের ভূমিকা বুঝে নিন। বাটনে চাপলেই কথোপকথন শুরু হবে এবং অন্য পক্ষের অডিও নির্ধারিত সময়ে নিজে থেকে বাজবে।</span></div><button type="button" className="st-role-start" disabled={busy} onClick={()=>setStarted(true)}><Play size={17} fill="currentColor"/> রোল-প্লে শুরু করুন</button></div>;
   if(index>=lines.length)return <p className="st-success"><Check size={18}/> ভূমিকা {role} সম্পন্ন হয়েছে।</p>;
   return <div className="st-role-live" aria-live="polite">
     <p><b>সংলাপ {index+1}/{lines.length}</b> · আপনার ভূমিকা {role}</p>

@@ -62,3 +62,14 @@
 .st-role-prompt progress{width:100%;height:8px}
 .st-role-listen{background:#eef8f5;border-color:#c6e6dc}
 .st-role-live .st-note{margin:0}
+
+/* Explicit, polished start gate for timed A/B role-play. */
+.ls-studio .st-role-ready{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:15px;margin-top:14px;padding:17px;border:1px solid #cbdde7;border-radius:15px;background:linear-gradient(115deg,#f4f9fc 0%,#edf7f5 100%);box-shadow:0 5px 16px #173d5510}
+.ls-studio .st-role-ready-icon{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:#dcefeb;color:#087d78}
+.ls-studio .st-role-ready-copy{display:grid;gap:4px;min-width:0}
+.ls-studio .st-role-ready-copy strong{font-size:1rem;color:#163b52}
+.ls-studio .st-role-ready-copy span{font-size:.9rem;line-height:1.55;color:#526779}
+.ls-studio .st-role-start{min-height:46px;padding:11px 18px;border:1px solid #087d78;border-radius:11px;background:linear-gradient(110deg,#087d78,#126b72);color:#fff;font-weight:750;box-shadow:0 4px 10px #087d7828;transition:transform .16s ease,box-shadow .16s ease,filter .16s ease}
+.ls-studio .st-role-start:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 7px 15px #087d7833;filter:brightness(1.04)}
+.ls-studio .st-role-start:focus-visible{outline:3px solid #5aaec5;outline-offset:3px}
+@media(max-width:620px){.ls-studio .st-role-ready{grid-template-columns:auto minmax(0,1fr);gap:11px;padding:13px}.ls-studio .st-role-ready-icon{width:42px;height:42px}.ls-studio .st-role-start{grid-column:1/-1;width:100%}}
