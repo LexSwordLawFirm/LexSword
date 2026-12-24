@@ -771,13 +771,13 @@ function Academy({ user, onBack }) {
                 <section className="ls-step-panel">
                   <h2 className="text-2xl font-bold">Review centre</h2>
                   <p>
-                    ঢাকা সময় প্রতি রবিবার ও মাসের শেষ দিনে শেষ করা পাঠগুলোর রিভিউ দিন। বাকি রিভিউ থাকলে পরের দিন
-                    বন্ধ থাকবে। একই দিনে আরও পাঠ শেষ করলে সেগুলোর প্রশ্ন যোগ হবে।
+                    প্রতি ৭ম পাঠের আগে আগের ৬টি পাঠ এবং প্রতি ৩০তম পাঠের আগে আগের ২৯টি পাঠের বাধ্যতামূলক রিভিউ দিন।
+                    এটি ক্যালেন্ডারের তারিখের উপর নির্ভর করে না। সব নির্ধারিত কার্ড ও রিভিউ পরীক্ষা পাস হলে পরের পাঠ খুলবে।
                   </p>
                   {info.due.length ? (
                     info.due.map((r) => (
                       <p key={r.scope} className="mt-2 text-amber-800">
-                        {r.type === 'week' ? 'সপ্তাহ' : 'মাস'} · {r.deadline} · দিন {r.days.join(', ')}
+                        {r.type === 'week' ? 'সাপ্তাহিক' : 'মাসিক'} · {r.beforeDay ? 'দিন '+bn(r.beforeDay)+' শুরুর আগে' : r.deadline} · দিন {r.days.join(', ')}
                       </p>
                     ))
                   ) : (
