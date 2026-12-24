@@ -1,3 +1,4 @@
+import LearningGuide from "./Lexspeak/LearningGuide";
 import React, { useState, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { englishSupabase as supabase } from './englishSupabaseClient';
 import './Lexspeak/lexspeak-fonts.css';
@@ -448,9 +449,11 @@ function Academy({ user, onBack }) {
     return answer;
   }
   async function mastery(scope, step, action = null) {
-    const { data, error } = action && Object.prototype.hasOwnProperty.call(action, 'studio')
-      ? await supabase.rpc('lexspeak_studio_v1', { p_scope: String(scope), p_action: action.studio })
-      : await supabase.rpc('lexspeak_mastery', { p_scope: String(scope), p_step: step, p_action: action });
+    const { data, error } = action && Object.prototype.hasOwnProperty.call(action, 'studioReplay')
+      ? await supabase.rpc('lexspeak_studio_replay_v1', { p_scope: String(scope), p_action: action.studioReplay })
+      : action && Object.prototype.hasOwnProperty.call(action, 'studio')
+        ? await supabase.rpc('lexspeak_studio_v1', { p_scope: String(scope), p_action: action.studio })
+        : await supabase.rpc('lexspeak_mastery', { p_scope: String(scope), p_step: step, p_action: action });
     if (error) throw error;
     return data;
   }
@@ -749,6 +752,7 @@ function Academy({ user, onBack }) {
                           ১০টি শব্দ · {bn(lesson.patterns.length)}টি প্যাটার্ন · ধাপ {bn(entry.n)}/৮ · পাস ৮০%
                         </p>
                       </section>
+                      <LearningGuide title="আজকের পাঠ শুরু করার আগে" steps={["দিনের উদ্দেশ্য পড়ুন এবং বর্তমান আনলক হওয়া ধাপ বেছে নিন।","প্রতিটি ধাপের নির্দেশনা মেনে কাজ শেষ করে সেভ করুন।","শেষে স্টুডিওর বক্তব্য, স্বমূল্যায়ন ও তিনটি রোল-প্লে শেষ করুন।"]} unlock="সব বাধ্যতামূলক ধাপ পাস করে দিন সম্পন্ন করলে কোর্সের নিয়ম অনুযায়ী পরের দিন খুলবে।" benefit="ধাপে ধাপে শেখা, মনে রাখা এবং বাস্তবে বলার দক্ষতা তৈরি হবে।"/>
                       <LessonStepFlow
                         key={serial}
                         {...{ entry, lesson, save, speak, refresh, coach, practice, speed, mastery }} uid={user.id}
@@ -840,6 +844,7 @@ function Words({ info, rpc, speak, setNotice }) {
   return (
     <section className="ls-step-panel">
       <h2 className="text-xl font-bold">আমার শব্দভান্ডার · {words.size}</h2>
+      <LearningGuide compact steps={["শব্দ বা অর্থ খুঁজুন। স্পিকার চিহ্নে ট্যাপ করে শুনুন।","মনে না থাকলে Again, মনে থাকলে Good, সহজ হলে Easy বেছে নিন।"]} benefit="নিয়মিত পুনরাবৃত্তিতে শব্দ মনে থাকে।"/>
       <input
         type="search"
         className="ls-input mb-4"
@@ -1157,6 +1162,7 @@ function Placement({ rpc, setNotice, info }) {
             </p>
           </div>
           <div className="lexspeak-placement-card">
+            <LearningGuide steps={["নিজের উপযুক্ত স্তর নির্বাচন করুন।","লিখিত প্রশ্নগুলোর উত্তর দিন।","চারটি স্পিকিং মানদণ্ডে নিজেকে মূল্যায়ন করে ফল দেখুন।"]} unlock="এটি দক্ষতা নির্ধারণের পরীক্ষা; কোর্সের বাধ্যতামূলক ধাপগুলো আলাদাভাবে শেষ করতে হবে।" benefit="বর্তমান ইংরেজি দক্ষতা সম্পর্কে ধারণা পাবেন।"/>
             <label className="font-bold">কোন স্তরের পরীক্ষা দেবেন?</label>
             <div className="grid sm:grid-cols-3 gap-2 mt-3">
               {Object.entries(placementConfig).map(([key, v]) => (
