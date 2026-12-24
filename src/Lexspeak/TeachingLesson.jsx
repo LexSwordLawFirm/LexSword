@@ -293,7 +293,9 @@ export default function TeachingLesson({ ctx }) {
     key = 'stage' + index,
     n = stages.filter((_, i) => done.includes('stage' + i)).length;
   const initiallyOpen = React.useRef(n === 0);
-  const [x, y, why] = course.contrast;
+  // The current course supplies a contrast only on selected lesson days.
+  const contrast = Array.isArray(course.contrast) && course.contrast.length >= 3
+    ? course.contrast : null;
   const stageTop = React.useRef(null);
   const challenge = course.scene;
   return (
@@ -312,20 +314,22 @@ export default function TeachingLesson({ ctx }) {
           ))}
         </div>
         <div key={index} className="fp-content">
-          <LearningGuide compact title="প্রস্তুতির এই অংশ" steps={[[ "নিয়ম ও উদাহরণ পড়ুন। দুই বাক্য শুনে পার্থক্য বুঝুন।"],["উদাহরণ শুনুন ও একই গঠনে নতুন বাক্য বলুন।"],["শব্দের অর্থ পড়ুন, শুনুন এবং উদাহরণে ব্যবহার দেখুন।"],["নমুনার ছন্দ শুনুন, নিজের উচ্চারণ রেকর্ড করে তুলনা করুন।"],["A-এর কথা শুনুন, B হয়ে উত্তর দিন এবং নমুনা মিলিয়ে নিন।"],["প্রশ্ন শুনে নিজের তথ্য দিয়ে উত্তর দিন; শেষে নমুনা দেখুন।"],["বাংলা দেখে ইংরেজি মনে করুন; পরে উত্তর খুলুন।"],["শেষের নির্দেশনা মেনে নিজের শেখা বিষয় যাচাই করুন।"]][index]} unlock="এটি বাড়তি প্রস্তুতি। নিচের মূল পাঠ ও বাধ্যতামূলক কাজ আলাদাভাবে শেষ করতে হবে।" benefit="মূল পাঠ বুঝতে ও আত্মবিশ্বাসের সঙ্গে বলতে সুবিধা হয়।"/>
+          <LearningGuide compact title="প্রস্তুতির এই অংশ" steps={[[contrast ? "নিয়ম ও উদাহরণ পড়ুন। দুই বাক্য শুনে পার্থক্য বুঝুন।" : "নিয়ম ও উদাহরণ পড়ুন। প্রসঙ্গের বাক্য শুনে সঠিক ব্যবহার বুঝুন।"],["উদাহরণ শুনুন ও একই গঠনে নতুন বাক্য বলুন।"],["শব্দের অর্থ পড়ুন, শুনুন এবং উদাহরণে ব্যবহার দেখুন।"],["নমুনার ছন্দ শুনুন, নিজের উচ্চারণ রেকর্ড করে তুলনা করুন।"],["A-এর কথা শুনুন, B হয়ে উত্তর দিন এবং নমুনা মিলিয়ে নিন।"],["প্রশ্ন শুনে নিজের তথ্য দিয়ে উত্তর দিন; শেষে নমুনা দেখুন।"],["বাংলা দেখে ইংরেজি মনে করুন; পরে উত্তর খুলুন।"],["শেষের নির্দেশনা মেনে নিজের শেখা বিষয় যাচাই করুন।"]][index]} unlock="এটি বাড়তি প্রস্তুতি। নিচের মূল পাঠ ও বাধ্যতামূলক কাজ আলাদাভাবে শেষ করতে হবে।" benefit="মূল পাঠ বুঝতে ও আত্মবিশ্বাসের সঙ্গে বলতে সুবিধা হয়।"/>
 
           {index === 0 ? (
             <>
               <b>{l.title}</b>
               <p>{l.rule}</p>
-              <div className="fp-inset">
-                <b>ব্যবহারের পার্থক্য</b>
-                <div className="fp-actions">
-                  <Hear text={x} speak={speak} />
-                  <Hear text={y} speak={speak} />
+              {contrast && (
+                <div className="fp-inset">
+                  <b>ব্যবহারের পার্থক্য</b>
+                  <div className="fp-actions">
+                    <Hear text={contrast[0]} speak={speak} />
+                    <Hear text={contrast[1]} speak={speak} />
+                  </div>
+                  <p>{contrast[2]}</p>
                 </div>
-                <p>{why}</p>
-              </div>
+              )}
               <p>প্রসঙ্গ · {challenge.gist}</p>
               <p>
                 <s>{challenge.errors[0]}</s>
