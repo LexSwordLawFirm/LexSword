@@ -1,6 +1,6 @@
 import LearningGuide from "./LearningGuide";
 import { DailyReading } from './ExpandedContentPanels';
-import { DailyPatternPractice } from './DailyPatternPractice';
+import { PreparationPatterns } from './DailyPatternPractice';
 import React, { useState } from 'react';
 import { Volume2, ArrowRight, Headphones, BookOpen } from 'lucide-react';
 import { normal } from './lexspeakCurriculum';
@@ -322,7 +322,7 @@ export default function TeachingLesson({ ctx }) {
           {index === 0 ? (
             <>
               <b>{l.title}</b>
-              <p>{l.rule}</p>
+              <PreparationPatterns day={day} index={0} speak={speak}/>
               {contrast && (
                 <div className="fp-inset">
                   <b>ব্যবহারের পার্থক্য</b>
@@ -426,7 +426,7 @@ export default function TeachingLesson({ ctx }) {
               <Hear text={l.partner} speak={speak} />
               {course.bridge && (
                 <p>
-                  দিন {day - 1} থেকে “{course.bridge.pattern}” এবং আজকের “{l.patterns[0]}” ব্যবহার করে দুজনের কথা
+                  দিন {day - 1} থেকে “{course.bridge.pattern}” এবং আজকের নিচের সব প্যাটার্ন ব্যবহার করে দুজনের কথা
                   সাজান।
                 </p>
               )}
@@ -436,7 +436,7 @@ export default function TeachingLesson({ ctx }) {
               </details>
             </>
           )}
-          {index > 0 && <DailyPatternPractice key={day+'-prep-'+index} day={day} step={[0,8,9,2,8,5,1,6][index]} speak={speak} compact />}
+          {index > 0 && <PreparationPatterns key={day+'-prep-'+index} day={day} index={index} speak={speak}/>}
         </div>
         <button
           type="button"

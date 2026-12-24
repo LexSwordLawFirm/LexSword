@@ -20,28 +20,50 @@ function Example({row,speak}) {
 function CardHeading({p,i}) {
   return <><small className="dpp-number">প্যাটার্ন {bn(i+1)}</small><h3 lang="en">{p.displayPattern}</h3></>;
 }
-function LearnCard({p,i,speak}) {
-  return <article className="ls-exercise-card dpp-card">
+function LearnCard({p,i,speak,required}) {
+  return <article className="ls-exercise-card dpp-card" data-pattern-id={p.id}>
     {p.displayPattern===p.formula?<small className="dpp-number">প্যাটার্ন {bn(i+1)}</small>:<CardHeading {...{p,i}}/>}
     <div className="dpp-block"><h4>কখন বলবেন?</h4><p>{p.trigger}</p></div>
     <div className="dpp-block dpp-formula"><h4>সহজ ফর্মুলা</h4><p>{p.formula}</p></div>
     <div className="dpp-block"><h4>৩টি উদাহরণ</h4>{p.examples.map(r=><Example key={r.example} row={r} speak={speak}/>)}</div>
     <div className="dpp-block"><h4>এখনই বলুন · ৩টি ইঙ্গিত</h4>
       {(p.drillFrame.prefix||p.drillFrame.suffix)&&<p className="dpp-frame" lang="en">{p.drillFrame.prefix} <b>____</b> {p.drillFrame.suffix}</p>}
-      <div className="dpp-chunks">{p.drillWords.map(r=><details key={r.example} className="dpp-chunk"><summary lang="en">{r.chunk}</summary><Example row={r} speak={speak}/></details>)}</div>
+      <div className="dpp-chunks">{p.drillWords.map(r=><details key={r.example} className="dpp-chunk"><summary lang="en">{r.chunk}</summary><PatternHear text={r.chunk} speak={speak}/><Example row={r} speak={speak}/></details>)}</div>
     </div>
     <div className="dpp-tip"><h4>স্মার্ট টিপ</h4><p>{p.smartTip}</p></div>
+    {required&&<div className="dpp-block"><h4>মূল পাঠের বাধ্যতামূলক বাক্য</h4>{required}</div>}
   </article>;
 }
 
-export function DailyPatternPanel({day,speak}) {
+export function DailyPatternPanel({day,speak,renderRequired}) {
   const patterns=useMemo(()=>practicePatterns(day),[day]);
   if(!patterns.length)return null;
   return <section className="ls-step-panel dpp" aria-label="আজকের প্যাটার্ন">
     <header><h2>আজকের Sentence Patterns</h2><p>দিন {bn(day)} · {bn(patterns.length)}টি প্যাটার্ন</p><p>উদাহরণগুলো শুনে বলুন। ইঙ্গিতের শব্দ বা চাংক দিয়ে নিজের বাক্য বলুন; দরকার হলে নমুনা খুলুন। নতুন বাক্যের জন্য ডিভাইসের ইংরেজি কণ্ঠ ব্যবহৃত হতে পারে।</p></header>
-    <div className="dpp-grid">{patterns.map((p,i)=><LearnCard key={p.id} {...{p,i,speak}}/>)}</div>
+    <div className="dpp-grid">{patterns.map((p,i)=><LearnCard key={p.id} {...{p,i,speak}} required={renderRequired?.(p)}/>)}</div>
   </section>;
 }
+
+// Preparation and the main study flow use the same daily source of truth.
+export const preparationPatternSteps=Object.freeze([0,8,9,2,10,5,1,11]);
+export function PreparationPatterns({day,index,speak}) {
+  const step=preparationPatternSteps[index];
+  return step===0
+    ? <DailyPatternRules day={day} speak={speak}/>
+    : <DailyPatternPractice day={day} step={step} speak={speak} compact/>;
+}
+export function DailyPatternRules({day,speak}) {
+  const patterns=useMemo(()=>practicePatterns(day),[day]);
+  return <section className="ls-step-panel dpp dpp-compact" aria-label="আজকের সব প্যাটার্নের নিয়ম">
+    <header><h2>আজকের সব প্যাটার্নের নিয়ম · {bn(patterns.length)}টি</h2></header>
+    <div className="dpp-grid">{patterns.map((p,i)=><article key={p.id} data-pattern-id={p.id} className="ls-exercise-card dpp-card">
+      <CardHeading {...{p,i}}/><p>{p.trigger}</p><div className="dpp-formula"><b>সহজ ফর্মুলা</b><p>{p.formula}</p></div>
+      <div>{p.examples.map(r=><Example key={r.example} row={r} speak={speak}/>)}</div>
+      <div className="dpp-tip"><b>স্মার্ট টিপ</b><p>{p.smartTip}</p></div>
+    </article>)}</div>
+  </section>;
+}
+
 const instructions={
   1:'বাংলা অর্থ দেখে ইংরেজি বাক্য মনে করুন। তারপর উত্তর খুলে শুনুন ও নিজের সঙ্গে মিলিয়ে নিন।',
   2:'প্রতিটি প্যাটার্নের তিনটি বাক্য শুনুন, অনুকরণ করে রেকর্ড করুন এবং নিজের রেকর্ড শুনুন।',
@@ -51,9 +73,11 @@ const instructions={
   6:'ইংরেজি বাক্যের সঠিক বাংলা অর্থ নির্বাচন করুন। ভুল হলে বাক্যটি আবার শুনুন।',
   8:'প্রতিটি প্যাটার্নের তিনটি বাক্য শুনুন ও নিজে বলুন।',
   9:'প্যাটার্নে বসানোর শব্দ বা চাংকগুলো শুনে পুরো বাক্যে বলুন।',
+  10:'প্রতিটি প্যাটার্নের কথাটি A বা B-এর উক্তি হিসেবে বলুন। প্রশ্ন হলে নিজের উত্তর দিন; বিবৃতি হলে একটি স্বাভাবিক প্রতিক্রিয়া বলুন।',
+  11:'প্রতিটি প্যাটার্নের তিনটি ইঙ্গিত দিয়ে নতুন বাক্য বানিয়ে লিখুন ও রেকর্ড করুন।',
   7:'আজকের সব প্যাটার্ন থেকে তিনটি করে উদাহরণ মনে করুন। পরে নোট লুকিয়ে নিজের বক্তব্যে গঠনগুলো ব্যবহার করুন।',
 };
-const headings={1:'প্যাটার্ন রিকল',2:'প্যাটার্ন শ্যাডোয়িং',3:'প্যাটার্ন শূন্যস্থান',4:'সঠিক বাক্য বাছুন',5:'প্যাটার্ন দিয়ে লিখুন ও বলুন',6:'প্যাটার্ন কুইজ',7:'প্যাটার্ন রিভিশন',8:'প্যাটার্ন উদাহরণ',9:'প্যাটার্নের শব্দ ও চাংক'};
+const headings={1:'প্যাটার্ন রিকল',2:'প্যাটার্ন শ্যাডোয়িং',3:'প্যাটার্ন শূন্যস্থান',4:'সঠিক বাক্য বাছুন',5:'প্যাটার্ন দিয়ে লিখুন ও বলুন',6:'প্যাটার্ন কুইজ',7:'প্যাটার্ন রিভিশন',8:'প্যাটার্ন উদাহরণ',9:'প্যাটার্নের শব্দ ও চাংক',10:'সংলাপে সব প্যাটার্ন',11:'বাস্তব প্রয়োগে সব প্যাটার্ন'};
 
 function Recall({r,speak}) {
   return <details className="dpp-exercise"><summary>{r.translationBn}</summary><Example row={r} speak={speak}/></details>;
@@ -94,9 +118,10 @@ function Choice({r,all,i,step,speak}) {
     {choice!==null&&<><p role="status" className={correct?'ls-correct-box':'ls-error-box'}>{correct?'✓ সঠিক':'আবার চেষ্টা করুন।'}</p>{correct&&<Example row={r} speak={speak}/>}</>}
   </div>;
 }
-function Write({r,speak}) {
+function Write({r,speak,prompt}) {
   const [value,put]=useState({}),[recorded,setRecorded]=useState(false),[open,setOpen]=useState(false);
   return <div className="dpp-exercise"><b lang="en">{r.chunk}</b>
+    {prompt&&<p>{prompt}</p>}<PatternHear text={r.chunk} speak={speak}/>
     <textarea rows={2} lang="en" className="ls-input dpp-text" aria-label={'নিজের বাক্য — '+r.chunk} value={value.text||''} onChange={e=>{put({text:e.target.value});setRecorded(false);}} placeholder="নিজের ইংরেজি বাক্য লিখুন…"/>
     <button type="button" className="ls-secondary" disabled={!String(value.text||'').trim()} onClick={()=>setOpen(v=>!v)}>{recorded?'✓ রেকর্ড শুনেছেন · ':''}{open?'রেকর্ডার বন্ধ করুন':'একই বাক্য বলুন'}</button>
     {open&&<VoiceAnswer recordOnly value={{}} onChange={()=>{}} onRecordStart={()=>setRecorded(false)} onReviewed={()=>setRecorded(true)}/>}
@@ -109,11 +134,11 @@ export function DailyPatternPractice({day,step,speak,compact=false}) {
   if(!patterns.length||!instructions[step])return null;
   return <section className={'ls-step-panel dpp '+(compact?'dpp-compact':'')} aria-label={headings[step]}>
     <header><h2>{headings[step]} · {bn(patterns.length)}টি</h2><p>{instructions[step]}</p>{step!==7&&<small>অনুশীলনটি মূল সার্ভার-যাচাইয়ের অতিরিক্ত; নিচের বাধ্যতামূলক ধাপও সম্পন্ন করুন।</small>}</header>
-    <div className="dpp-grid">{patterns.map((p,i)=><article className="ls-exercise-card dpp-card" key={p.id}>
+    <div className="dpp-grid">{patterns.map((p,i)=><article className="ls-exercise-card dpp-card" key={p.id} data-pattern-id={p.id}>
       <CardHeading {...{p,i}}/>
-      {(step===7||step===8)?<><p>{p.formula}</p>{p.examples.map(r=><Example key={r.example} row={r} speak={speak}/>)}</>:step===9?<>{p.drillWords.map(r=><div key={r.example} className="dpp-exercise"><b lang="en">{r.chunk}</b><PatternHear text={r.chunk} speak={speak}/><Example row={r} speak={speak}/></div>)}</>:
-      (step===3?p.gapRows:step===5?p.drillWords:p.examples).map((r,j)=>step===1?<Recall key={r.example} {...{r,speak}}/>:step===2?<Shadow key={r.example} {...{r,speak}}/>:step===3?<Gap key={r.example} {...{r,speak}}/>:step===5?<Write key={r.example} {...{r,speak}}/>:<Choice key={r.example} {...{r,all:all.filter(v=>v.patternId!==p.id),i:i*3+j,step,speak}}/>)}
-      {step===5&&<details><summary>আগে শেখা তিনটি বাক্য আবার শুনুন</summary>{p.examples.map(r=><Example key={r.example} row={r} speak={speak}/>)}</details>}
+      {(step===7||step===8)?<><p>{p.formula}</p>{p.examples.map(r=><Example key={r.example} row={r} speak={speak}/>)}{step===7&&<div className="dpp-chunks">{p.drillWords.map(r=><div key={r.example} className="dpp-exercise"><b lang="en">{r.chunk}</b><PatternHear text={r.chunk} speak={speak}/><Example row={r} speak={speak}/></div>)}</div>}</>:step===9?<>{p.drillWords.map(r=><div key={r.example} className="dpp-exercise"><b lang="en">{r.chunk}</b><PatternHear text={r.chunk} speak={speak}/><Example row={r} speak={speak}/></div>)}</>:
+      (step===3?p.gapRows:[5,11].includes(step)?p.drillWords:p.examples).map((r,j)=>step===1?<Recall key={r.example} {...{r,speak}}/>:step===2?<Shadow key={r.example} {...{r,speak}}/>:step===3?<Gap key={r.example} {...{r,speak}}/>:[5,11].includes(step)?<Write key={r.example} {...{r,speak}} prompt={p.formula}/>:step===10?<div key={r.example} className="dpp-exercise"><p>{r.example.endsWith("?")?"A-এর প্রশ্ন শুনুন; B হয়ে উত্তর বলুন।":"A-এর বক্তব্য শুনুন; B হয়ে প্রাসঙ্গিক প্রতিক্রিয়া বলুন।"}</p><Shadow r={r} speak={speak}/></div>:<Choice key={r.example} {...{r,all:all.filter(v=>v.patternId!==p.id),i:i*3+j,step,speak}}/>)}
+      {[5,11].includes(step)&&<details><summary>আগে শেখা তিনটি বাক্য আবার শুনুন</summary>{p.examples.map(r=><Example key={r.example} row={r} speak={speak}/>)}</details>}
     </article>)}</div>
   </section>;
 }

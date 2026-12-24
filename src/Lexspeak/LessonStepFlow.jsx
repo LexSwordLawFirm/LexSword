@@ -410,11 +410,11 @@ export default function LessonStepFlow({
         )}
         {bar}
         <fieldset disabled={busy || !!score?.passed} className="space-y-4 min-w-0">
-          {!review && step === 0 && <ReadListenBoundary key={scope+"-daily-patterns"}><DailyPatternPanel day={day} speak={speak}/></ReadListenBoundary>}
           {!review && step === 0 && <ReadListenBoundary key={scope + "-teaching"}><TeachingLesson ctx={ctx} /></ReadListenBoundary>}
           {!review && !current && step === 3 && <ExtraGap ctx={ctx} f={f} change={change} />}
           {!review && !current && step === 5 && <Writing ctx={ctx} f={f} change={change} />}
           {!review && step > 0 && step < 7 && <ReadListenBoundary key={scope+'-patterns-'+step}><DailyPatternPractice day={day} step={step} speak={speak}/></ReadListenBoundary>}
+          {!review && step === 7 && !(gate?.step === 7 && (gate.ready || !current)) && <ReadListenBoundary key={scope+"-studio-patterns"}><DailyPatternPractice day={day} step={7} speak={speak}/></ReadListenBoundary>}
           {(review || step !== 0) && appliedPractice}
           {!review && step === 7 && gate?.step === 7 && (gate.ready || !current) && (
             <FinalStudio key={scope} {...{ ctx, scope, mastery, speed, current }} scenes={gate.scenes} book={gate.book} onStatus={setStudio} />
@@ -456,12 +456,11 @@ export default function LessonStepFlow({
                 </div>
               )}
               {l.custom && <div className="ls-explanation-box">{l.rule}</div>}
-              {l.patterns.map((p, j) => (
-                <article className="ls-pattern-card" key={j}>
-                  <small className="ls-eyebrow">PATTERN 0{j + 1}</small>
-                  <h4>{p}</h4>
-                  <p>{l.patternExplanations[j]}</p>
-                  {rows.map((r, i) =>
+              <ReadListenBoundary key={scope+"-daily-patterns"}><DailyPatternPanel day={day} speak={speak} renderRequired={p=>{
+                const core=/^core-\d+-(\d+)$/.exec(p.id);
+                if(!core)return null;
+                const j=Number(core[1])-1;
+                return rows.map((r, i) =>
                     r.p !== j ? null : (
                       <div className="ls3-line" key={i}>
                         <div>
@@ -498,9 +497,8 @@ export default function LessonStepFlow({
                         </div>
                       </div>
                     ),
-                  )}
-                </article>
-              ))}
+                  );
+              }}/></ReadListenBoundary>
               <p className="ls3-note">
                 {rows.filter((_, i) => a[i] === true).length}/{rows.length}টি বাক্য সম্পন্ন।
               </p>
