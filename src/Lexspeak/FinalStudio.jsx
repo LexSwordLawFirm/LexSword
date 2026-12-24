@@ -5,6 +5,7 @@ import {stopAudio} from './audioSession';
 import {useSituationAudio} from './situationAudio';
 import StudioRecorder from './StudioRecorder';
 import { DailyPatternPractice } from './DailyPatternPractice';
+import { sceneInstruction } from './sceneGuidance';
 import {studioSeconds,studioClock} from './studioRules';
 import './studio.css';
 
@@ -92,7 +93,7 @@ function Revision({ctx,scenes,book,play}) {
       {extra.map(t=><Line key={t} text={t} play={speak}/>)}
     </section>
     {scenes.map((g,i)=>{const d=book?.dialogs?.[i];return <section className="st-card" key={i}>
-      <h4>{contexts[i]||'পরিস্থিতি'}</h4><div className="st-pattern"><strong lang="en">{g.pattern}</strong><p>{g.task}</p></div>
+      <h4>{contexts[i]||'পরিস্থিতি'}</h4><div className="st-pattern"><strong lang="en">{g.pattern}</strong><p>{sceneInstruction(g)}</p></div>
       {(g.lines||[]).map((t,j)=><Line key={j} text={t} play={play}/>)}
       <h5>শব্দ ও চাংক</h5><Words items={g.words||[]} play={play}/>{(g.chunks||[]).map(t=><Line key={t} text={t} play={play}/>)}
       {!!d?.dialog?.length&&<><h5>সংলাপ</h5><Dialog lines={d.dialog} play={play}/>{d.meaning&&<p>{d.meaning}</p>}</>}

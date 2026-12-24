@@ -1,4 +1,5 @@
 import { normal, LESSONS } from './lexspeakCurriculum';
+import { sceneInstruction, sceneTip } from './sceneGuidance';
 export const contexts = ['দৈনন্দিন', 'ভ্রমণ', 'কর্মক্ষেত্র'];
 export const bn = (n) => String(n).replace(/\d/g, (i) => '০১২৩৪৫৬৭৮৯'[i]);
 export const ratio = (a, b) => bn(a) + '/' + bn(b);
@@ -265,7 +266,7 @@ export function makeTask(state, ctx) {
     case 'check0':
     case 'check1':
     case 'check2':
-      prompt = g.task + ' দেখানো গঠন দিয়ে শুরু করুন। ' + challenge;
+      prompt = sceneInstruction(g) + ' দেখানো গঠন দিয়ে শুরু করুন। ' + challenge;
       break;
     case 'checkListen':
       prompt = 'প্রথমে হুবহু বলুন। তারপর নিজের উত্তর বা আরেকটি তথ্য যোগ করুন।';
@@ -276,7 +277,7 @@ export function makeTask(state, ctx) {
       min = s === 7 ? 45 : s === 5 ? 0 : 12;
       prompt =
         s < 3
-          ? g.task + ' নমুনার গঠন দিয়ে শুরু করে দুই ভূমিকায় কথোপকথন তৈরি করুন। একটি সমস্যা ও সমাধান যোগ করুন।'
+          ? sceneInstruction(g) + ' নমুনার গঠন দিয়ে শুরু করে দুই ভূমিকায় কথোপকথন তৈরি করুন। একটি সমস্যা ও সমাধান যোগ করুন।'
           : [
               surprise,
               'শোনা বাক্যটি আগে হুবহু বলুন। এরপর কারণসহ জবাব দিন।',
@@ -337,17 +338,5 @@ export function wordCount(t) {
     .filter((w) => /[a-z]/.test(w)).length;
 }
 export function reasonFor(g) {
-  const p = g.pattern.toLowerCase();
-  if (/^(wh|how )/.test(p)) return 'প্রশ্নের শব্দটি আগে বলুন। সহায়ক ক্রিয়া থাকলে সেটি কর্তার আগে রাখুন।';
-  if (/^(could|can|would|should|will|may|do|did|does) /.test(p))
-    return 'প্রশ্নে সহায়ক ক্রিয়ার পরে কর্তা বলুন। মূল ক্রিয়ার রূপ খেয়াল করুন।';
-  if (/^(if |even if |unless |had )/.test(p))
-    return 'শর্ত ও ফলের মাঝে অল্প বিরতি দিন। সময় বদলালে দুই অংশের ক্রিয়াও মিলিয়ে নিন।';
-  if (/^(let's|please |let me |take |turn |go )/.test(p))
-    return 'অনুরোধ বা প্রস্তাবে মূল ক্রিয়া ব্যবহার করুন। স্বর নরম রাখুন।';
-  if (/\b(can|could|will|may|must|might|should|would)\b/.test(p))
-    return 'সহায়ক ক্রিয়ার পর মূল ক্রিয়া ব্যবহার করুন। বাধ্যবাধকতা ও সম্ভাবনার পার্থক্য শুনুন।';
-  if (/^(i'm |i am |he's |she's |it.s |they're |we're |this is |that.s )/.test(p))
-    return 'কর্তার সঙ্গে am, is বা are মেলান। পরিচয় দিতে একবচন গণনাযোগ্য পেশার আগে a বা an রাখুন।';
-  return 'স্থির অংশটি রেখে ফাঁকা জায়গায় উদাহরণের মতো একই ধরনের শব্দ বা বাক্যাংশ বসান। কাল ও কর্তা মিলিয়ে নিন।';
+  return sceneTip(g);
 }

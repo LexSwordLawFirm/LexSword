@@ -21,6 +21,9 @@ import {
 import { useSituationAudio } from './situationAudio';
 import { audioEvidence, localClips } from './recording';
 import { Rhythm } from './TeachingLesson';
+import { DailyPatternPractice } from './DailyPatternPractice';
+import { practicePatterns } from './patternPractice';
+import { sceneInstruction } from './sceneGuidance';
 import './mastery.css';
 
 export { contexts } from './masteryModel';
@@ -144,7 +147,7 @@ function Bank({ g, audio, x, all = true }) {
   return (
     <div className="ap-stack">
       <div className="m4-panel">
-        <p>{g.task}</p>
+        <p>{sceneInstruction(g)}</p>
         <strong lang="en">{g.pattern}</strong>
         <p>{reasonFor(g)}</p>
       </div>
@@ -273,7 +276,7 @@ function Study({ day, scene, which, speed, book }) {
         <Bank audio={audio} g={scene} x={dialog} />
       ) : (
         <div className="ap-stack">
-          <div className="m4-panel"><p>{scene.task}</p><strong lang="en">{scene.pattern}</strong></div>
+          <div className="m4-panel"><p>{sceneInstruction(scene)}</p><strong lang="en">{scene.pattern}</strong></div>
           {(scene.lines || []).map((line, i) => <Listen key={i} text={line} audio={audio} />)}
           {(scene.chunks || []).map((line, i) => <Listen key={i} text={line} audio={audio} />)}
           {(scene.words || []).map(([word, meaning], i) => <Listen key={i} text={word} audio={audio} label={word + ' · ' + meaning} />)}
@@ -563,7 +566,7 @@ function Record({ task: t, ctx, uid, state, send, heard, draft, keep, choose, lo
         <details>
           <summary>প্রস্তুতি · আজকের মূল শব্দ</summary>
           <p>{t.mainWords.join(' · ')}</p>
-          <p>{ctx.l.patterns.join(' / ')}</p>
+          <p>{practicePatterns(day).map(p => p.displayPattern).join(' / ')}</p>
         </details>
       )}
       <div className="m4-panel ap-stack">
@@ -684,7 +687,7 @@ function Task({ state, ctx, send, task: t, ...props }) {
         type !== 'both' && (
           <div className="m4-panel">
             <small>{contexts[t.section]} · আজকের কাজ</small>
-            <p>{g.task}</p>
+            <p>{sceneInstruction(g)}</p>
             <strong lang="en">{g.pattern}</strong>
             {type === 'hear' && i === 0 && (
               <>
@@ -726,7 +729,7 @@ function Task({ state, ctx, send, task: t, ...props }) {
           )}
           {type === 'warm' && (
             <p>
-              {g.pattern} · {g.task}
+              {g.pattern} · {sceneInstruction(g)}
             </p>
           )}
           {type === 'dialog' && (
@@ -826,7 +829,7 @@ function Task({ state, ctx, send, task: t, ...props }) {
           )}
           {again && t.checkpoint && t.spoken && (
             <div className="m4-panel ap-stack">
-              <p>{g.task}</p>
+              <p>{sceneInstruction(g)}</p>
               <p>{reasonFor(g)}</p>
               <Listen audio={audio} text={speakOnly ? t.sound : g.lines[0]} />
               <small>একবার ধীরে বলুন, তারপর নিজের উত্তরটি গুছিয়ে আবার দিন।</small>
@@ -1044,7 +1047,7 @@ export default function AppliedEnglish({
             <b lang="en">{state.book?.family}</b>
             <p>রূপ বদলালে অর্থ বা কাজ কীভাবে বদলায় দেখুন। দুটি রূপ দিয়ে আলাদা বাক্য বলুন।</p>
             <p>{ctx.l.rule}</p>
-            <p>{ctx.l.patterns.join(' / ')}</p>
+            <p>{practicePatterns(day).map(p => p.displayPattern).join(' / ')}</p>
           </div>
         </details>
       )}
@@ -1093,6 +1096,15 @@ export default function AppliedEnglish({
               dialog={task.dialog}
               speed={speed}
               day={day}
+            />
+          )}
+          {state.scenes[shown] && (preview || task?.active || task?.type === 'warm') && (
+            <SituationPatternPractice
+              key={day + ':' + shown + ':' + (preview ? 'preview' : phase)}
+              day={day}
+              phase={preview ? 0 : Math.max(0, phase)}
+              speak={ctx.speak}
+              context={contexts[shown]}
             />
           )}
           {state.scenesDone && (
@@ -1209,6 +1221,23 @@ export default function AppliedEnglish({
       {showTabs && practice && <Review day={day} speed={speed} request={practice} />}
       {showTabs && <Credits />}
     </section>
+  );
+}
+// Supplemental daily patterns are drawn from the same 700-pattern bank as the
+// main lessons. The official scene exercises, answers and save gate stay intact.
+export function SituationPatternPractice({ day, phase, speak, context }) {
+  const [open, setOpen] = useState(phase === 0);
+  const count = practicePatterns(day).length;
+  if (!count) return null;
+  const mode = [8, 1, 5][phase] ?? 8;
+  return (
+    <details className="m4-panel" open={open} onToggle={e => setOpen(e.currentTarget.open)}>
+      <summary>আজকের সব শেখা প্যাটার্ন · {bn(count)}টি · {['শুনুন', 'মনে করুন', 'বলুন'][phase] || 'শুনুন'}</summary>
+      <>
+        <p>{context} পরিস্থিতিতে উপযুক্ত শেখা গঠন দিয়ে নিজের তথ্য বলুন। অন্য গঠনগুলোর জন্য সংশ্লিষ্ট নমুনা অনুসরণ করুন।</p>
+        <DailyPatternPractice day={day} step={mode} speak={speak} compact />
+      </>
+    </details>
   );
 }
 // Earlier phases are for practice only. Reviewing never advances the current server task.
