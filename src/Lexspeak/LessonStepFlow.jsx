@@ -19,6 +19,20 @@ import VoiceAnswer from './VoiceAnswer';
 import { stopAudio } from './audioSession';
 import { normal, recallFor, reviewFor } from './lexspeakCurriculum';
 
+// Keep the core lesson visible if supplementary content cannot render.
+class ReadListenBoundary extends React.Component {
+  constructor(props) { super(props); this.state = { failed: false }; }
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch(error) { console.error('LexSpeak read/listen section:', error); }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return <div className="ls-error-box" role="alert">
+      এই অংশটি লোড হয়নি। মূল পাঠ পড়তে ও শুনতে পারবেন।
+      <button type="button" className="ls-secondary" onClick={() => this.setState({ failed: false })}>আবার চেষ্টা করুন</button>
+    </div>;
+  }
+}
+
 const labels = ['পড়ুন, শুনুন ও বলুন', 'রিকল', 'শ্যাডোয়িং', 'শূন্যস্থান', 'বাক্য বাছুন', 'লিখুন', 'কুইজ', 'স্টুডিও'];
 const dictionary = 'abcdefghijklmnopqrstuvwxyz'.split('');
 const letterNames =
@@ -411,7 +425,7 @@ export default function LessonStepFlow({
         )}
         {bar}
         <fieldset disabled={busy || !!score?.passed} className="space-y-4 min-w-0">
-          {!review && step === 0 && <TeachingLesson ctx={ctx} />}
+          {!review && step === 0 && <ReadListenBoundary key={scope + "-teaching"}><TeachingLesson ctx={ctx} /></ReadListenBoundary>}
           {!review && !current && step === 3 && <ExtraGap ctx={ctx} f={f} change={change} />}
           {!review && !current && step === 5 && <Writing ctx={ctx} f={f} change={change} />}
           {(review || step !== 0) && appliedPractice}
@@ -743,7 +757,7 @@ export default function LessonStepFlow({
               );
             })
           ) : null}
-          {!review && step === 0 && appliedPractice}
+          {!review && step === 0 && <ReadListenBoundary key={scope + "-practice"}>{appliedPractice}</ReadListenBoundary>}
           {(review || step === 6) && <SpokenTest ctx={ctx} f={f} change={change} review={review} />}
         </fieldset>
         {current && !score?.passed && (

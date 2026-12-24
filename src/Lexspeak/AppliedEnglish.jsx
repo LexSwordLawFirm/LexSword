@@ -264,10 +264,22 @@ function Review({ day, request, speed }) {
 function Study({ day, scene, which, speed, book }) {
   const audio = useSituationAudio(day, speed);
   const [draft, set] = useState({});
+  const dialog = book?.dialogs?.[which];
+  if (!scene) return <p role="status">এই পরিস্থিতির নমুনা এখন পাওয়া যাচ্ছে না। মূল পাঠের বাক্যগুলো উপরে পড়ুন ও শুনুন।</p>;
   return (
     <>
       <SoundNotice audio={audio} />
-      <Bank audio={audio} g={scene} x={book.dialogs[which]} />
+      {dialog && Array.isArray(dialog.dialog) && Array.isArray(dialog.style) ? (
+        <Bank audio={audio} g={scene} x={dialog} />
+      ) : (
+        <div className="ap-stack">
+          <div className="m4-panel"><p>{scene.task}</p><strong lang="en">{scene.pattern}</strong></div>
+          {(scene.lines || []).map((line, i) => <Listen key={i} text={line} audio={audio} />)}
+          {(scene.chunks || []).map((line, i) => <Listen key={i} text={line} audio={audio} />)}
+          {(scene.words || []).map(([word, meaning], i) => <Listen key={i} text={word} audio={audio} label={word + ' · ' + meaning} />)}
+          <small>সংলাপের নমুনা এখন পাওয়া যাচ্ছে না।</small>
+        </div>
+      )}
       <b>{tasks[Math.floor((day - 1) / 30)]}</b>
       <VoiceAnswer value={draft} min={day <= 30 ? 2 : day <= 90 ? 5 : 10} onChange={set} />
       <small>নিজে চর্চা করে নিন। এতে সেভ করা ফল বদলাবে না।</small>
@@ -1027,7 +1039,7 @@ export default function AppliedEnglish({
         <details>
           <summary>আজকের শব্দপরিবার ও গঠন</summary>
           <div className="m4-panel">
-            <b lang="en">{state.book.family}</b>
+            <b lang="en">{state.book?.family}</b>
             <p>রূপ বদলালে অর্থ বা কাজ কীভাবে বদলায় দেখুন। দুটি রূপ দিয়ে আলাদা বাক্য বলুন।</p>
             <p>{ctx.l.rule}</p>
             <p>{ctx.l.patterns.join(' / ')}</p>
