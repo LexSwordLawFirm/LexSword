@@ -65,6 +65,19 @@ function useAudio() {
   }, []);
   const selected = voices.find((v) => v.voiceURI === chosen);
   function speak(text, done, failed, rateOverride) {
+    // A dialogue is stored as individual custom clips, not one combined key.
+    // Play each supplied line in order and complete only after the final clip.
+    if (Array.isArray(text)) {
+      const parts = text.map((part) => String(part || '').trim()).filter(Boolean);
+      if (!parts.length) { failed?.(); return; }
+      let index = 0;
+      const playNext = () => {
+        if (index >= parts.length) { done?.(); return; }
+        speak(parts[index++], playNext, failed, rateOverride);
+      };
+      playNext();
+      return;
+    }
     const synth = window.speechSynthesis;
     const clip = Object.prototype.hasOwnProperty.call(audioIndex, text) && audioIndex[text];
     const task = {};
