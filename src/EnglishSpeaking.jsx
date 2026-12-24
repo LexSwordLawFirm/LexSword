@@ -6,6 +6,7 @@ import './Lexspeak/lexspeak-fonts.css';
 import './Lexspeak/lexspeak-ui.css';
 import { LESSONS, TRACKS } from './Lexspeak/lexspeakCurriculum';
 import audioIndex from './Lexspeak/audioIndex.json';
+import patternAudioIndex from './Lexspeak/patternAudioIndex.json';
 import { startAudio, stopAudio } from './Lexspeak/audioSession';
 import VoiceAnswer from './Lexspeak/VoiceAnswer';
 import { useFluency } from './Lexspeak/useFluency';
@@ -79,7 +80,8 @@ function useAudio() {
       return;
     }
     const synth = window.speechSynthesis;
-    const clip = Object.prototype.hasOwnProperty.call(audioIndex, text) && audioIndex[text];
+    const clip = (Object.hasOwn(audioIndex, text) && audioIndex[text]) ||
+      (Object.hasOwn(patternAudioIndex, text) && patternAudioIndex[text]);
     const task = {};
     const live = () => job.current === task;
     const clearPlayer = () => {
