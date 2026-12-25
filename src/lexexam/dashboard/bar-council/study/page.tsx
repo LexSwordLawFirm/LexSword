@@ -433,9 +433,17 @@ export default function StudyMode() {
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-16 h-16 mx-auto text-blue-500 mb-4"><path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m3.75 9v6m3-3H9m1.5-12H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" /></svg>
                     <h3 className="text-2xl font-black text-[#1e3a8a] mb-2">{selectedChapter} অধ্যায় পড়া শেষ?</h3>
                     <p className="text-slate-500 font-medium mb-8">এখন আপনি এই নির্দিষ্ট অধ্যায়ের উপর পরীক্ষা দিয়ে নিজেকে যাচাই করতে পারেন।</p>
-                    <button onClick={startChapterExam} className="px-10 py-4 bg-[#1e3a8a] text-white font-black text-lg rounded-xl shadow-[0_10px_20px_rgba(30,58,138,0.2)] hover:-translate-y-1 transition-transform">
+                    <div className="flex flex-col sm:flex-row flex-wrap justify-center gap-3">
+                    <button onClick={startChapterExam} className="rounded-2xl bg-gradient-to-r from-[#17316f] to-[#3158b8] px-8 py-4 text-lg font-black text-white shadow-xl shadow-blue-200 transition-all hover:-translate-y-1 hover:shadow-2xl">
                       এই অধ্যায়ের উপর পরীক্ষা দিন
                     </button>
+                    <button onClick={() => router.push(`/dashboard/bar-council/exam?subject=${encodeURIComponent(selectedSubject)}&chapter=${encodeURIComponent(selectedChapter)}&adaptive=1`)} className="rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-100 to-yellow-50 px-8 py-4 text-lg font-black text-amber-950 shadow-lg shadow-amber-100 transition-all hover:-translate-y-1 hover:shadow-xl">
+                      দুর্বলতা-ভিত্তিক স্মার্ট পরীক্ষা
+                    </button>
+                    <Link href="/dashboard/analytics?track=bar-council" className="rounded-2xl border border-slate-200 bg-white px-8 py-4 text-lg font-black text-[#1e3a8a] shadow-md transition-all hover:-translate-y-1 hover:border-blue-300">
+                      পারফরম্যান্স বিশ্লেষণ
+                    </Link>
+                  </div>
                   </div>
                 )}
               </div>

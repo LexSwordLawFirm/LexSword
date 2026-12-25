@@ -2,20 +2,9 @@
 import { useEffect, useState } from 'react';
 import Link from '@/compat/next-link';
 import { getUserPlanFeatures } from '@/lexexam/app/lib/planManager';
+import { selectSmartQuestions, recordAttempts, sectionLabel, dedupeQuestions, syncAttemptsToCloud, hydrateAttemptHistory } from '@/lexexam/app/lib/smartExamEngine';
 
 const toBn = (n: number | string) => n.toString().replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[parseInt(d, 10)]);
-const shuffleQuestions = <T,>(items: T[]): T[] => {
-  const shuffled = [...items];
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-  }
-  return shuffled;
-};
-
-const isMcqQuestion = (question: any) => question?.is_theory !== true && question?.is_theory !== 'true';
-const normalizeChapterLabel = (value: any) => String(value ?? '').normalize('NFC').replace(/\s+/g, ' ').trim();
-
 
 // --- FIXED: ডাটাবেজের আসল নামের (সাল সহ) সাথে মিলিয়ে আবার আগের অবস্থায় ফিরিয়ে আনা হলো ---
 const syllabusDistribution: Record<string, number> = {
@@ -121,103 +110,18 @@ const [showExitWarning, setShowExitWarning] = useState(false);
           }
         }
 
-        // অধ্যায়ের exact filter-এ কোনো row না এলে subject-এর প্রশ্ন এনে
-        // Unicode/space normalization দিয়ে একই chapter label মিলিয়ে দেখা হবে।
-        if (sub && chap && allFetchedQuestions.length === 0) {
-          let fallbackOffset = 0;
-          let keepFallbackFetching = true;
-          const normalizedTargetChapter = normalizeChapterLabel(chap);
-          while (keepFallbackFetching) {
-            const fallbackUrl = `${supabaseUrl}/rest/v1/questions?select=*&subject=eq.${encodeURIComponent(sub)}&limit=${limit}&offset=${fallbackOffset}`;
-            const fallbackResponse = await fetch(fallbackUrl, { headers: apiHeaders });
-            const fallbackData = await fallbackResponse.json();
-            if (Array.isArray(fallbackData) && fallbackData.length > 0) {
-              allFetchedQuestions = [...allFetchedQuestions, ...fallbackData.filter((q: any) => normalizeChapterLabel(q.chapter) === normalizedTargetChapter)];
-              if (fallbackData.length < limit) keepFallbackFetching = false;
-              else fallbackOffset += limit;
-            } else keepFallbackFetching = false;
-          }
-        }
-
-        // Theory rows বাদ দিয়ে কেবল MCQ রাখা হবে; NULL is_theory-ও MCQ হিসেবে গণ্য।
-        allFetchedQuestions = allFetchedQuestions.filter(isMcqQuestion);
-
-        // --- 100 পর্যন্ত Random প্রশ্ন নির্বাচন ---
-        let finalQuestions: any[] = [];
+        // --- Perfect 100 Questions Shuffling & Selection ---
+        const adaptiveMode = searchParams.get('adaptive') === '1';
         const isFullModelTest = !sub && !chap;
-
-        if (isFullModelTest) {
-          // ১. সব ধরনের বানান এবং ইউনিকোড ভ্যারিয়েশন কভার করার জন্য keys অ্যারে ব্যবহার করা হলো
-          const subjectKeywords = [
-            { keys: ['দেওয়ানী', 'দেওয়ানী', 'দেওয়ানি', 'দেওয়ানি'], count: 20 },
-            { keys: ['ফৌজদারী', 'ফৌজদারি'], count: 20 },
-            { keys: ['দণ্ডবিধি', 'দন্ডবিধি'], count: 20 },
-            { keys: ['সাক্ষ্য'], count: 15 },
-            { keys: ['সুনির্দিষ্ট'], count: 10 },
-            { keys: ['তামাদি'], count: 10 },
-            { keys: ['বার কাউন্সিল', 'বারকাউন্সিল'], count: 5 }
-          ];
-
-          // ২. আগে পরীক্ষা দেওয়া প্রশ্নগুলোর ID লোকাল স্টোরেজ থেকে পড়া (যাতে বারবার একই প্রশ্ন না আসে)
-          let seenQuestions: number[] = JSON.parse(localStorage.getItem('lexamgo_seen_qs') || '[]');
-
-          subjectKeywords.forEach(sub => {
-            // এই বিষয়ের সব প্রশ্ন ফিল্টার করা (একাধিক বানান চেক করবে)
-            const subjectQs = allFetchedQuestions.filter((q: any) => {
-               if (!q.subject) return false;
-               return sub.keys.some(k => q.subject.includes(k));
-            });
-            
-            // দেখা এবং না-দেখা প্রশ্নে ভাগ করা
-            let unseenQs = subjectQs.filter((q: any) => !seenQuestions.includes(q.id));
-            let seenQs = subjectQs.filter((q: any) => seenQuestions.includes(q.id));
-
-            // শাফল (রেন্ডমাইজ) করা
-            unseenQs = unseenQs.sort(() => 0.5 - Math.random());
-            seenQs = seenQs.sort(() => 0.5 - Math.random());
-
-            let selectedForSub: any[] = [];
-
-            if (unseenQs.length >= sub.count) {
-              // পর্যাপ্ত নতুন প্রশ্ন থাকলে
-              selectedForSub = unseenQs.slice(0, sub.count);
-            } else {
-              // নতুন প্রশ্ন শেষ হয়ে গেলে, পুরোনো প্রশ্ন দিয়ে পূরণ করা
-              const deficit = sub.count - unseenQs.length;
-              selectedForSub = [...unseenQs, ...seenQs.slice(0, deficit)];
-              
-              // রিসেট লজিক: এই বিষয়ের সব প্রশ্ন দেখা শেষ, তাই আইডি মুছে ফেলা
-              const subjectQIds = new Set(subjectQs.map((q: any) => q.id));
-              seenQuestions = seenQuestions.filter((id: number) => !subjectQIds.has(id));
-            }
-
-            // চূড়ান্ত তালিকায় যোগ করা
-            finalQuestions = [...finalQuestions, ...selectedForSub];
-          });
-
-          // ৩. নতুন নির্বাচিত ১০০টি প্রশ্নের ID লোকাল স্টোরেজে সেভ করা
-          const newSeenIds = finalQuestions.map(q => q.id);
-          seenQuestions = Array.from(new Set([...seenQuestions, ...newSeenIds]));
-          localStorage.setItem('lexamgo_seen_qs', JSON.stringify(seenQuestions));
-
-          // ৪. সবশেষে পুরো ১০০ প্রশ্ন একসাথে শাফল করা
-          finalQuestions = shuffleQuestions(finalQuestions);
-        } else {
-          // নির্দিষ্ট আইন/বিষয়/অধ্যায়: নির্বাচিত subject + chapter-এর
-          // সব MCQ থেকে সর্বোচ্চ ১০০টি প্রশ্ন Random নেওয়া হবে।
-          // অধ্যায় নির্বাচন না থাকলে নির্বাচিত subject-এর সব MCQ ব্যবহার হবে।
-          const eligibleQuestions = allFetchedQuestions.filter((q: any) => {
-            if (sub && q.subject !== sub) return false;
-            if (chap && normalizeChapterLabel(q.chapter) !== normalizeChapterLabel(chap)) return false;
-            return isMcqQuestion(q);
-          });
-          finalQuestions = shuffleQuestions(eligibleQuestions).slice(0, 100);
-        }
-
+        const availableMCQs = dedupeQuestions(allFetchedQuestions.filter((q: any) => q.is_theory !== true && q.question && q.correct_answer));
+        const userIdForHistory = localStorage.getItem('lexamgo_userid') || 'guest';
+        if (userIdForHistory !== 'guest') await hydrateAttemptHistory('bar-council', userIdForHistory);
         const features = getUserPlanFeatures(plan, 'BC_MCQ');
-        if (features.maxMCQPerExam !== Infinity) {
-          finalQuestions = finalQuestions.slice(0, features.maxMCQPerExam);
-        }
+        const planLimit = features.maxMCQPerExam === Infinity ? 100 : Math.min(100, features.maxMCQPerExam);
+        let finalQuestions = selectSmartQuestions(availableMCQs, {
+          track: 'bar-council', userId: userIdForHistory, count: planLimit,
+          adaptive: adaptiveMode, fullModel: isFullModelTest
+        });
 
         const cleanData = finalQuestions.map((q: any) => {
           let rawAns = q.correct_answer ? q.correct_answer.toString().trim().toLowerCase() : '';
@@ -236,7 +140,7 @@ const [showExitWarning, setShowExitWarning] = useState(false);
             else if (rawAns === q.option_d?.toString().toLowerCase()) normAns = 'd';
           }
           
-          return { ...q, cleanQuestion: q.question ? q.question.replace(/^\s*[\d০-৯]+[\.\-)]\s*/, '') : '', correct_answer: normAns };
+          return { ...q, cleanQuestion: q.question ? q.question.replace(/^\s*[\d০-৯]+[\.\-)]\s*/, '') : '', correct_answer: normAns, sectionLabel: sectionLabel(q) };
         });
 
         setQuestions(cleanData);
@@ -358,6 +262,9 @@ const [showExitWarning, setShowExitWarning] = useState(false);
     const unattempted = questions.length - attempted;
     const obtained = correct - (wrong * 0.25);
     const timeTaken = totalTimeLimit - timeLeft;
+
+    const historyUserId = localStorage.getItem('lexamgo_userid');
+    if (historyUserId) { const attemptRows = recordAttempts('bar-council', historyUserId, questions, answers); syncAttemptsToCloud('bar-council', historyUserId, attemptRows).catch(err => console.warn('Cloud analytics sync unavailable; local history retained.', err)); }
 
     // --- Save Result & Mistakes to Database ---
     const token = localStorage.getItem('lexamgo_token');
@@ -511,6 +418,10 @@ const [showExitWarning, setShowExitWarning] = useState(false);
               <div className="absolute top-0 left-0 w-full h-2 bg-[#1e3a8a]"></div>
               
               <h1 className="text-3xl font-black text-[#1e3a8a] mb-6 text-center">পরীক্ষার দিকনির্দেশনা</h1>
+              <div className="mb-6 rounded-2xl border border-indigo-100 bg-gradient-to-r from-indigo-50 via-white to-amber-50 p-4 text-center shadow-sm">
+                <div className="text-sm font-bold text-indigo-900">{new URLSearchParams(window.location.search).get('adaptive') === '1' ? 'দুর্বল অধ্যায় ও ধারাকে অগ্রাধিকার দিয়ে পরীক্ষা সাজানো হয়েছে' : 'স্মার্ট অনুশীলন'}</div>
+                <div className="mt-1 text-xs text-slate-500">প্রশ্নের পুনরাবৃত্তি কমানো, ধারা অনুযায়ী ভারসাম্য এবং ব্যক্তিগত দুর্বলতার ভিত্তিতে প্রশ্ন নির্বাচন।</div>
+              </div>
               
               <div className="bg-blue-50 p-6 md:p-8 rounded-2xl border border-blue-100 mb-8">
                 <ul className="space-y-5 text-slate-700 font-medium leading-relaxed text-base md:text-lg">
@@ -541,6 +452,7 @@ const [showExitWarning, setShowExitWarning] = useState(false);
                 </div>
               ) : (
                 <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                  <button onClick={() => { const u = new URL(window.location.href); u.searchParams.set('adaptive','1'); window.location.href = u.toString(); }} className="px-8 py-4 bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 font-black rounded-2xl shadow-lg shadow-amber-200 hover:-translate-y-1 hover:shadow-xl transition-all">দুর্বলতা-ভিত্তিক স্মার্ট পরীক্ষা</button>
                   <button onClick={() => startExam('standard')} className="px-8 py-4 bg-[#1e3a8a] text-white font-black rounded-xl shadow-[0_10px_20px_rgba(30,58,138,0.2)] hover:-translate-y-1 transition-transform">
                     সাধারণ পরীক্ষা শুরু করুন
                   </button>
@@ -564,7 +476,7 @@ const [showExitWarning, setShowExitWarning] = useState(false);
                 return (
                   <div key={q.id} id={`q-${index}`} className={`bg-white p-6 md:p-8 rounded-3xl border shadow-sm transition-all ${hasAnswered ? 'border-blue-200 bg-slate-50/50' : 'border-slate-200 hover:border-blue-300'}`}>
                     <div className="mb-4">
-                      {q.subject && <span className="text-[10px] text-[#1e3a8a] bg-blue-50 font-black tracking-wider uppercase px-3 py-1 rounded-md border border-blue-100">{q.subject}</span>}
+                      {q.subject && <span className="text-[10px] text-[#1e3a8a] bg-blue-50 font-black tracking-wider uppercase px-3 py-1 rounded-md border border-blue-100">{q.subject}</span>} <span className="ml-2 inline-flex rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[10px] font-bold text-amber-800">{q.sectionLabel || 'ধারা উল্লেখ নেই'}</span>
                     </div>
                     <h3 className={`text-lg font-bold mb-6 leading-relaxed ${hasAnswered ? 'text-slate-600' : 'text-slate-800'}`}>
                       <span className="text-[#1e3a8a] font-black mr-2">{toBn(index + 1)}.</span>{q.cleanQuestion}
@@ -680,12 +592,14 @@ const [showExitWarning, setShowExitWarning] = useState(false);
               </div>
 
               <div className="flex justify-center gap-4">
+                <Link href="/dashboard/analytics?track=bar-council" className="px-6 py-3 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 font-black shadow-lg hover:-translate-y-1 transition-all">পারফরম্যান্স অ্যানালিটিক্স</Link>
                 <button onClick={() => window.location.reload()} className="px-8 py-3 bg-[#1e3a8a] text-white font-bold rounded-xl shadow-md hover:-translate-y-1 transition-transform">নতুন পরীক্ষা দিন</button>
                 <Link href="/dashboard" className="px-8 py-3 bg-white text-[#1e3a8a] border-2 border-[#1e3a8a] font-bold rounded-xl shadow-sm hover:bg-blue-50 transition-colors">ড্যাশবোর্ড</Link>
               </div>
             </div>
 
             <div className="mt-12 space-y-6">
+              <div className="mb-8 rounded-3xl border border-indigo-100 bg-white p-6 shadow-lg shadow-indigo-100/40"><h3 className="mb-4 text-xl font-black text-indigo-950">ধারা অনুযায়ী ফলাফল</h3><div className="grid gap-3 sm:grid-cols-2">{Array.from(questions.reduce((map: Map<string, {total:number;correct:number}>, q: any) => { const key = q.sectionLabel || 'ধারা উল্লেখ নেই'; const item = map.get(key) || {total:0,correct:0}; item.total++; if (answers[q.id] && answers[q.id] === q.correct_answer) item.correct++; map.set(key,item); return map; }, new Map()).entries()).map(([name, item]: any) => <div key={name} className="rounded-2xl border border-slate-100 bg-slate-50 p-4"><div className="flex justify-between gap-2 text-sm font-bold text-slate-700"><span>{name}</span><span>{toBn(item.correct)}/{toBn(item.total)}</span></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-gradient-to-r from-indigo-600 to-emerald-500" style={{width:`${item.total ? item.correct/item.total*100 : 0}%`}} /></div></div>)}</div></div>
               <h2 className="text-2xl font-black text-[#1e3a8a] mb-6 text-center border-b border-slate-200 pb-4">উত্তরপত্র পর্যালোচনা</h2>
               {questions.map((q, index) => {
                 const userAnswer = answers[q.id];

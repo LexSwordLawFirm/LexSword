@@ -2,20 +2,9 @@
 import { useEffect, useState } from 'react';
 import Link from '@/compat/next-link';
 import { getUserPlanFeatures } from '@/lexexam/app/lib/planManager';
+import { selectSmartQuestions, recordAttempts, sectionLabel, dedupeQuestions, syncAttemptsToCloud, hydrateAttemptHistory } from '@/lexexam/app/lib/smartExamEngine';
 
 const toBn = (n: number | string) => n.toString().replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[parseInt(d, 10)]);
-const shuffleQuestions = <T,>(items: T[]): T[] => {
-  const shuffled = [...items];
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-  }
-  return shuffled;
-};
-
-const isMcqQuestion = (question: any) => question?.is_theory !== true && question?.is_theory !== 'true';
-const normalizeChapterLabel = (value: any) => String(value ?? '').normalize('NFC').replace(/\s+/g, ' ').trim();
-
 
 export default function BjsExamPage() {
   const [examState, setExamState] = useState<'loading' | 'guidelines' | 'active' | 'result'>('loading');
@@ -101,7 +90,7 @@ export default function BjsExamPage() {
           const data = await response.json();
 
           if (Array.isArray(data) && data.length > 0) {
-            allFetchedQuestions = [...allFetchedQuestions, ...data];
+            allFetchedQuestions = [...allFetchedQuestions, ...data.map((q: any) => ({ ...q, _sourceTable: 'bjs_questions' }))];
             if (data.length < limit) keepBjsFetching = false;
             else bjsOffset += limit;
           } else { keepBjsFetching = false; }
@@ -119,102 +108,24 @@ export default function BjsExamPage() {
           const data = await response.json();
 
           if (Array.isArray(data) && data.length > 0) {
-            allFetchedQuestions = [...allFetchedQuestions, ...data];
+            allFetchedQuestions = [...allFetchedQuestions, ...data.map((q: any) => ({ ...q, _sourceTable: 'questions' }))];
             if (data.length < limit) keepBcFetching = false;
             else bcOffset += limit;
           } else { keepBcFetching = false; }
         }
 
-        // Exact chapter filter-এ কোনো row না এলে subject pool থেকে normalized chapter match।
-        if (sub && chap && allFetchedQuestions.length === 0) {
-          const normalizedTargetChapter = normalizeChapterLabel(chap);
-          for (const tableName of ['bjs_questions', 'questions']) {
-            let fallbackOffset = 0;
-            let keepFallbackFetching = true;
-            while (keepFallbackFetching) {
-              const fallbackUrl = `${supabaseUrl}/rest/v1/${tableName}?select=*&subject=eq.${encodeURIComponent(sub)}&limit=${limit}&offset=${fallbackOffset}`;
-              const fallbackResponse = await fetch(fallbackUrl, { headers: apiHeaders });
-              const fallbackData = await fallbackResponse.json();
-              if (Array.isArray(fallbackData) && fallbackData.length > 0) {
-                allFetchedQuestions = [...allFetchedQuestions, ...fallbackData.filter((q: any) => normalizeChapterLabel(q.chapter) === normalizedTargetChapter)];
-                if (fallbackData.length < limit) keepFallbackFetching = false;
-                else fallbackOffset += limit;
-              } else keepFallbackFetching = false;
-            }
-          }
-        }
-
-        // Theory বাদ; NULL is_theory-সহ সকল MCQ গ্রহণ।
-        allFetchedQuestions = allFetchedQuestions.filter(isMcqQuestion);
-        // BJS ও Bar Council টেবিলে একই প্রশ্ন থাকলে একবারই রাখা হবে।
-        const uniqueQuestionMap = new Map<string, any>();
-        allFetchedQuestions.forEach((q: any) => {
-          const signature = [q.subject, q.chapter, q.question, q.option_a, q.option_b, q.option_c, q.option_d]
-            .map(normalizeChapterLabel).join('|');
-          if (!uniqueQuestionMap.has(signature)) uniqueQuestionMap.set(signature, q);
-        });
-        allFetchedQuestions = Array.from(uniqueQuestionMap.values());
-
         // --- BJS এর জন্য স্পেশাল সিলেকশন লজিক ---
-        let finalQuestions: any[] = [];
+        const adaptiveMode = searchParams.get('adaptive') === '1';
         const isFullModelTest = !sub && !chap;
-
-        if (isFullModelTest) {
-          // সাধারণ বিষয় চেনার জন্য কীওয়ার্ড
-          const generalKeywords = ['বাংলা', 'ইংরেজি', 'english', 'গণিত', 'math', 'বিজ্ঞান', 'science', 'সাধারণ জ্ঞান', 'বাংলাদেশ', 'আন্তর্জাতিক', 'দৈনন্দিন', 'সাধারণ'];
-          
-          const isGeneral = (subjectName: string) => {
-             if (!subjectName) return false;
-             const lower = subjectName.toLowerCase();
-             return generalKeywords.some(k => lower.includes(k));
-          };
-
-          // প্রশ্নগুলোকে দুই ভাগে ভাগ করা: আইন এবং সাধারণ বিষয়
-          const lawQs = allFetchedQuestions.filter(q => !isGeneral(q.subject));
-          const genQs = allFetchedQuestions.filter(q => isGeneral(q.subject));
-
-          let seenQuestions: number[] = JSON.parse(localStorage.getItem('lexamgo_bjs_seen_qs') || '[]');
-
-          // লজিক: আইন থেকে ৫০-৬০ টি এবং সাধারণ থেকে বাকিগুলো (যাতে মোট ১০০ হয়)
-          const lawCount = Math.floor(Math.random() * 11) + 50; // 50 to 60
-          const genCount = 100 - lawCount;
-
-          const selectQuestions = (pool: any[], count: number) => {
-             let unseen = pool.filter(q => !seenQuestions.includes(q.id)).sort(() => 0.5 - Math.random());
-             let seen = pool.filter(q => seenQuestions.includes(q.id)).sort(() => 0.5 - Math.random());
-             
-             if (unseen.length >= count) return unseen.slice(0, count);
-             return [...unseen, ...seen.slice(0, count - unseen.length)];
-          };
-
-          const selectedLaw = selectQuestions(lawQs, lawCount);
-          const selectedGen = selectQuestions(genQs, genCount);
-
-          finalQuestions = [...selectedLaw, ...selectedGen];
-          
-          // নতুন দেখা প্রশ্নের আইডি সেভ করা
-          const newSeenIds = finalQuestions.map(q => q.id);
-          seenQuestions = Array.from(new Set([...seenQuestions, ...newSeenIds]));
-          localStorage.setItem('lexamgo_bjs_seen_qs', JSON.stringify(seenQuestions));
-
-          // ফাইনাল ১০০ প্রশ্ন শাফল করা
-          finalQuestions = shuffleQuestions(finalQuestions);
-        } else {
-           // যদি নির্দিষ্ট সাবজেক্ট বা চ্যাপ্টার হয়
-           const eligibleQuestions = allFetchedQuestions.filter((q: any) => {
-             if (sub && q.subject !== sub) return false;
-             if (chap && normalizeChapterLabel(q.chapter) !== normalizeChapterLabel(chap)) return false;
-             return isMcqQuestion(q);
-           });
-           finalQuestions = shuffleQuestions(eligibleQuestions).slice(0, 100);
-        }
-
-        const features = getUserPlanFeatures(plan,'BJS_MCQ');
-        if (features.maxMCQPerExam !== Infinity) {
-          finalQuestions = finalQuestions.slice(0, features.maxMCQPerExam);
-        } else if (!isFullModelTest) {
-          finalQuestions = finalQuestions.slice(0, 100); // নির্দিষ্ট অধ্যায়েও সর্বোচ্চ ১০০টি
-        }
+        const availableMCQs = dedupeQuestions(allFetchedQuestions.filter((q: any) => q.is_theory !== true && q.question && q.correct_answer));
+        const userIdForHistory = localStorage.getItem('lexamgo_userid') || 'guest';
+        if (userIdForHistory !== 'guest') await hydrateAttemptHistory('bjs', userIdForHistory);
+        const features = getUserPlanFeatures(plan, 'BJS_MCQ');
+        const planLimit = features.maxMCQPerExam === Infinity ? 100 : Math.min(100, features.maxMCQPerExam);
+        let finalQuestions = selectSmartQuestions(availableMCQs, {
+          track: 'bjs', userId: userIdForHistory, count: planLimit,
+          adaptive: adaptiveMode, fullModel: isFullModelTest
+        });
 
         const cleanData = finalQuestions.map((q: any) => {
           let rawAns = q.correct_answer ? q.correct_answer.toString().trim().toLowerCase() : '';
@@ -233,7 +144,7 @@ export default function BjsExamPage() {
             else if (rawAns === q.option_d?.toString().toLowerCase()) normAns = 'd';
           }
           
-          return { ...q, cleanQuestion: q.question ? q.question.replace(/^\s*[\d০-৯]+[\.\-)]\s*/, '') : '', correct_answer: normAns };
+          return { ...q, cleanQuestion: q.question ? q.question.replace(/^\s*[\d০-৯]+[\.\-)]\s*/, '') : '', correct_answer: normAns, sectionLabel: sectionLabel(q) };
         });
 
         setQuestions(cleanData);
@@ -352,6 +263,9 @@ export default function BjsExamPage() {
     const unattempted = questions.length - attempted;
     const obtained = correct - (wrong * 0.25);
     const timeTaken = totalTimeLimit - timeLeft;
+
+    const historyUserId = localStorage.getItem('lexamgo_userid');
+    if (historyUserId) { const attemptRows = recordAttempts('bjs', historyUserId, questions, answers); syncAttemptsToCloud('bjs', historyUserId, attemptRows).catch(err => console.warn('Cloud analytics sync unavailable; local history retained.', err)); }
 
     const token = localStorage.getItem('lexamgo_token');
     const userId = localStorage.getItem('lexamgo_userid');
@@ -507,6 +421,10 @@ export default function BjsExamPage() {
               <div className="absolute top-0 left-0 w-full h-2 bg-[#1e3a8a]"></div>
               
               <h1 className="text-3xl font-black text-[#1e3a8a] mb-6 text-center">পরীক্ষার দিকনির্দেশনা (BJS)</h1>
+              <div className="mb-6 rounded-2xl border border-indigo-100 bg-gradient-to-r from-indigo-50 via-white to-amber-50 p-4 text-center shadow-sm">
+                <div className="text-sm font-bold text-indigo-900">{new URLSearchParams(window.location.search).get('adaptive') === '1' ? 'দুর্বল অধ্যায় ও ধারাকে অগ্রাধিকার দিয়ে পরীক্ষা সাজানো হয়েছে' : 'স্মার্ট অনুশীলন'}</div>
+                <div className="mt-1 text-xs text-slate-500">প্রশ্নের পুনরাবৃত্তি কমানো, ধারা অনুযায়ী ভারসাম্য এবং ব্যক্তিগত দুর্বলতার ভিত্তিতে প্রশ্ন নির্বাচন।</div>
+              </div>
               
               <div className="bg-blue-50 p-6 md:p-8 rounded-2xl border border-blue-100 mb-8">
                 <ul className="space-y-5 text-slate-700 font-medium leading-relaxed text-base md:text-lg">
@@ -537,6 +455,7 @@ export default function BjsExamPage() {
                 </div>
               ) : (
                 <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                  <button onClick={() => { const u = new URL(window.location.href); u.searchParams.set('adaptive','1'); window.location.href = u.toString(); }} className="px-8 py-4 bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 font-black rounded-2xl shadow-lg shadow-amber-200 hover:-translate-y-1 hover:shadow-xl transition-all">দুর্বলতা-ভিত্তিক স্মার্ট পরীক্ষা</button>
                   <button onClick={() => startExam('standard')} className="px-8 py-4 bg-[#1e3a8a] text-white font-black rounded-xl shadow-[0_10px_20px_rgba(30,58,138,0.2)] hover:-translate-y-1 transition-transform">
                     সাধারণ পরীক্ষা শুরু করুন
                   </button>
@@ -560,7 +479,7 @@ export default function BjsExamPage() {
                 return (
                   <div key={q.id} id={`q-${index}`} className={`bg-white p-6 md:p-8 rounded-3xl border shadow-sm transition-all ${hasAnswered ? 'border-blue-200 bg-slate-50/50' : 'border-slate-200 hover:border-blue-300'}`}>
                     <div className="mb-4">
-                      {q.subject && <span className="text-[10px] text-[#1e3a8a] bg-blue-50 font-black tracking-wider uppercase px-3 py-1 rounded-md border border-blue-100">{q.subject}</span>}
+                      {q.subject && <span className="text-[10px] text-[#1e3a8a] bg-blue-50 font-black tracking-wider uppercase px-3 py-1 rounded-md border border-blue-100">{q.subject}</span>} <span className="ml-2 inline-flex rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[10px] font-bold text-amber-800">{q.sectionLabel || 'ধারা উল্লেখ নেই'}</span>
                     </div>
                     <h3 className={`text-lg font-bold mb-6 leading-relaxed ${hasAnswered ? 'text-slate-600' : 'text-slate-800'}`}>
                       <span className="text-[#1e3a8a] font-black mr-2">{toBn(index + 1)}.</span>{q.cleanQuestion}
@@ -676,12 +595,14 @@ export default function BjsExamPage() {
               </div>
 
               <div className="flex justify-center gap-4">
+                <Link href="/dashboard/analytics?track=bjs" className="px-6 py-3 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 font-black shadow-lg hover:-translate-y-1 transition-all">পারফরম্যান্স অ্যানালিটিক্স</Link>
                 <button onClick={() => window.location.reload()} className="px-8 py-3 bg-[#1e3a8a] text-white font-bold rounded-xl shadow-md hover:-translate-y-1 transition-transform">নতুন পরীক্ষা দিন</button>
                 <Link href="/dashboard/bjs" className="px-8 py-3 bg-white text-[#1e3a8a] border-2 border-[#1e3a8a] font-bold rounded-xl shadow-sm hover:bg-blue-50 transition-colors">BJS ড্যাশবোর্ড</Link>
               </div>
             </div>
 
             <div className="mt-12 space-y-6">
+              <div className="mb-8 rounded-3xl border border-indigo-100 bg-white p-6 shadow-lg shadow-indigo-100/40"><h3 className="mb-4 text-xl font-black text-indigo-950">ধারা অনুযায়ী ফলাফল</h3><div className="grid gap-3 sm:grid-cols-2">{Array.from(questions.reduce((map: Map<string, {total:number;correct:number}>, q: any) => { const key = q.sectionLabel || 'ধারা উল্লেখ নেই'; const item = map.get(key) || {total:0,correct:0}; item.total++; if (answers[q.id] && answers[q.id] === q.correct_answer) item.correct++; map.set(key,item); return map; }, new Map()).entries()).map(([name, item]: any) => <div key={name} className="rounded-2xl border border-slate-100 bg-slate-50 p-4"><div className="flex justify-between gap-2 text-sm font-bold text-slate-700"><span>{name}</span><span>{toBn(item.correct)}/{toBn(item.total)}</span></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-gradient-to-r from-indigo-600 to-emerald-500" style={{width:`${item.total ? item.correct/item.total*100 : 0}%`}} /></div></div>)}</div></div>
               <h2 className="text-2xl font-black text-[#1e3a8a] mb-6 text-center border-b border-slate-200 pb-4">উত্তরপত্র পর্যালোচনা</h2>
               {questions.map((q, index) => {
                 const userAnswer = answers[q.id];

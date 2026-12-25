@@ -9,6 +9,7 @@ import DashboardPage from './lexexam/dashboard/page';
 import AdminPage from './lexexam/admin/page';
 import AdminLeaderboardPage from './lexexam/admin/leaderboard/page';
 import BarCouncilPage from './lexexam/dashboard/bar-council/page';
+import PerformanceAnalyticsPage from './lexexam/dashboard/analytics/page';
 import BarCouncilExamPage from './lexexam/dashboard/bar-council/exam/page';
 import BarCouncilLiveTestPage from './lexexam/dashboard/bar-council/live-test/page';
 import BarCouncilOmrPage from './lexexam/dashboard/bar-council/omr/page';
@@ -40,6 +41,7 @@ export default function LexExamApp() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/dashboard/analytics" element={<ProtectedDashboard><PerformanceAnalyticsPage /></ProtectedDashboard>} />
         <Route path="/dashboard" element={<ProtectedDashboard><DashboardPage /></ProtectedDashboard>} />
         <Route path="/dashboard/bar-council" element={<ProtectedDashboard><BarCouncilPage /></ProtectedDashboard>} />
         <Route path="/dashboard/bar-council/exam" element={<ProtectedDashboard><BarCouncilExamPage /></ProtectedDashboard>} />
