@@ -38,3 +38,17 @@
 .dpp-situation-lessons>details>summary{cursor:pointer;line-height:1.6}
 .dpp-situation-lessons>details[open]>summary{margin-bottom:.75rem}
 .dpp-situation-lessons .m4-panel{margin-top:.5rem}
+
+/* Recall reveal-first interaction: learners attempt before opening the answer. */
+.recall-reveal{margin:.45rem 0;border:1px solid #d7e1eb;border-radius:.7rem;background:rgba(255,255,255,.86);overflow:hidden}
+.recall-reveal>summary,.dpp-recall-pattern>summary{display:flex;align-items:center;justify-content:space-between;gap:.65rem;flex-wrap:wrap;cursor:pointer;list-style:revert;padding:.8rem 1rem;font-weight:650;line-height:1.55}
+.recall-reveal>summary::marker,.dpp-recall-pattern>summary::marker{color:#176b5b}
+.recall-reveal[open]>summary,.dpp-recall-pattern[open]>summary{border-bottom:1px solid #dbe4ec;background:#f1f7f6}
+.recall-reveal-body{padding:.8rem 1rem}
+.recall-hint{font-size:.78rem;font-weight:500;color:#64748b}
+.recall-muted{font-size:.9rem;font-weight:500;color:#64748b}
+.dpp-recall-pattern{margin:0 0 .7rem;border:1px solid #d7e1eb;border-radius:.75rem;background:#fff;overflow:hidden}
+.dpp-recall-pattern>summary{justify-content:flex-start;background:#f7fafc}
+.dpp-recall-pattern>summary strong{flex:1 1 12rem;color:#174b63}
+.dpp-recall-pattern .recall-reveal-body{display:grid;gap:.6rem}
+.dpp-recall-pattern .dpp-exercise{margin:.25rem 0}

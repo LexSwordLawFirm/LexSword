@@ -100,41 +100,56 @@ function PreviousDayWarmup({ day, speak, onComplete, material = [], materialRead
       <div className="space-y-2">
         <h4 className="font-semibold">গতকালের মূল প্যাটার্ন</h4>
         {(previous.patterns || []).map((pattern, i) => (
-          <div className="m4-panel" key={pattern}>
-            <b lang="en">{pattern}</b>
-            {previous.patternExplanations?.[i] && <p>{previous.patternExplanations[i]}</p>}
-          </div>
+          <details className="m4-panel recall-reveal" key={pattern}>
+            <summary><b lang="en">{pattern}</b><span className="recall-hint">আগে মনে করুন · মনে না পড়লে খুলুন</span></summary>
+            <div className="recall-reveal-body">
+              {previous.patternExplanations?.[i] && <p>{previous.patternExplanations[i]}</p>}
+            </div>
+          </details>
         ))}
       </div>
       <div className="space-y-2">
         <h4 className="font-semibold">গতকালের Vocabulary ও বাক্য · {previous.rows.length}টি</h4>
         {previous.rows.map((row, i) => (
-          <div className="m4-panel space-y-1" key={row.en || i}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
+          <details className="m4-panel recall-reveal" key={row.en || i}>
+            <summary>
+              <span><b>{row.meaning}</b></span>
+              <span className="recall-hint">ইংরেজি শব্দ মনে করুন · উত্তর দেখুন</span>
+            </summary>
+            <div className="recall-reveal-body space-y-2">
               <b lang="en">{row.word}</b>
-              <span>{row.meaning}</span>
               <Hear text={row.word} speak={speak}>শব্দ শুনুন</Hear>
+              <p lang="en">{row.en}</p>
+              <p className="text-sm">{row.bn}</p>
+              <Hear text={row.en} speak={speak}>সম্পূর্ণ বাক্য শুনুন</Hear>
             </div>
-            <p lang="en">{row.en}</p>
-            <p className="text-sm">{row.bn}</p>
-            <Hear text={row.en} speak={speak}>সম্পূর্ণ বাক্য শুনুন</Hear>
-          </div>
+          </details>
         ))}
       </div>
       <div className="space-y-2">
         <h4 className="font-semibold">গতকালের অতিরিক্ত প্যাটার্ন, উদাহরণ ও Chunk</h4>
-        <ReadListenBoundary key={'previous-patterns-' + previousDay}>
-          <DailyPatternPractice day={previousDay} step={7} speak={speak} compact material={material} />
-        </ReadListenBoundary>
-        <ReadListenBoundary key={'previous-words-' + previousDay}>
-          <DailyPatternPractice day={previousDay} step={8} speak={speak} compact material={[]} />
-        </ReadListenBoundary>
+        <details className="m4-panel recall-reveal">
+          <summary><b>অতিরিক্ত প্যাটার্ন, উদাহরণ ও Chunk</b><span className="recall-hint">আগে মনে করুন · খুলে দেখুন</span></summary>
+          <div className="recall-reveal-body">
+            <ReadListenBoundary key={'previous-patterns-' + previousDay}>
+              <DailyPatternPractice day={previousDay} step={7} speak={speak} compact material={material} />
+            </ReadListenBoundary>
+          </div>
+        </details>
+        <details className="m4-panel recall-reveal">
+          <summary><b>শব্দ ও ছোট Chunk অনুশীলন</b><span className="recall-hint">আগে মনে করুন · খুলে দেখুন</span></summary>
+          <div className="recall-reveal-body">
+            <ReadListenBoundary key={'previous-words-' + previousDay}>
+              <DailyPatternPractice day={previousDay} step={8} speak={speak} compact material={[]} />
+            </ReadListenBoundary>
+          </div>
+        </details>
         {!materialReady && <p className="ls3-note">আগের দিনের পরিস্থিতির পাঠ লোড হচ্ছে…</p>}
         {materialError && <p className="ls3-note">{materialError} মূল প্যাটার্ন, শব্দ ও বাক্যগুলো নিচে রয়েছে।</p>}
       </div>
       <div className="m4-panel space-y-2">
         <b>নিজেকে যাচাই করুন</b>
-        <p>গতকালের প্যাটার্নগুলো একবার না দেখে মনে করার চেষ্টা করুন। শব্দগুলোর অর্থ বলুন এবং উদাহরণ বাক্যগুলো নিজে পড়ে তারপর অডিওর সঙ্গে মিলিয়ে নিন।</p>
+        <p>প্রতিটি টগল খোলার আগে প্যাটার্ন, শব্দ ও বাক্য নিজে মনে করার চেষ্টা করুন। মনে না পড়লে খুলে উত্তর দেখুন, তারপর অডিও শুনে মিলিয়ে নিন।</p>
         <button type="button" className="ls-primary" disabled={!materialReady} onClick={onComplete}>
           আগের দিনের পাঠ পড়েছি ও শুনেছি · আজকের রিকল শুরু করুন <ChevronRight size={16} />
         </button>
