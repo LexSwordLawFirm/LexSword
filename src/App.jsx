@@ -39,6 +39,7 @@ const useScrollAnimation = () => {
 const PublicHome = ({ onLoginClick, onEnglishClick, loading }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [compactNav, setCompactNav] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [showDisclaimer, setShowDisclaimer] = useState(true);
@@ -48,8 +49,25 @@ const PublicHome = ({ onLoginClick, onEnglishClick, loading }) => {
 
   useScrollAnimation();
  useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 50);
-    window.addEventListener('scroll', handleScroll);
+    let previousY = window.scrollY;
+    const handleScroll = () => {
+      const currentY = window.scrollY;
+      setScrolled(currentY > 50);
+
+      // While scrolling down, keep a compact brand + menu control.
+      // Scrolling upward restores the complete desktop navigation.
+      if (currentY <= 80) {
+        setCompactNav(false);
+        setMenuOpen(false);
+      } else if (currentY > previousY + 3) {
+        setCompactNav(true);
+        setMenuOpen(false);
+      } else if (currentY < previousY - 3) {
+        setCompactNav(false);
+      }
+      previousY = currentY;
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
     
     // Disclaimer Logic
     const isAgreed = sessionStorage.getItem('lexswordDisclaimerAgreed');
@@ -221,7 +239,7 @@ const handleDisagreeDisclaimer = () => {
       <nav className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${scrolled ? 'bg-[#101d31]/[0.98] shadow-[0_12px_36px_rgba(2,8,23,0.22)] backdrop-blur-xl' : 'bg-[#17263d]/95 backdrop-blur-md'}`}>
         <div className="max-w-[1680px] mx-auto px-5 sm:px-7 xl:px-10">
           {/* Utility strip */}
-          <div className={`hidden xl:flex min-h-[38px] items-center justify-between border-b ${scrolled ? 'border-white/10' : 'border-white/10'}`}>
+          <div className={`${compactNav ? 'hidden' : 'hidden xl:flex'} min-h-[38px] items-center justify-between border-b border-white/10`}>
             <div className="flex items-center gap-2 text-[11px] font-medium tracking-[0.08em] text-white/65">
               <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#c5a059] shadow-[0_0_10px_rgba(197,160,89,0.8)]"></span>
               <span>LEX SWORD CHAMBERS</span>
@@ -237,7 +255,7 @@ const handleDisagreeDisclaimer = () => {
           </div>
 
           {/* Main navigation row */}
-          <div className={`flex items-center justify-between gap-5 transition-all duration-300 ${scrolled ? 'min-h-[78px] py-2' : 'min-h-[102px] py-4'}`}>
+          <div className={`flex items-center justify-between gap-5 transition-all duration-300 ${compactNav ? 'min-h-[68px] py-2' : scrolled ? 'min-h-[78px] py-2' : 'min-h-[102px] py-4'}`}>
             {/* Brand */}
             <a href="#home" className="group flex min-w-0 shrink-0 items-center gap-3.5" aria-label="LexSword home">
               <div className="flex h-12 w-12 items-center justify-center text-[#d2ad61] transition-transform duration-300 group-hover:scale-105 sm:h-[52px] sm:w-[52px]">
@@ -250,12 +268,12 @@ const handleDisagreeDisclaimer = () => {
               </div>
               <div className="leading-none">
                 <h1 className={`font-serif text-[29px] sm:text-[32px] font-bold tracking-[0.035em] transition-colors ${scrolled ? 'text-white' : 'text-white'}`}>LexSword</h1>
-                <p className="mt-2 text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.34em] text-[#d8dce4]/75">Your Law Firm</p>
+                
               </div>
             </a>
 
             {/* Desktop primary links */}
-            <div className="hidden xl:flex flex-1 items-center justify-center gap-5 2xl:gap-7 whitespace-nowrap text-[13px] 2xl:text-[14px] font-bold uppercase tracking-[0.055em] text-white/90">
+            <div className={`${compactNav ? 'hidden' : 'hidden xl:flex'} flex-1 items-center justify-center gap-5 2xl:gap-7 whitespace-nowrap text-[13px] 2xl:text-[14px] font-bold uppercase tracking-[0.055em] text-white/90`}>
               <a href="#home" className="group relative py-3 transition-colors hover:text-[#e6c77f]">Home<span className="absolute inset-x-0 -bottom-0.5 h-[2px] origin-left scale-x-0 bg-[#c5a059] transition-transform duration-300 group-hover:scale-x-100"></span></a>
               <a href="#about" className="group relative py-3 transition-colors hover:text-[#e6c77f]">About<span className="absolute inset-x-0 -bottom-0.5 h-[2px] origin-left scale-x-0 bg-[#c5a059] transition-transform duration-300 group-hover:scale-x-100"></span></a>
               <a href="#practice" className="group relative py-3 transition-colors hover:text-[#e6c77f]">Practice Areas<span className="absolute inset-x-0 -bottom-0.5 h-[2px] origin-left scale-x-0 bg-[#c5a059] transition-transform duration-300 group-hover:scale-x-100"></span></a>
@@ -264,7 +282,7 @@ const handleDisagreeDisclaimer = () => {
             </div>
 
             {/* Desktop product and portal actions */}
-            <div className="hidden xl:flex shrink-0 items-center gap-2.5 2xl:gap-3">
+            <div className={`${compactNav ? 'hidden' : 'hidden xl:flex'} shrink-0 items-center gap-2.5 2xl:gap-3`}>
               <button onClick={onEnglishClick} className="rounded-lg border border-[#c5a059]/65 bg-white/[0.025] px-3.5 2xl:px-4 py-3 text-[11px] 2xl:text-[12px] font-extrabold uppercase tracking-[0.035em] text-[#e6c77f] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#e0bd72] hover:bg-[#c5a059] hover:text-[#101d31]">
                 English Speaking
               </button>
@@ -277,7 +295,7 @@ const handleDisagreeDisclaimer = () => {
             </div>
 
             {/* Mobile / tablet toggle */}
-            <button onClick={() => setMenuOpen(!menuOpen)} className={`xl:hidden inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border transition ${scrolled ? 'border-white/15 text-white hover:bg-white/10' : 'border-white/20 text-white hover:bg-white/10'}`} aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'} aria-expanded={menuOpen}>
+            <button onClick={() => setMenuOpen(!menuOpen)} className={`${compactNav ? 'inline-flex' : 'xl:hidden inline-flex'} h-11 w-11 shrink-0 items-center justify-center rounded-lg border transition ${scrolled ? 'border-white/15 text-white hover:bg-white/10' : 'border-white/20 text-white hover:bg-white/10'}`} aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'} aria-expanded={menuOpen}>
               {menuOpen ? <X size={27}/> : <Menu size={27}/>}
             </button>
           </div>
@@ -285,7 +303,7 @@ const handleDisagreeDisclaimer = () => {
 
         {/* Mobile / tablet dropdown */}
         {menuOpen && (
-          <div className="xl:hidden absolute top-full left-0 w-full border-t border-[#c5a059]/30 bg-[#101d31] px-6 py-6 shadow-2xl">
+          <div className={`${compactNav ? 'block' : 'xl:hidden'} absolute top-full left-0 w-full border-t border-[#c5a059]/30 bg-[#101d31] px-6 py-6 shadow-2xl`}>
             <div className="mx-auto flex max-w-xl flex-col gap-1 text-center">
               {[
                 ['Home', '#home'], ['About', '#about'], ['Practice Areas', '#practice'], ['Team', '#team'], ['Contact', '#contact']
