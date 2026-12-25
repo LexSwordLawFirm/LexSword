@@ -3,6 +3,7 @@ export default {
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
+    "./src/lexexam/**/*.{js,ts,jsx,tsx}",
   ],
   theme: {
     extend: {
@@ -15,5 +16,6 @@ export default {
       }
     },
   },
+  corePlugins: { preflight: false },
   plugins: [],
 }

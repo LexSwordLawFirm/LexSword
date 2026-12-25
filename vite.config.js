@@ -1,6 +1,7 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { gunzipSync } from 'node:zlib'
 
 // Keep the repository small enough to update from GitHub's web uploader.
@@ -43,6 +44,21 @@ const lexSpeakAudio = {
   },
 }
 
-export default defineConfig({
-  plugins: [react(), lexSpeakAudio],
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '')
+  return {
+    base: '/',
+    resolve: {
+      alias: {
+        '@': path.resolve(process.cwd(), 'src'),
+        'next/link': path.resolve(process.cwd(), 'src/compat/next-link.jsx'),
+        'next/navigation': path.resolve(process.cwd(), 'src/compat/next-navigation.js'),
+      },
+    },
+    define: {
+      'process.env.NEXT_PUBLIC_SUPABASE_URL': JSON.stringify(env.VITE_LEXAM_SUPABASE_URL || ''),
+      'process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY': JSON.stringify(env.VITE_LEXAM_SUPABASE_ANON_KEY || ''),
+    },
+    plugins: [react(), lexSpeakAudio],
+  }
 })
