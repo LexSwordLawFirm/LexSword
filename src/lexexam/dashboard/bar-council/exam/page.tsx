@@ -4,6 +4,18 @@ import Link from '@/compat/next-link';
 import { getUserPlanFeatures } from '@/lexexam/app/lib/planManager';
 
 const toBn = (n: number | string) => n.toString().replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[parseInt(d, 10)]);
+const shuffleQuestions = <T,>(items: T[]): T[] => {
+  const shuffled = [...items];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
+};
+
+const isMcqQuestion = (question: any) => question?.is_theory !== true && question?.is_theory !== 'true';
+const normalizeChapterLabel = (value: any) => String(value ?? '').normalize('NFC').replace(/\s+/g, ' ').trim();
+
 
 // --- FIXED: ডাটাবেজের আসল নামের (সাল সহ) সাথে মিলিয়ে আবার আগের অবস্থায় ফিরিয়ে আনা হলো ---
 const syllabusDistribution: Record<string, number> = {
@@ -90,7 +102,7 @@ const [showExitWarning, setShowExitWarning] = useState(false);
         let keepFetching = true;
 
         while (keepFetching) {
-          let queryUrl = `${supabaseUrl}/rest/v1/questions?select=*&is_theory=eq.false&limit=${limit}&offset=${offset}`;
+          let queryUrl = `${supabaseUrl}/rest/v1/questions?select=*&limit=${limit}&offset=${offset}`;
           if (sub) queryUrl += `&subject=eq.${encodeURIComponent(sub)}`;
           if (chap) queryUrl += `&chapter=eq.${encodeURIComponent(chap)}`;
 
@@ -109,7 +121,28 @@ const [showExitWarning, setShowExitWarning] = useState(false);
           }
         }
 
-        // --- Perfect 100 Questions Shuffling & Selection ---
+        // অধ্যায়ের exact filter-এ কোনো row না এলে subject-এর প্রশ্ন এনে
+        // Unicode/space normalization দিয়ে একই chapter label মিলিয়ে দেখা হবে।
+        if (sub && chap && allFetchedQuestions.length === 0) {
+          let fallbackOffset = 0;
+          let keepFallbackFetching = true;
+          const normalizedTargetChapter = normalizeChapterLabel(chap);
+          while (keepFallbackFetching) {
+            const fallbackUrl = `${supabaseUrl}/rest/v1/questions?select=*&subject=eq.${encodeURIComponent(sub)}&limit=${limit}&offset=${fallbackOffset}`;
+            const fallbackResponse = await fetch(fallbackUrl, { headers: apiHeaders });
+            const fallbackData = await fallbackResponse.json();
+            if (Array.isArray(fallbackData) && fallbackData.length > 0) {
+              allFetchedQuestions = [...allFetchedQuestions, ...fallbackData.filter((q: any) => normalizeChapterLabel(q.chapter) === normalizedTargetChapter)];
+              if (fallbackData.length < limit) keepFallbackFetching = false;
+              else fallbackOffset += limit;
+            } else keepFallbackFetching = false;
+          }
+        }
+
+        // Theory rows বাদ দিয়ে কেবল MCQ রাখা হবে; NULL is_theory-ও MCQ হিসেবে গণ্য।
+        allFetchedQuestions = allFetchedQuestions.filter(isMcqQuestion);
+
+        // --- 100 পর্যন্ত Random প্রশ্ন নির্বাচন ---
         let finalQuestions: any[] = [];
         const isFullModelTest = !sub && !chap;
 
@@ -168,7 +201,17 @@ const [showExitWarning, setShowExitWarning] = useState(false);
           localStorage.setItem('lexamgo_seen_qs', JSON.stringify(seenQuestions));
 
           // ৪. সবশেষে পুরো ১০০ প্রশ্ন একসাথে শাফল করা
-          finalQuestions = finalQuestions.sort(() => 0.5 - Math.random());
+          finalQuestions = shuffleQuestions(finalQuestions);
+        } else {
+          // নির্দিষ্ট আইন/বিষয়/অধ্যায়: নির্বাচিত subject + chapter-এর
+          // সব MCQ থেকে সর্বোচ্চ ১০০টি প্রশ্ন Random নেওয়া হবে।
+          // অধ্যায় নির্বাচন না থাকলে নির্বাচিত subject-এর সব MCQ ব্যবহার হবে।
+          const eligibleQuestions = allFetchedQuestions.filter((q: any) => {
+            if (sub && q.subject !== sub) return false;
+            if (chap && normalizeChapterLabel(q.chapter) !== normalizeChapterLabel(chap)) return false;
+            return isMcqQuestion(q);
+          });
+          finalQuestions = shuffleQuestions(eligibleQuestions).slice(0, 100);
         }
 
         const features = getUserPlanFeatures(plan, 'BC_MCQ');

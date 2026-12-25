@@ -4,6 +4,18 @@ import Link from '@/compat/next-link';
 import { getUserPlanFeatures } from '@/lexexam/app/lib/planManager';
 
 const toBn = (n: number | string) => n.toString().replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[parseInt(d, 10)]);
+const shuffleQuestions = <T,>(items: T[]): T[] => {
+  const shuffled = [...items];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
+};
+
+const isMcqQuestion = (question: any) => question?.is_theory !== true && question?.is_theory !== 'true';
+const normalizeChapterLabel = (value: any) => String(value ?? '').normalize('NFC').replace(/\s+/g, ' ').trim();
+
 
 export default function BjsExamPage() {
   const [examState, setExamState] = useState<'loading' | 'guidelines' | 'active' | 'result'>('loading');
@@ -81,7 +93,7 @@ export default function BjsExamPage() {
         let bjsOffset = 0;
         let keepBjsFetching = true;
         while (keepBjsFetching) {
-          let queryUrl = `${supabaseUrl}/rest/v1/bjs_questions?select=*&is_theory=eq.false&limit=${limit}&offset=${bjsOffset}`;
+          let queryUrl = `${supabaseUrl}/rest/v1/bjs_questions?select=*&limit=${limit}&offset=${bjsOffset}`;
           if (sub) queryUrl += `&subject=eq.${encodeURIComponent(sub)}`;
           if (chap) queryUrl += `&chapter=eq.${encodeURIComponent(chap)}`;
 
@@ -99,7 +111,7 @@ export default function BjsExamPage() {
         let bcOffset = 0;
         let keepBcFetching = true;
         while (keepBcFetching) {
-          let queryUrl = `${supabaseUrl}/rest/v1/questions?select=*&is_theory=eq.false&limit=${limit}&offset=${bcOffset}`;
+          let queryUrl = `${supabaseUrl}/rest/v1/questions?select=*&limit=${limit}&offset=${bcOffset}`;
           if (sub) queryUrl += `&subject=eq.${encodeURIComponent(sub)}`;
           if (chap) queryUrl += `&chapter=eq.${encodeURIComponent(chap)}`;
 
@@ -112,6 +124,36 @@ export default function BjsExamPage() {
             else bcOffset += limit;
           } else { keepBcFetching = false; }
         }
+
+        // Exact chapter filter-এ কোনো row না এলে subject pool থেকে normalized chapter match।
+        if (sub && chap && allFetchedQuestions.length === 0) {
+          const normalizedTargetChapter = normalizeChapterLabel(chap);
+          for (const tableName of ['bjs_questions', 'questions']) {
+            let fallbackOffset = 0;
+            let keepFallbackFetching = true;
+            while (keepFallbackFetching) {
+              const fallbackUrl = `${supabaseUrl}/rest/v1/${tableName}?select=*&subject=eq.${encodeURIComponent(sub)}&limit=${limit}&offset=${fallbackOffset}`;
+              const fallbackResponse = await fetch(fallbackUrl, { headers: apiHeaders });
+              const fallbackData = await fallbackResponse.json();
+              if (Array.isArray(fallbackData) && fallbackData.length > 0) {
+                allFetchedQuestions = [...allFetchedQuestions, ...fallbackData.filter((q: any) => normalizeChapterLabel(q.chapter) === normalizedTargetChapter)];
+                if (fallbackData.length < limit) keepFallbackFetching = false;
+                else fallbackOffset += limit;
+              } else keepFallbackFetching = false;
+            }
+          }
+        }
+
+        // Theory বাদ; NULL is_theory-সহ সকল MCQ গ্রহণ।
+        allFetchedQuestions = allFetchedQuestions.filter(isMcqQuestion);
+        // BJS ও Bar Council টেবিলে একই প্রশ্ন থাকলে একবারই রাখা হবে।
+        const uniqueQuestionMap = new Map<string, any>();
+        allFetchedQuestions.forEach((q: any) => {
+          const signature = [q.subject, q.chapter, q.question, q.option_a, q.option_b, q.option_c, q.option_d]
+            .map(normalizeChapterLabel).join('|');
+          if (!uniqueQuestionMap.has(signature)) uniqueQuestionMap.set(signature, q);
+        });
+        allFetchedQuestions = Array.from(uniqueQuestionMap.values());
 
         // --- BJS এর জন্য স্পেশাল সিলেকশন লজিক ---
         let finalQuestions: any[] = [];
@@ -156,10 +198,15 @@ export default function BjsExamPage() {
           localStorage.setItem('lexamgo_bjs_seen_qs', JSON.stringify(seenQuestions));
 
           // ফাইনাল ১০০ প্রশ্ন শাফল করা
-          finalQuestions = finalQuestions.sort(() => 0.5 - Math.random());
+          finalQuestions = shuffleQuestions(finalQuestions);
         } else {
            // যদি নির্দিষ্ট সাবজেক্ট বা চ্যাপ্টার হয়
-           finalQuestions = allFetchedQuestions.sort(() => 0.5 - Math.random());
+           const eligibleQuestions = allFetchedQuestions.filter((q: any) => {
+             if (sub && q.subject !== sub) return false;
+             if (chap && normalizeChapterLabel(q.chapter) !== normalizeChapterLabel(chap)) return false;
+             return isMcqQuestion(q);
+           });
+           finalQuestions = shuffleQuestions(eligibleQuestions).slice(0, 100);
         }
 
         const features = getUserPlanFeatures(plan,'BJS_MCQ');
