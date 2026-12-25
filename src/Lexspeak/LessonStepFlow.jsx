@@ -515,7 +515,7 @@ export default function LessonStepFlow({
           {!review && step === 7 && gate?.step === 7 && (gate.ready || !current) && (
             <FinalStudio key={scope} {...{ ctx, scope, mastery, speed, current }} scenes={gate.scenes} book={gate.book} onStatus={setStudio} />
           )}
-          {!review && step === 1 && day > 1 && !f.priorDayReviewed && (
+          {!review && step === 1 && day >= 2 && !f.priorDayReviewed && (
             <PreviousDayWarmup day={day} speak={speak} material={previousMaterial} materialReady={previousMaterialReady} materialError={previousMaterialError} onComplete={() => change({ priorDayReviewed: true })} />
           )}
           {questions && (step !== 1 || day === 1 || f.priorDayReviewed) ? (
