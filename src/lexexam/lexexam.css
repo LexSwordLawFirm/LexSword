@@ -1,0 +1,21 @@
+@import url('https://fonts.maateen.me/kalpurush/font.css');
+@import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&display=swap');
+/* LexExam styles are scoped to the /lexexam application mount. */
+.lexexam-root {
+  min-height: 100vh;
+  font-family: 'Kalpurush', 'Hind Siliguri', Arial, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.lexexam-root input,
+.lexexam-root textarea,
+.lexexam-root select {
+  user-select: auto;
+  -webkit-user-select: auto;
+  font-family: inherit;
+}
+.lexexam-root button,
+.lexexam-root a {
+  -webkit-tap-highlight-color: transparent;
+}
