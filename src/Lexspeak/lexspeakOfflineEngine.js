@@ -265,6 +265,6 @@ export function buildDailySpeakingTasks(lesson, plan) {
     number: i + 1,
     type: [...DAILY_TASK_TYPES, ...extra][i],
     prompt,
-    min: beginner ? 1 : day <= 60 ? 3 : adv ? 10 : 5,
+    min: writingTarget(day).minWords,
   }));
 }

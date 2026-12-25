@@ -51,6 +51,8 @@ export default function VoiceAnswer({
   value,
   onChange,
   min,
+  minUnique = 0,
+  minSentences = 0,
   target,
   recordOnly = false,
   textOnly = false,
@@ -77,7 +79,9 @@ export default function VoiceAnswer({
   const words = normal(text)
     .split(' ')
     .filter((w) => /[a-z]/.test(w)).length;
-  const matches = target ? normal(text) === normal(target) : words >= min;
+  const uniqueWords = new Set((text.match(/[A-Za-z]+(?:['’-][A-Za-z]+)*/g) || []).map(w => w.toLowerCase())).size;
+  const sentenceCount = text.split(/[.!?]+/).map(x => x.trim()).filter(x => /[A-Za-z]/.test(x)).length;
+  const matches = target ? normal(text) === normal(target) : words >= (min || 0) && uniqueWords >= minUnique && sentenceCount >= minSentences;
 
   useEffect(
     () => () => {
@@ -438,8 +442,14 @@ export default function VoiceAnswer({
             ? matches
               ? '✓ নমুনার সঙ্গে শব্দগুলো মিলেছে।'
               : 'নমুনার সঙ্গে শব্দগুলো মিলিয়ে নিন।'
-            : words + ' / ' + min + ' শব্দ'}
+            : words + ' / ' + min + ' শব্দ' + (minUnique ? ' · ' + uniqueWords + '/' + minUnique + ' ভিন্ন শব্দ' : '') + (minSentences ? ' · ' + sentenceCount + '/' + minSentences + ' বাক্য' : '')}
         </p>
+      )}
+      {!recordOnly && words > 0 && !target && (
+        <small className={matches ? 'ls-match' : 'ls-check-text'}>
+          {minUnique ? (uniqueWords >= minUnique ? '✓ ভিন্ন শব্দের লক্ষ্য পূরণ' : 'আরও ' + (minUnique - uniqueWords) + 'টি ভিন্ন শব্দ লিখুন') : ''}
+          {minSentences ? ' · ' + (sentenceCount >= minSentences ? '✓ বাক্যের লক্ষ্য পূরণ' : 'আরও ' + (minSentences - sentenceCount) + 'টি বাক্য লিখুন') : ''}
+        </small>
       )}
       {!recordOnly && words >= 5 && !target && (
         <small className="block text-slate-700">

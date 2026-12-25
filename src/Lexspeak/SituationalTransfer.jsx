@@ -1,6 +1,7 @@
 import React from 'react';
 import { Volume2, Headphones } from 'lucide-react';
 import VoiceAnswer from './VoiceAnswer';
+import { writingTarget } from './writingRules';
 
 function Listen({ text, speak, children }) {
   return (
@@ -10,7 +11,7 @@ function Listen({ text, speak, children }) {
   );
 }
 
-export default function SituationalTransfer({ units = [], stage, speak, value, onChange }) {
+export default function SituationalTransfer({ units = [], stage, speak, value, onChange, day = 1 }) {
   if (!units.length) return null;
   return (
     <section className="fp-inset mt-4" aria-label="প্রাসঙ্গিক কথোপকথন অনুশীলন">
@@ -75,7 +76,7 @@ export default function SituationalTransfer({ units = [], stage, speak, value, o
             <div className="space-y-2">
               <b>নিজে বলুন</b>
               <p>এই পরিস্থিতিতে নিজের বাস্তব তথ্য ব্যবহার করে অন্তত দুটি বাক্য বলুন।</p>
-              <VoiceAnswer min={2} value={value} onChange={onChange} />
+              <VoiceAnswer min={writingTarget(day).minWords} minUnique={writingTarget(day).minUnique} minSentences={writingTarget(day).minSentences} value={value} onChange={onChange} />
             </div>
           )}
           {stage === 6 && (
@@ -94,7 +95,7 @@ export default function SituationalTransfer({ units = [], stage, speak, value, o
               <b>স্বাধীন Speaking Challenge</b>
               <p>{unit.goal} নিয়ে নোট না দেখে ৩০–৬০ সেকেন্ড কথা বলুন। অন্তত একটি চাংক ব্যবহার করুন।</p>
               <Listen text={unit.dialogue.join(' ')} speak={speak}>মডেলটি আবার শুনুন</Listen>
-              <VoiceAnswer min={2} value={value} onChange={onChange} />
+              <VoiceAnswer min={writingTarget(day).minWords} minUnique={writingTarget(day).minUnique} minSentences={writingTarget(day).minSentences} value={value} onChange={onChange} />
             </div>
           )}
         </article>

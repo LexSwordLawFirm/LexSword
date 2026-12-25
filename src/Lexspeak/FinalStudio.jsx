@@ -9,6 +9,7 @@ import { dailyMaterial } from './dailyMaterial';
 import { DailyPatternPractice } from './DailyPatternPractice';
 import {studioSeconds,studioClock} from './studioRules';
 import './studio.css';
+import { writingTarget } from './writingRules';
 
 const criteria=['স্পষ্ট উচ্চারণ','সাবলীলতা','সঠিক বাক্য','শেখা শব্দ ও বিষয়বস্তু'];
 const stageNames=['নিজের বক্তব্য','স্বমূল্যায়ন','ভূমিকা A','ভূমিকা B','সম্পূর্ণ সংলাপ'];
@@ -141,11 +142,11 @@ function StudioFlow({ctx,scope,mastery,scenes,book,speed,current,onStatus}) {
   const ownLines=lines.filter((_,i)=>role==='both'||i%2===(role==='A'?0:1));
   const roleWords=ownLines.join(' ').trim().split(/\s+/).filter(Boolean).length;
   const roleMin=Math.max(3,Math.ceil(roleWords*.32));
-  const speechWords=Math.max(10,day===180?60:day>120?30:day>60?16:8);
+  const speechWords=writingTarget(day).minWords;
   return <section className="ls-studio" aria-label="আজকের স্পিকিং স্টুডিও">
     <header className="st-header"><div><h2>স্পিকিং স্টুডিও</h2><p>দিন {day} · {l.title}</p></div><div className="st-target"><Mic size={20}/><strong>{minimum/60} মিনিট</strong><span>ন্যূনতম বক্তব্য</span></div></header>
     {!current&&<p className="st-success"><Check size={18}/> এই দিনটি আগে সম্পন্ন হয়েছে। এখন পুরো স্টুডিও আবার চর্চা করুন; আগের ফলাফল ও কোর্সের অগ্রগতি অপরিবর্তিত থাকবে।</p>}
-    <LearningGuide title="স্টুডিও কীভাবে সম্পন্ন করবেন" steps={["দিনের শেখা সব ভাষা পড়ুন; ‘সব লুকান’ চাপুন।", "আজকের দশটি মূল শব্দ ব্যবহার করে অন্তত "+minimum/60+" মিনিট বলুন এবং পুরো রেকর্ড শুনুন।","চারটি মানদণ্ডে নিজেকে ১–৫ নম্বর দিন।","ভূমিকা A ও B-তে নির্দিষ্ট সময়ে কথা বলুন; অন্য পক্ষের কাস্টম অডিও শুনুন। শেষে পুরো সংলাপ লুকিয়ে একবার রেকর্ড করে শুনুন।"]} unlock={current?"স্বমূল্যায়নে ১২/২০, সময়ভিত্তিক A/B কথোপকথন এবং সম্পূর্ণ সংলাপের রেকর্ড যাচাই হলে দিন সম্পন্ন হবে।":"পুনর্চর্চা এই সেশনে সম্পন্ন হবে; আগের কোর্স অগ্রগতি অপরিবর্তিত থাকবে।"} benefit="নোট ছাড়া কথা বলার দক্ষতা ও বাস্তব কথোপকথনের আত্মবিশ্বাস বাড়ে।"/>
+    <LearningGuide title="স্টুডিও কীভাবে সম্পন্ন করবেন" steps={["দিনের শেখা সব ভাষা পড়ুন; ‘সব লুকান’ চাপুন।", "আজকের অন্তত তিনটি মূল শব্দ ব্যবহার করে নোট ছাড়া অন্তত "+minimum/60+" মিনিট স্বাভাবিকভাবে বলুন এবং পুরো রেকর্ড শুনুন। তারপর নিজের বক্তব্যের সংক্ষিপ্ত ইংরেজি লিখিত রূপ দিন।","চারটি মানদণ্ডে নিজেকে ১–৫ নম্বর দিন।","ভূমিকা A ও B-তে নির্দিষ্ট সময়ে কথা বলুন; অন্য পক্ষের কাস্টম অডিও শুনুন। শেষে পুরো সংলাপ লুকিয়ে একবার রেকর্ড করে শুনুন।"]} unlock={current?"স্বমূল্যায়নে ১২/২০, সময়ভিত্তিক A/B কথোপকথন এবং সম্পূর্ণ সংলাপের রেকর্ড যাচাই হলে দিন সম্পন্ন হবে।":"পুনর্চর্চা এই সেশনে সম্পন্ন হবে; আগের কোর্স অগ্রগতি অপরিবর্তিত থাকবে।"} benefit="নোট ছাড়া কথা বলার দক্ষতা ও বাস্তব কথোপকথনের আত্মবিশ্বাস বাড়ে।"/>
     <ol className="st-steps">{stageNames.map((name,i)=><li key={name} data-done={stage>i} data-active={stage===i}><span>{stage>i?<Check size={16}/>:i+1}</span>{name}</li>)}</ol>
     <div className="st-revision-head"><div><h3><BookOpen size={21}/> দিনের পূর্ণ রিভিশন</h3>{hidden&&<p>রিভিশনের সব লেখা লুকানো আছে।</p>}</div><button type="button" className="st-secondary" disabled={active||busy} aria-expanded={!hidden} onClick={()=>{stopAudio();setHidden(h=>!h);}}>{hidden?<Eye size={18}/>:<EyeOff size={18}/>} {hidden?'সব দেখুন':'সব লুকান'}</button></div>
     {!hidden&&<><Revision ctx={ctx} scenes={state?.scenes||scenes||[]} book={state?.book||book} play={play}/><button type="button" className="st-primary" disabled={active||busy} onClick={()=>{stopAudio();setHidden(true);}}><EyeOff size={18}/> পড়া শেষ · সব লুকান</button></>}

@@ -20,6 +20,7 @@ import {
 import { average, revisionFor, epoch } from './fluencyProgress';
 import VoiceAnswer from './VoiceAnswer';
 import './fluency.css';
+import { writingTarget } from './writingRules';
 
 export const clock = (n) => Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
 export function Hear({ text, speak, children }) {
@@ -66,7 +67,7 @@ function SkillPractice({ ctx, weakest, stretch }) {
               ? 'নিজের অভিজ্ঞতা থেকে কারণ ও ফলাফল যোগ করুন।'
               : 'একই কথা দুইভাবে বলুন। একবার আনুষ্ঠানিক ভঙ্গিতে, একবার বন্ধুর মতো।'}
         </p>
-        <VoiceAnswer min={day <= 30 ? 2 : day <= 90 ? 8 : 15} value={reply} onChange={put} />
+        <VoiceAnswer min={writingTarget(day).minWords} minUnique={writingTarget(day).minUnique} minSentences={writingTarget(day).minSentences} value={reply} onChange={put} />
       </div>
     );
   return (
@@ -211,7 +212,7 @@ export function Profile({ ctx }) {
             <div>
               <b>অতিরিক্ত মুখের অনুশীলন</b>
               <Hear text={lessonAt(day).cue} speak={speak} />
-              <VoiceAnswer min={2} value={practice} onChange={put} />
+              <VoiceAnswer min={writingTarget(day).minWords} minUnique={writingTarget(day).minUnique} minSentences={writingTarget(day).minSentences} value={practice} onChange={put} />
             </div>
           )}
           {card ? (
@@ -411,7 +412,7 @@ export default function TeachingLesson({ ctx }) {
             <>
               <Hear text={l.cue} speak={speak} />
               <p>নমুনা না দেখে নিজের তথ্য দিয়ে উত্তর দিন।</p>
-              <VoiceAnswer min={2} value={value} onChange={put} />
+              <VoiceAnswer min={writingTarget(day).minWords} minUnique={writingTarget(day).minUnique} minSentences={writingTarget(day).minSentences} value={value} onChange={put} />
               <details>
                 <summary>নমুনা</summary>
                 <p>{challenge.reply}</p>

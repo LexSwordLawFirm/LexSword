@@ -26,6 +26,7 @@ import SituationPatternLesson from './SituationPatternLesson';
 import { practicePatterns } from './patternPractice';
 import { sceneInstruction } from './sceneGuidance';
 import './mastery.css';
+import { analyzeWriting, writingTarget } from './writingRules';
 
 export { contexts } from './masteryModel';
 const tasks = [
@@ -281,7 +282,7 @@ function Study({ day, scene, which, speed, book }) {
         </div>
       )}
       <b>{tasks[Math.floor((day - 1) / 30)]}</b>
-      <VoiceAnswer value={draft} min={day <= 30 ? 2 : day <= 90 ? 5 : 10} onChange={set} />
+      <VoiceAnswer value={draft} min={writingTarget(day).minWords} minUnique={writingTarget(day).minUnique} minSentences={writingTarget(day).minSentences} onChange={set} />
       <small>নিজে চর্চা করে নিন। এতে সেভ করা ফল বদলাবে না।</small>
     </>
   );
@@ -483,13 +484,15 @@ function Record({ task: t, ctx, uid, state, send, heard, draft, keep, choose, lo
   const finish = t.type === 'surprise';
   const [captured, setCaptured] = useState(false);
   const must = t.graded;
-  const missing = t.mainWords.filter((w) => !normal(text).split(' ').includes(w));
   const count = wordCount(text);
+  const writingCheck = analyzeWriting(text, ctx.day, t.type === 'write' ? t.mainWords : []);
+  const exactTask = Boolean(t.expectedText);
+  const writingRequired = t.type === 'write' || finish || (t.min > 0 && t.type !== 'write' && Boolean(t.sound));
   const allowed = Boolean(
     sound &&
     !pending &&
     (!must || rates.every(Boolean)) &&
-    count >= t.min &&
+    (!writingRequired || (exactTask ? normal(text) === normal(t.expectedText) : writingCheck.passed)) &&
     (!finish || (text.trim() && /[a-z]/i.test(text))),
   );
   const remember = async () => {
@@ -546,9 +549,11 @@ function Record({ task: t, ctx, uid, state, send, heard, draft, keep, choose, lo
         onChange={(e) => write(e.target.value)}
       />
       <small>
-        {finish ? bn(count) : ratio(count, t.min)} শব্দ{' '}
-        {t.type === 'words' && missing.length > 0 ? ' · বাকি ' + missing.join(', ') : ''}
+        {exactTask ? (normal(text) === normal(t.expectedText) ? '✓ সম্পূর্ণ বাক্য মিলেছে' : 'সম্পূর্ণ বাক্য হুবহু লিখুন') : bn(count) + ' / ' + bn(writingCheck.minWords) + ' শব্দ'}{' '}
+        {!exactTask && '· ' + bn(writingCheck.uniqueWords) + '/' + bn(writingCheck.minUnique) + ' ভিন্ন শব্দ · ' + bn(writingCheck.sentences) + '/' + bn(writingCheck.minSentences) + ' বাক্য'}
+        {t.type === 'write' ? ' · মূল শব্দ ' + bn(writingCheck.usedRequired.length) + '/২' : ''}
       </small>
+      {!exactTask && <small>শুধু একটি শব্দ লিখলে হবে না। স্বাভাবিক বক্তব্যের জন্য অন্তত ৩টি পূর্ণ বাক্য, যথেষ্ট ভিন্ন শব্দ এবং দিনের প্রয়োজনীয় শব্দ ব্যবহার করুন।</small>}
     </label>
   );
   return (

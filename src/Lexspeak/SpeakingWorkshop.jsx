@@ -7,13 +7,16 @@ import { Hear, clock } from './TeachingLesson';
 
 import { roleHistory } from './fluencyProgress';
 import VoiceAnswer from './VoiceAnswer';
+import { writingTarget, analyzeWriting } from './writingRules';
 const words = (t) =>
   normal(t || '')
     .split(' ')
     .filter((x) => /[a-z]/i.test(x)).length;
 export function Writing({ ctx, f, change }) {
   const { course, l, plan } = ctx;
-  const [label, prompt, min] = course.writing;
+  const [label, prompt] = course.writing;
+  const target = writingTarget(ctx.day);
+  const check = analyzeWriting(f.composition || '', ctx.day, l.rows.map(r => r.word));
   return (
     <details className="fp">
       <summary>{label} · নিজের ভাষায় লিখুন</summary>
@@ -33,7 +36,10 @@ export function Writing({ ctx, f, change }) {
           onChange={(e) => change({ composition: e.target.value })}
         />
         <p>
-          {words(f.composition)} / {min} শব্দ · অনুশীলনের লক্ষ্য
+          {words(f.composition)} / {target.minWords} শব্দ · {check.uniqueWords}/{target.minUnique} ভিন্ন শব্দ · {check.sentences}/{target.minSentences} বাক্য
+        </p>
+        <p className={check.passed ? 'ls-correct-box' : 'ls3-note'}>
+          {check.passed ? 'লেখার অনুশীলনের লক্ষ্য পূরণ হয়েছে।' : 'লক্ষ্য পূরণে আরও লিখুন; শুধু শব্দ গুনলেই হবে না।'}
         </p>
         <p>
           ব্যবহৃত শব্দ ·{' '}
@@ -96,7 +102,7 @@ export function ExtraGap({ ctx, f, change }) {
 export function SpokenTest({ ctx, f, change, review }) {
   const { day, l, course, speak } = ctx;
   const cue = review ? l.cue : course.scene.follow;
-  const min = day <= 30 ? 2 : day <= 60 ? 4 : day <= 120 ? 8 : 12;
+  const min = writingTarget(day).minWords;
   return (
     <details className="fp">
       <summary>
@@ -109,7 +115,7 @@ export function SpokenTest({ ctx, f, change, review }) {
           "নমুনা শুনে তিনটি মানদণ্ডে নিজেকে যাচাই করুন।"]} unlock="এটি কুইজের পাস নম্বরে যোগ হয় না।" benefit="তাৎক্ষণিক ইংরেজি উত্তর দেওয়ার অনুশীলন হয়।"/>
         {!review && <p>{course.scene.reply}</p>}
         <Hear text={cue} speak={speak} />
-        <VoiceAnswer value={f.spontaneous} min={min} onChange={(v) => change({ spontaneous: v })} />
+        <VoiceAnswer value={f.spontaneous} min={min} minUnique={writingTarget(day).minUnique} minSentences={writingTarget(day).minSentences} onChange={(v) => change({ spontaneous: v })} />
         <details>
           <summary>নমুনা ও মূল্যায়ন</summary>
           <Hear text={review ? course.scene.reply : course.scene.close} speak={speak} />
@@ -144,12 +150,15 @@ export default function SpeakingWorkshop({ ctx }) {
     task = tasks[index];
   const time = session.seconds || 0;
   function response(k, min) {
-    const ready = words(answers[k]?.text) >= min || recs[k];
+    const check = analyzeWriting(answers[k]?.text, day);
+    const ready = check.passed && Boolean(recs[k]);
     return (
       <div key={k}>
         <VoiceAnswer
           value={answers[k]}
           min={min}
+          minUnique={writingTarget(day).minUnique}
+          minSentences={writingTarget(day).minSentences}
           onChange={(v) => update((prev) => ({ ...prev, [k]: v }))}
           onRecordingComplete={(clip) => {
             onClip(clip);

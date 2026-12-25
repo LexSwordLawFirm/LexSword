@@ -1,5 +1,6 @@
 import { normal, LESSONS } from './lexspeakCurriculum';
 import { sceneInstruction, sceneTip } from './sceneGuidance';
+import { writingTarget } from './writingRules';
 export const contexts = ['দৈনন্দিন', 'ভ্রমণ', 'কর্মক্ষেত্র'];
 export const bn = (n) => String(n).replace(/\d/g, (i) => '০১২৩৪৫৬৭৮৯'[i]);
 export const ratio = (a, b) => bn(a) + '/' + bn(b);
@@ -142,7 +143,7 @@ export function makeTask(state, ctx) {
     answer = '',
     sound = '',
     duration = d <= 30 ? 0.8 : d <= 90 ? 1.5 : 2.3;
-  let min = d <= 30 ? 2 : d <= 60 ? 4 : d <= 120 ? 6 : 10;
+  let min = writingTarget(d).minWords;
   const mainWords = l.rows.map((r) => r.word);
   const checkClip = review?.scenes[seed % 3].lines[seed % 4];
   const spoken = !['hear', 'recall', 'back', 'past', 'dialog', 'gap', 'pick', 'checkWord', 'checkGap'].includes(
@@ -177,7 +178,8 @@ export function makeTask(state, ctx) {
     case 'echo':
       prompt = l.rows[s].en;
       duration = 0.45;
-      min = i === 5 ? 1 : 0;
+      // Echo is a fixed-sentence task; the UI must compare the complete target sentence.
+      min = 0;
       break;
     case 'shadow':
       prompt = 'লেখা না দেখে শুনুন। একই ছন্দে বাক্যটি বলুন।';
@@ -202,7 +204,8 @@ export function makeTask(state, ctx) {
     }
     case 'write':
       prompt = ctx.course.writing[1];
-      min = body.writing;
+      // A free-response writing task must represent at least ~20 seconds of natural speech.
+      min = writingTarget(d).minWords;
       break;
     case 'quiz':
       prompt = book.follow;
@@ -228,7 +231,7 @@ export function makeTask(state, ctx) {
       prompt = 'প্রথমে এই গঠনে নিজের কথা বলুন। ' + challenge;
       break;
     case 'surprise':
-      min = 1;
+      min = writingTarget(d).minWords;
       duration = 0.65;
       prompt = surprise;
       sound = surprise;
@@ -240,11 +243,11 @@ export function makeTask(state, ctx) {
       break;
     case 'story':
       prompt = 'নিজের অভিজ্ঞতা বলুন। আগে কী ঘটল, তারপর কী হলো? ' + l.title;
-      min = d <= 10 ? 2 : d <= 60 ? 4 : 6;
+      min = writingTarget(d).minWords;
       break;
     case 'role':
       prompt = l.role + ' · ' + l.brief;
-      min = d <= 10 ? 2 : d <= 60 ? 4 : 6;
+      min = writingTarget(d).minWords;
       break;
     case 'opinion':
       prompt = 'এই প্রস্তাব নিয়ে মত দিন। কারণ জানাতে because, since বা so ব্যবহার করুন।';

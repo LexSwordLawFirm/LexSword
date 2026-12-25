@@ -2,6 +2,7 @@ import React, {useEffect,useRef,useState} from 'react';
 import {Check,Mic,Square,RotateCcw} from 'lucide-react';
 import {startAudio} from './audioSession';
 import {inspectStudioClip,studioClock} from './studioRules';
+import { analyzeWriting } from './writingRules';
 
 const formats=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus','audio/webm'];
 const normalize = t => String(t||'').toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z0-9' ]+/g,' ').trim().split(/\s+/).filter(Boolean);
@@ -12,8 +13,9 @@ export default function StudioRecorder({minimum,maximum,requireText=false,core=[
   const jobRef=useRef(null),clipRef=useRef(null),alive=useRef(false),version=useRef(0),replay=useRef(null);
   const activityRef=useRef(onActivity);activityRef.current=onActivity;
   const active=mode!=='idle';
-  const tokens=normalize(transcript),missing=core.filter(w=>!tokens.includes(w.toLowerCase()));
-  const textReady=!requireText||(tokens.length>=minWords&&!missing.length);
+  const tokens=normalize(transcript),usedCore=core.filter(w=>tokens.includes(w.toLowerCase()));
+  const textCheck=analyzeWriting(transcript, minWords >= 40 ? 121 : minWords >= 35 ? 61 : 1);
+  const textReady=!requireText||(tokens.length>=minWords&&textCheck.uniqueWords>=Math.max(12,Math.ceil(minWords*.4))&&textCheck.sentences>=3&&usedCore.length>=3);
 
   function clearClip() {
     replay.current?.();
@@ -102,9 +104,9 @@ export default function StudioRecorder({minimum,maximum,requireText=false,core=[
     {evidence&&<>
       <p className="st-success"><Check size={18}/> সম্পূর্ণ রেকর্ড শোনা হয়েছে; সময়ের শর্ত পূরণ।</p>
       {requireText&&<details open={!textReady} className="st-transcript"><summary>নিজের বলা কথার সংক্ষিপ্ত নোট</summary>
-        <p>নিজের রেকর্ডে যা বলেছেন তার সংক্ষিপ্ত নোট লিখুন। এটি স্বয়ংক্রিয় Speech Recognition নয় এবং কথার সত্যতা প্রমাণ করে না। {core.length?'দিনের মূল শব্দগুলো ব্যবহার করার চেষ্টা করুন।':''}</p>
+        <p>নিজের রেকর্ডে যা বলেছেন তার অন্তত ২০ সেকেন্ডের বক্তব্যের সমপরিমাণ ইংরেজি লিখুন। এটি স্বয়ংক্রিয় Speech Recognition নয় এবং কথার সত্যতা প্রমাণ করে না। {core.length?'দিনের মূল শব্দগুলো ব্যবহার করার চেষ্টা করুন।':''}</p>
         <textarea aria-label="নিজের বলা কথার লেখা" value={transcript} maxLength={3000} onChange={e=>setTranscript(e.target.value)} rows={4}/>
-        <p className="st-note">{tokens.length} শব্দ · অন্তত {minWords}{missing.length?' · বাকি: '+missing.join(', '):''}</p>
+        <p className="st-note">{tokens.length}/{minWords} শব্দ · {textCheck.uniqueWords}/{Math.max(12,Math.ceil(minWords*.4))} ভিন্ন শব্দ · {textCheck.sentences}/৩ বাক্য · {usedCore.length}/৩ মূল শব্দ</p>
       </details>}
       <button type="button" className="st-primary" disabled={busy||!textReady} onClick={()=>onPass({...evidence,reviewed:true,...(requireText?{text:transcript.trim()}:{})})}>{busy?'সেভ হচ্ছে…':'রেকর্ড সেভ করে এগিয়ে যান'}</button>
     </>}
