@@ -4,8 +4,8 @@ import {BookOpen,Check,Eye,EyeOff,Mic,Volume2,RotateCcw,Play} from 'lucide-react
 import {stopAudio} from './audioSession';
 import {useSituationAudio} from './situationAudio';
 import StudioRecorder from './StudioRecorder';
+import { dailyMaterial } from './dailyMaterial';
 import { DailyPatternPractice } from './DailyPatternPractice';
-import { sceneInstruction } from './sceneGuidance';
 import {studioSeconds,studioClock} from './studioRules';
 import './studio.css';
 
@@ -84,8 +84,9 @@ function Revision({ctx,scenes,book,play}) {
   const words=unique([...l.rows,...todayOnly(course.words)],r=>r.word.toLowerCase()+'|'+r.meaning).map(r=>[r.word,r.meaning]);
   const examples=unique([...l.rows,...todayOnly(course.examples)],r=>r.en.trim().toLowerCase());
   const extra=strings([l.cue,l.partner,l.model,course.scene?.reply,course.scene?.follow,course.scene?.close,...(Array.isArray(l.chunks)?l.chunks.filter(t=>!l.patterns.includes(t)):[])]);
+  const material=ctx.materialState?.data?ctx.material:dailyMaterial(day,{day,scenes:scenes.map((s,i)=>({...s,meanings:s.gaps,dialogue:book?.dialogs?.[i]?.dialog}))});
   return <div className="st-revision">
-    <DailyPatternPractice day={day} step={7} speak={speak}/>
+    <DailyPatternPractice day={day} step={7} speak={speak} material={material} sceneSpeak={ctx.sceneSpeak||play}/>
     <section className="st-card"><h4>শেখা বাক্য ও উদাহরণ</h4><div className="st-list">{examples.map(r=><Line key={r.en} text={r.en} meaning={r.bn} play={speak}/>)}</div></section>
     <section className="st-card"><h4>শেখা শব্দ</h4><Words items={words} play={speak}/></section>
     <section className="st-card"><h4>ব্যবহারের পার্থক্য ও কথোপকথন</h4>{course.contrast&&<><Line text={course.contrast[0]} play={speak}/><Line text={course.contrast[1]} play={speak}/><p>{course.contrast[2]}</p></>}
@@ -93,10 +94,7 @@ function Revision({ctx,scenes,book,play}) {
       {extra.map(t=><Line key={t} text={t} play={speak}/>)}
     </section>
     {scenes.map((g,i)=>{const d=book?.dialogs?.[i];return <section className="st-card" key={i}>
-      <h4>{contexts[i]||'পরিস্থিতি'}</h4><div className="st-pattern"><strong lang="en">{g.pattern}</strong><p>{sceneInstruction(g)}</p></div>
-      {(g.lines||[]).map((t,j)=><Line key={j} text={t} play={play}/>)}
-      <h5>শব্দ ও চাংক</h5><Words items={g.words||[]} play={play}/>{(g.chunks||[]).map(t=><Line key={t} text={t} play={play}/>)}
-      {!!d?.dialog?.length&&<><h5>সংলাপ</h5><Dialog lines={d.dialog} play={play}/>{d.meaning&&<p>{d.meaning}</p>}</>}
+      <h4>{contexts[i]||'পরিস্থিতি'} · অতিরিক্ত সংলাপের নির্দেশনা</h4>{d?.meaning&&<p>{d.meaning}</p>}
       {strings([...(d?.style||[]),...(d?.surprise||[])]).map(t=><Line key={t} text={t} play={play}/>)}
     </section>;})}
     {!!book&&<section className="st-card"><h4>শব্দপরিবার ও বাড়তি ভাষা</h4><p>{book.family}</p><p>{book.tip}</p>{strings([...(book.stems||[]),book.reply,book.follow,book.close]).map(t=><Line key={t} text={t} play={play}/>)}</section>}

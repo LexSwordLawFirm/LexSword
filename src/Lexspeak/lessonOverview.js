@@ -1,6 +1,7 @@
 // Display-only counts derived from the same sources as the actual lesson.
 // Never use these numbers for server gates, marks or course advancement.
 import { practicePatterns } from './patternPractice.js';
+import { patternKey } from './dailyMaterial.js';
 import { studioSeconds } from './studioRules.js';
 
 const list = value => Array.isArray(value) ? value : [];
@@ -9,7 +10,7 @@ const normalize = value => typeof value === 'string'
       .replace(/[.!?,;:]+$/, '').replace(/\s+/g, ' ').trim()
   : '';
 
-export function lessonOverview(day, lesson, course) {
+export function lessonOverview(day, lesson, course, material=[]) {
   const patterns = practicePatterns(day);
   const sentences = new Set();
   const vocabulary = new Set();
@@ -32,13 +33,20 @@ export function lessonOverview(day, lesson, course) {
       addTerm(row?.chunk);
     }
   }
+  const dialogue = new Set(list(course?.dialogue).flatMap(d=>list(d?.lines)).map(normalize).filter(Boolean));
+  const patternKeys=new Set(patterns.map(p=>patternKey(p.displayPattern||p.pattern)).filter(Boolean));
+  for(const c of material){
+    if(c.pattern)patternKeys.add(patternKey(c.pattern));
+    for(const r of list(c.examples))addSentence(r.en);
+    for(const r of list(c.terms))addTerm(r.text);
+    for(const line of list(c.dialogue)){const k=normalize(line);if(k)dialogue.add(k);}
+  }
   return {
     sentences: sentences.size,
     words: vocabulary.size,
     chunks: chunks.size,
-    patterns: patterns.length,
-    dialogueLines: list(course?.dialogue).reduce((total, d) =>
-      total + list(d?.lines).filter(line => normalize(line)).length, 0),
+    patterns: patternKeys.size,
+    dialogueLines: dialogue.size,
     studioSeconds: studioSeconds(day),
   };
 }

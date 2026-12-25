@@ -1,3 +1,5 @@
+import { dailyMaterial } from './dailyMaterial';
+import { useSituationAudio } from './situationAudio';
 import { LessonGuide } from "./LearningGuide";
 import React, { useState, useEffect, useRef } from 'react';
 import { Check, Lock, Volume2, ChevronRight } from 'lucide-react';
@@ -185,6 +187,24 @@ export default function LessonStepFlow({
     a = learning ? listenFlags(f.a, rows) : f.a || {};
   const sourceDay = review ? review.days[review.days.length - 1] : day;
   const course = React.useMemo(() => getTeachingLesson(sourceDay), [sourceDay]);
+  const [materialState,setMaterialState]=useState({day:null,data:null,error:''});
+  const [materialRetry,retryMaterial]=useState(0);
+  const materialApi=useRef(mastery);materialApi.current=mastery;
+  useEffect(()=>{
+    if(review)return;
+    let live=true;
+    setMaterialState({day:sourceDay,data:null,error:''});
+    materialApi.current(String(sourceDay),0,{dailyMaterial:true}).then(data=>{
+      if(!live)return;
+      if(Number(data?.day)!==sourceDay||!Array.isArray(data.scenes)||data.scenes.length!==3)throw Error('Incomplete lesson material');
+      setMaterialState({day:sourceDay,data,error:''});
+    }).catch(()=>{if(live)setMaterialState({day:sourceDay,data:null,error:'পরিস্থিতির পূর্ণ পাঠ লোড হয়নি।'})});
+    return ()=>{live=false};
+  },[sourceDay,!!review,materialRetry]);
+  const material=React.useMemo(()=>review?[]:dailyMaterial(sourceDay,materialState.day===sourceDay?materialState.data:null),[sourceDay,materialState,!!review]);
+  const situationAudio=useSituationAudio(sourceDay,speed);
+  const sceneSpeak=(text,done,failed,rate)=>situationAudio.has(text) ? situationAudio.play(text,done,rate) : speak(text,done,failed,rate,true);
+
   const track = (event) => coach.record(event, Math.max(frontier, sourceDay), today, sourceDay);
   const onClip = (clip) => {
     if (clip.seconds > 0) track({ seconds: clip.seconds, best: clip.seconds });
@@ -193,6 +213,7 @@ export default function LessonStepFlow({
     day: sourceDay,
     l: review ? lessonAt(sourceDay) : l,
     course,
+    material, materialState, retryMaterial:()=>retryMaterial(v=>v+1), sceneSpeak,
     plan: course.plan,
     session: coach.state.days?.[sourceDay] || {},
     speak,
@@ -412,8 +433,8 @@ export default function LessonStepFlow({
         <fieldset disabled={busy || !!score?.passed} className="space-y-4 min-w-0">
           {!review && !current && step === 3 && <ExtraGap ctx={ctx} f={f} change={change} />}
           {!review && !current && step === 5 && <Writing ctx={ctx} f={f} change={change} />}
-          {!review && step > 0 && step < 7 && <ReadListenBoundary key={scope+'-patterns-'+step}><DailyPatternPractice day={day} step={step} speak={speak}/></ReadListenBoundary>}
-          {!review && step === 7 && !(gate?.step === 7 && (gate.ready || !current)) && <ReadListenBoundary key={scope+"-studio-patterns"}><DailyPatternPractice day={day} step={7} speak={speak}/></ReadListenBoundary>}
+          {!review && step > 0 && step < 7 && <ReadListenBoundary key={scope+'-patterns-'+step}><DailyPatternPractice day={day} step={step} speak={speak} material={material} sceneSpeak={sceneSpeak}/></ReadListenBoundary>}
+          {!review && step === 7 && !(gate?.step === 7 && (gate.ready || !current)) && <ReadListenBoundary key={scope+"-studio-patterns"}><DailyPatternPractice day={day} step={7} speak={speak} material={material} sceneSpeak={sceneSpeak}/></ReadListenBoundary>}
           {(review || step !== 0) && appliedPractice}
           {!review && step === 7 && gate?.step === 7 && (gate.ready || !current) && (
             <FinalStudio key={scope} {...{ ctx, scope, mastery, speed, current }} scenes={gate.scenes} book={gate.book} onStatus={setStudio} />
@@ -455,7 +476,7 @@ export default function LessonStepFlow({
                 </div>
               )}
               {l.custom && <div className="ls-explanation-box">{l.rule}</div>}
-              <ReadListenBoundary key={scope+"-daily-patterns"}><DailyPatternPanel day={day} speak={speak} requiredRows={rows} renderRequiredRow={({row:r,index:i})=>(
+              <ReadListenBoundary key={scope+"-daily-patterns"}><DailyPatternPanel day={day} speak={speak} material={material} sceneSpeak={sceneSpeak} requiredRows={rows} renderRequiredRow={({row:r,index:i})=>(
                       <div className="ls3-line" key={i}>
                         <div>
                           <b>{r.en}</b>

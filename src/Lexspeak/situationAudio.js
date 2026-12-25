@@ -124,6 +124,7 @@ export function useSituationAudio(day, speed) {
   }
   return {
     ready,
+    has: text=>{try{return !!ready&&!!source.clip(text)}catch{return false}},
     playing,
     error,
     play,

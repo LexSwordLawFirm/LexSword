@@ -1,9 +1,9 @@
 import LearningGuide from "./LearningGuide";
 import { DailyReading } from './ExpandedContentPanels';
 import { PreparationPatterns } from './DailyPatternPractice';
+import { practicePatterns } from './patternPractice';
+import { additionalPreparationExamples } from './patternListeningLayout';
 import { lessonOverview } from './lessonOverview';
-import { transferForDay } from './situationalTransferBank';
-import SituationalTransfer from './SituationalTransfer';
 import React, { useState } from 'react';
 import { Volume2, ArrowRight, Headphones, BookOpen } from 'lucide-react';
 import { normal } from './lexspeakCurriculum';
@@ -150,7 +150,7 @@ export function Profile({ ctx }) {
     fluency: 'স্টুডিওতে নোট ছাড়া ছোট উত্তর দিয়ে শুরু করুন। দ্বিতীয়বার একটি কারণ যোগ করুন।',
   };
   const active = weakest === 'fluency' || weakest === 'pronunciation';
-  const overview = React.useMemo(() => lessonOverview(day, l, course), [day, l, course]);
+  const overview = React.useMemo(() => lessonOverview(day, l, course, ctx.material), [day, l, course, ctx.material]);
   return (
     <section className="fp fp-profile">
       <div className="fp-line">
@@ -161,7 +161,7 @@ export function Profile({ ctx }) {
         {[
           [overview.sentences, 'বাক্য ও উদাহরণ', overview.patterns + 'টি প্যাটার্ন'],
           [overview.words, 'নতুন ও পুরোনো শব্দ', overview.chunks + 'টি আলাদা চাংক'],
-          [overview.dialogueLines, 'প্রস্তুতির সংলাপের লাইন'],
+          [overview.dialogueLines, 'সংলাপের আলাদা লাইন'],
           [clock(overview.studioSeconds), 'স্টুডিওতে ন্যূনতম বক্তব্য'],
         ].map(([n, label, detail]) => (
           <div key={label}>
@@ -171,7 +171,8 @@ export function Profile({ ctx }) {
           </div>
         ))}
       </div>
-      <small>মূল পাঠ, প্রস্তুতি ও আজকের প্যাটার্নের আলাদা বাক্য, শব্দ ও চাংক। Reading, কুইজ ও তিনটি পরিস্থিতির চর্চা আলাদা।</small>
+      <small>মূল পাঠ, প্রস্তুতি, দৈনিক প্যাটার্ন ও তিনটি পরিস্থিতির পৃথক বাক্য, শব্দ, চাংক ও সংলাপ। Reading ও কুইজের প্রশ্ন আলাদা।</small>
+      {!ctx.materialState?.data && <p role="status">{ctx.materialState?.error||"পরিস্থিতির পাঠ লোড হচ্ছে…"} বর্তমান সংখ্যা সাময়িক। {ctx.materialState?.error&&<button type="button" className="fp-link" onClick={ctx.retryMaterial}>আবার চেষ্টা করুন</button>}</p>}
       <details open={count > 0 || undefined}>
         <summary>
           আমার পাঁচ দক্ষতা
@@ -305,7 +306,7 @@ export default function TeachingLesson({ ctx }) {
     ? course.contrast : null;
   const stageTop = React.useRef(null);
   const challenge = course.scene;
-  const transferUnits = transferForDay(day);
+  const extraExamples = React.useMemo(() => additionalPreparationExamples(course.examples, l.rows, practicePatterns(day)), [day, l, course]);
   return (
     <details className="fp fp-study" open={initiallyOpen.current}>
       <summary>
@@ -313,7 +314,7 @@ export default function TeachingLesson({ ctx }) {
       </summary>
       <div className="fp-section">
         <DailyReading day={day} speak={speak} />
-        <p>{plan.goal} এগুলো বাড়তি চর্চা। নিচের দশটি মূল বাক্য আলাদাভাবে শুনুন।</p>
+        <p>{plan.goal} এগুলো মূল পাঠের পর বাড়তি চর্চা।</p>
         <div className="fp-stages" ref={stageTop}>
           {stages.map((s, i) => (
             <button type="button" key={s} aria-pressed={i === index} onClick={() => set(i)}>
@@ -323,7 +324,7 @@ export default function TeachingLesson({ ctx }) {
           ))}
         </div>
         <div key={index} className="fp-content">
-          <LearningGuide compact title="প্রস্তুতির এই অংশ" steps={[[contrast ? "নিয়ম ও উদাহরণ পড়ুন। দুই বাক্য শুনে পার্থক্য বুঝুন।" : "নিয়ম ও উদাহরণ পড়ুন। প্রসঙ্গের বাক্য শুনে সঠিক ব্যবহার বুঝুন।"],["উদাহরণ শুনুন ও একই গঠনে নতুন বাক্য বলুন।"],["শব্দের অর্থ পড়ুন, শুনুন এবং উদাহরণে ব্যবহার দেখুন।"],["নমুনার ছন্দ শুনুন, নিজের উচ্চারণ রেকর্ড করে তুলনা করুন।"],["A-এর কথা শুনুন, B হয়ে উত্তর দিন এবং নমুনা মিলিয়ে নিন।"],["প্রশ্ন শুনে নিজের তথ্য দিয়ে উত্তর দিন; শেষে নমুনা দেখুন।"],["বাংলা দেখে ইংরেজি মনে করুন; পরে উত্তর খুলুন।"],["শেষের নির্দেশনা মেনে নিজের শেখা বিষয় যাচাই করুন।"]][index]} unlock="এটি বাড়তি প্রস্তুতি। নিচের মূল পাঠ ও বাধ্যতামূলক কাজ আলাদাভাবে শেষ করতে হবে।" benefit="মূল পাঠ বুঝতে ও আত্মবিশ্বাসের সঙ্গে বলতে সুবিধা হয়।"/>
+          <LearningGuide compact title="প্রস্তুতির এই অংশ" steps={[[contrast ? "নিয়ম ও উদাহরণ পড়ুন। দুই বাক্য শুনে পার্থক্য বুঝুন।" : "নিয়ম ও উদাহরণ পড়ুন। প্রসঙ্গের বাক্য শুনে সঠিক ব্যবহার বুঝুন।"],["উদাহরণ শুনুন ও একই গঠনে নতুন বাক্য বলুন।"],["শব্দের অর্থ পড়ুন, শুনুন এবং উদাহরণে ব্যবহার দেখুন।"],["নমুনার ছন্দ শুনুন, নিজের উচ্চারণ রেকর্ড করে তুলনা করুন।"],["A-এর কথা শুনুন, B হয়ে উত্তর দিন এবং নমুনা মিলিয়ে নিন।"],["প্রশ্ন শুনে নিজের তথ্য দিয়ে উত্তর দিন; শেষে নমুনা দেখুন।"],["বাংলা দেখে ইংরেজি মনে করুন; পরে উত্তর খুলুন।"],["শেষের নির্দেশনা মেনে নিজের শেখা বিষয় যাচাই করুন।"]][index]} unlock="এটি বাড়তি প্রস্তুতি। মূল পাঠ ও বাধ্যতামূলক কাজ আলাদাভাবে শেষ করতে হবে।" benefit="মূল পাঠ বুঝতে ও আত্মবিশ্বাসের সঙ্গে বলতে সুবিধা হয়।"/>
 
           {index === 0 ? (
             <>
@@ -348,8 +349,8 @@ export default function TeachingLesson({ ctx }) {
             </>
           ) : index === 1 ? (
             <>
-              <p>প্রথম ১০টি নিচের মূল বাক্য। একই গঠন দিয়ে নতুন বাক্য বানান।</p>
-              {course.examples.map((r, i) => (
+              {extraExamples.length > 0 && <p>অতিরিক্ত উদাহরণ ও আগের পাঠের বাক্য শুনুন।</p>}
+              {extraExamples.map((r, i) => (
                 <div key={i}>
                   <small>
                     {i + 1} · দিন {r.day}
@@ -432,7 +433,7 @@ export default function TeachingLesson({ ctx }) {
               <Hear text={l.partner} speak={speak} />
               {course.bridge && (
                 <p>
-                  দিন {day - 1} থেকে “{course.bridge.pattern}” এবং আজকের নিচের সব প্যাটার্ন ব্যবহার করে দুজনের কথা
+                  দিন {day - 1} থেকে “{course.bridge.pattern}” এবং আজকের শেখা সব প্যাটার্ন ব্যবহার করে দুজনের কথা
                   সাজান।
                 </p>
               )}
@@ -443,7 +444,6 @@ export default function TeachingLesson({ ctx }) {
             </>
           )}
           {index > 0 && <PreparationPatterns key={day+'-prep-'+index} day={day} index={index} speak={speak}/>}
-          <SituationalTransfer units={transferUnits} stage={index} speak={speak} value={value} onChange={put} />
         </div>
         <button
           type="button"
