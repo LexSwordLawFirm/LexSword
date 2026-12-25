@@ -466,6 +466,11 @@ function Academy({ user, onBack }) {
     return answer;
   }
   async function mastery(scope, step, action = null) {
+    if (action?.dailyMaterial === true) {
+      const {data,error}=await supabase.rpc('lexspeak_daily_material_v1',{p_day:Number(scope)});
+      if(error)throw error;
+      return data;
+    }
     const { data, error } = action && Object.prototype.hasOwnProperty.call(action, 'studioReplay')
       ? await supabase.rpc('lexspeak_studio_replay_v1', { p_scope: String(scope), p_action: action.studioReplay })
       : action && Object.prototype.hasOwnProperty.call(action, 'studio')
@@ -766,7 +771,7 @@ function Academy({ user, onBack }) {
                         <h1 className="text-3xl font-bold mt-2">{lesson.title}</h1>
                         <p className="mt-3">{lesson.objective}</p>
                         <p className="ls-day-meta text-sm mt-4">
-                          {bn(new Set(lesson.rows.map(row => row.word)).size)}টি মূল শব্দ · {bn(practicePatterns(day).length)}টি প্যাটার্ন · ধাপ {bn(entry.n)}/৮ · পাস ৮০%
+                          {bn(new Set(lesson.rows.map(row => row.word)).size)}টি মূল শব্দ · {bn(practicePatterns(day).length)}টি মূল কোর্সের প্যাটার্ন · ধাপ {bn(entry.n)}/৮ · পাস ৮০%
                         </p>
                       </section>
                       <LearningGuide title="আজকের পাঠ শুরু করার আগে" steps={["দিনের উদ্দেশ্য পড়ুন এবং বর্তমান আনলক হওয়া ধাপ বেছে নিন।","প্রতিটি ধাপের নির্দেশনা মেনে কাজ শেষ করে সেভ করুন।","শেষে স্টুডিওর বক্তব্য, স্বমূল্যায়ন ও তিনটি রোল-প্লে শেষ করুন।"]} unlock="সব বাধ্যতামূলক ধাপ পাস করে দিন সম্পন্ন করলে কোর্সের নিয়ম অনুযায়ী পরের দিন খুলবে।" benefit="ধাপে ধাপে শেখা, মনে রাখা এবং বাস্তবে বলার দক্ষতা তৈরি হবে।"/>
