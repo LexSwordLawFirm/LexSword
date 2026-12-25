@@ -29,3 +29,5 @@
 .dpp-text{width:100%;min-width:0;resize:vertical}
 .dpp-compact{padding:.75rem}
 @media(max-width:480px){.dpp-card{padding:.75rem}.dpp-example{align-items:flex-start}.dpp-example>div{flex-basis:100%}.dpp-answer button{width:100%}}
+
+.dpp-situation{display:block;margin-top:.35rem;color:#526579;font-size:.84rem;line-height:1.55}

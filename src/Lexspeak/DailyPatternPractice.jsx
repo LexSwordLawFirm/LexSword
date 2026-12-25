@@ -17,7 +17,7 @@ export function PatternHear({text,speak}) {
 }
 
 function Example({row,speak}) {
-  return <div className="dpp-example"><div><strong lang="en">{row.example}</strong><p>{row.translationBn}</p>{row.situation&&<small className="dpp-situation">{row.situation}</small>}</div><PatternHear text={row.example} speak={speak}/></div>;
+  return <div className="dpp-example"><div><strong lang="en">{row.example}</strong><p>{row.translationBn}</p>{row.situation&&<small className="dpp-situation">পরিস্থিতি: {row.situation}</small>}</div><PatternHear text={row.example} speak={speak}/></div>;
 }
 function CardHeading({p,i}) {
   return <><small className="dpp-number">প্যাটার্ন {bn(i+1)}</small><h3 lang="en">{p.displayPattern}</h3></>;
@@ -25,23 +25,17 @@ function CardHeading({p,i}) {
 function LearnCard({p,i,speak,required,requiredItems,renderRequiredRow}) {
   const layout=patternListeningLayout(p,requiredItems);
   return <article className="ls-exercise-card dpp-card" data-pattern-id={p.id}>
-    <CardHeading {...{p,i}}/>
-    <div className="dpp-block"><h4>কখন বলবেন?</h4><p>{p.introduction||p.trigger}</p></div>
-    <div className="dpp-block dpp-formula"><h4>সূত্র</h4><p lang="en">{p.formula}</p></div>
+    {p.displayPattern===p.formula?<small className="dpp-number">প্যাটার্ন {bn(i+1)}</small>:<CardHeading {...{p,i}}/>}
+    <div className="dpp-block"><h4>কখন ও কেন বলবেন?</h4><p>{p.introduction||p.trigger}</p></div>
+    <div className="dpp-block dpp-formula"><h4>সহজ সূত্র</h4><p>{p.formula}</p></div>
     <div className="dpp-block"><h4>জীবনের ৩টি চেনা মুহূর্ত</h4>
       {layout.examples.map(({row,required:matches})=>matches.length?
         <React.Fragment key={row.example}>{matches.map(item=>renderRequiredRow(item))}</React.Fragment>:
         <Example key={row.example} row={row} speak={speak}/>)}
     </div>
-    <div className="dpp-block"><h4>১০-সেকেন্ডের মুখের ব্যায়াম</h4>
-      <p>নিচের চাংকগুলো বসিয়ে বাক্যটি তৈরি করুন। প্রতিটি বাক্য জোরে ২–৩ বার বলুন।</p>
-      <div className="dpp-chunks">{layout.drills.map(({row:r},j)=><details key={j} className="dpp-chunk">
-        <summary lang="en">{r.chunk}</summary><PatternHear text={r.chunk} speak={speak}/>
-        <Example row={r} speak={speak}/>
-      </details>)}</div>
-    </div>
-    <div className="dpp-block"><h4>মনে রাখার ২টি কথা</h4>
-      <ul className="dpp-memory-tips">{(p.memoryTips||[p.smartTip]).slice(0,2).map((tip,j)=><li key={j}>{tip}</li>)}</ul>
+    <div className="dpp-block"><h4>এখনই বলুন · {bn(layout.drills.length)}টি ইঙ্গিত</h4>
+      {(p.drillFrame.prefix||p.drillFrame.suffix)&&<p className="dpp-frame" lang="en">{p.drillFrame.prefix} <b>____</b> {p.drillFrame.suffix}</p>}
+      <div className="dpp-chunks">{layout.drills.map(({row:r,showExample},j)=><details key={j} className="dpp-chunk"><summary lang="en">{r.chunk}</summary><PatternHear text={r.chunk} speak={speak}/>{showExample?<Example row={r} speak={speak}/>:<small>পূর্ণ নমুনাটি এই প্যাটার্নের বাক্যের তালিকায় আছে।</small>}</details>)}</div>
     </div>
     {(layout.remaining.length>0||required)&&<div className="dpp-block"><h4>মূল পাঠের বাকি বাধ্যতামূলক বাক্য</h4>{layout.remaining.map(item=>renderRequiredRow(item))}{required}</div>}
   </article>;
