@@ -217,76 +217,85 @@ const handleDisagreeDisclaimer = () => {
               </div>
           </div>
       )}
-      {/* Header / Navbar — premium desktop navigation, compact mobile menu */}
-      <nav className={`fixed w-full z-50 transition-all duration-300 ${scrolled ? 'bg-white shadow-lg' : 'bg-[#17263d]/95 backdrop-blur-md'}`}>
-        <div className="max-w-[1600px] mx-auto px-4 md:px-6">
-          {/* Consultation utility strip: desktop only */}
-          <div className={`hidden xl:flex justify-end items-center gap-3 border-b py-2 ${scrolled ? 'border-slate-200' : 'border-white/10'}`}>
-            <span className="text-[9px] font-extrabold uppercase tracking-[0.22em] text-[#c5a059]">Call for Consultation</span>
-            <span className={`h-3 w-px ${scrolled ? 'bg-slate-300' : 'bg-white/20'}`}></span>
-            <a href="tel:+8801911008518" className={`text-xs font-bold tracking-wide hover:text-[#c5a059] transition ${scrolled ? 'text-slate-800' : 'text-white'}`}>
-              +88 01911 008 518
+      {/* Premium Executive Navigation — desktop hierarchy + mobile drawer */}
+      <nav className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${scrolled ? 'bg-[#101d31]/[0.98] shadow-[0_12px_36px_rgba(2,8,23,0.22)] backdrop-blur-xl' : 'bg-[#17263d]/95 backdrop-blur-md'}`}>
+        <div className="max-w-[1680px] mx-auto px-5 sm:px-7 xl:px-10">
+          {/* Utility strip */}
+          <div className={`hidden xl:flex min-h-[38px] items-center justify-between border-b ${scrolled ? 'border-white/10' : 'border-white/10'}`}>
+            <div className="flex items-center gap-2 text-[11px] font-medium tracking-[0.08em] text-white/65">
+              <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#c5a059] shadow-[0_0_10px_rgba(197,160,89,0.8)]"></span>
+              <span>LEX SWORD CHAMBERS</span>
+              <span className="text-white/25">·</span>
+              <span>LEGAL SERVICES IN BANGLADESH</span>
+            </div>
+            <a href="tel:+8801911008518" className="group inline-flex items-center gap-3 text-[12px] font-semibold tracking-[0.04em] text-white/90 transition hover:text-[#e6c77f]">
+              <span className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#d5b46b]">Call for Consultation</span>
+              <span className="h-3.5 w-px bg-white/20"></span>
+              <span>+88 01911 008 518</span>
+              <span className="text-[#d5b46b] transition-transform group-hover:translate-x-1">→</span>
             </a>
           </div>
 
-          <div className="min-h-[76px] flex justify-between items-center gap-4 py-3">
-            {/* LOGO SECTION */}
-            <a href="#home" className="flex items-center gap-3 shrink-0" aria-label="LexSword home">
-              <div className="flex items-center justify-center text-[#c5a059]">
-                <svg xmlns="http://www.w3.org/2000/svg" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="transition-transform duration-300 hover:scale-110 drop-shadow-md">
+          {/* Main navigation row */}
+          <div className={`flex items-center justify-between gap-5 transition-all duration-300 ${scrolled ? 'min-h-[78px] py-2' : 'min-h-[102px] py-4'}`}>
+            {/* Brand */}
+            <a href="#home" className="group flex min-w-0 shrink-0 items-center gap-3.5" aria-label="LexSword home">
+              <div className="flex h-12 w-12 items-center justify-center text-[#d2ad61] transition-transform duration-300 group-hover:scale-105 sm:h-[52px] sm:w-[52px]">
+                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" className="drop-shadow-[0_2px_8px_rgba(197,160,89,0.18)]">
                   <path d="M3.5 3h17v7c0 5.5-4 10-8.5 12C7.5 20 3.5 15.5 3.5 10V3z" />
                   <line x1="12" y1="5.5" x2="12" y2="9" />
                   <line x1="8.5" y1="9" x2="15.5" y2="9" />
                   <line x1="12" y1="9" x2="12" y2="18.5" />
                 </svg>
               </div>
-              <div>
-                <h1 className={`text-2xl font-serif font-bold tracking-widest ${scrolled ? 'text-slate-900' : 'text-white'}`}>LexSword</h1>
-                <p className={`text-[10px] font-bold tracking-[0.3em] uppercase ${scrolled ? 'text-gray-500' : 'text-gray-300'} mt-1`}>Your Law Firm</p>
+              <div className="leading-none">
+                <h1 className={`font-serif text-[29px] sm:text-[32px] font-bold tracking-[0.035em] transition-colors ${scrolled ? 'text-white' : 'text-white'}`}>LexSword</h1>
+                <p className="mt-2 text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.34em] text-[#d8dce4]/75">Your Law Firm</p>
               </div>
             </a>
 
-            {/* DESKTOP PRIMARY NAVIGATION */}
-            <div className={`hidden xl:flex flex-1 items-center justify-center gap-4 2xl:gap-6 text-[10px] 2xl:text-[11px] font-extrabold uppercase tracking-[0.12em] whitespace-nowrap ${scrolled ? 'text-slate-800' : 'text-white'}`}>
-              <a href="#home" className="hover:text-[#c5a059] transition border-b-2 border-transparent hover:border-[#c5a059] pb-1">Home</a>
-              <a href="#about" className="hover:text-[#c5a059] transition border-b-2 border-transparent hover:border-[#c5a059] pb-1">About</a>
-              <a href="#practice" className="hover:text-[#c5a059] transition border-b-2 border-transparent hover:border-[#c5a059] pb-1">Practice Areas</a>
-              <a href="#team" className="hover:text-[#c5a059] transition border-b-2 border-transparent hover:border-[#c5a059] pb-1">Team</a>
-              <a href="#contact" className="hover:text-[#c5a059] transition border-b-2 border-transparent hover:border-[#c5a059] pb-1">Contact</a>
+            {/* Desktop primary links */}
+            <div className="hidden xl:flex flex-1 items-center justify-center gap-5 2xl:gap-7 whitespace-nowrap text-[13px] 2xl:text-[14px] font-bold uppercase tracking-[0.055em] text-white/90">
+              <a href="#home" className="group relative py-3 transition-colors hover:text-[#e6c77f]">Home<span className="absolute inset-x-0 -bottom-0.5 h-[2px] origin-left scale-x-0 bg-[#c5a059] transition-transform duration-300 group-hover:scale-x-100"></span></a>
+              <a href="#about" className="group relative py-3 transition-colors hover:text-[#e6c77f]">About<span className="absolute inset-x-0 -bottom-0.5 h-[2px] origin-left scale-x-0 bg-[#c5a059] transition-transform duration-300 group-hover:scale-x-100"></span></a>
+              <a href="#practice" className="group relative py-3 transition-colors hover:text-[#e6c77f]">Practice Areas<span className="absolute inset-x-0 -bottom-0.5 h-[2px] origin-left scale-x-0 bg-[#c5a059] transition-transform duration-300 group-hover:scale-x-100"></span></a>
+              <a href="#team" className="group relative py-3 transition-colors hover:text-[#e6c77f]">Team<span className="absolute inset-x-0 -bottom-0.5 h-[2px] origin-left scale-x-0 bg-[#c5a059] transition-transform duration-300 group-hover:scale-x-100"></span></a>
+              <a href="#contact" className="group relative py-3 transition-colors hover:text-[#e6c77f]">Contact<span className="absolute inset-x-0 -bottom-0.5 h-[2px] origin-left scale-x-0 bg-[#c5a059] transition-transform duration-300 group-hover:scale-x-100"></span></a>
             </div>
 
-            {/* DESKTOP PRODUCT & PORTAL ACTIONS */}
-            <div className="hidden xl:flex items-center gap-2 shrink-0">
-              <button onClick={onEnglishClick} className={`border border-[#c5a059]/70 px-3 py-2.5 rounded-md font-bold text-[9px] 2xl:text-[10px] uppercase tracking-wide whitespace-nowrap hover:bg-[#c5a059] hover:text-slate-950 transition ${scrolled ? 'text-[#9b7737]' : 'text-[#e6c77f]'}`}>
+            {/* Desktop product and portal actions */}
+            <div className="hidden xl:flex shrink-0 items-center gap-2.5 2xl:gap-3">
+              <button onClick={onEnglishClick} className="rounded-lg border border-[#c5a059]/65 bg-white/[0.025] px-3.5 2xl:px-4 py-3 text-[11px] 2xl:text-[12px] font-extrabold uppercase tracking-[0.035em] text-[#e6c77f] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#e0bd72] hover:bg-[#c5a059] hover:text-[#101d31]">
                 English Speaking
               </button>
-              <a href="/lexexam" className="border border-[#c5a059] bg-[#c5a059] text-slate-950 px-3 py-2.5 rounded-md font-extrabold text-[9px] 2xl:text-[10px] uppercase tracking-wide whitespace-nowrap hover:bg-[#dfbd79] transition shadow-sm">
-                LexExam
+              <a href="/lexexam" className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-b from-[#dfc078] to-[#c5a059] px-4 2xl:px-5 py-3 text-[12px] 2xl:text-[13px] font-black uppercase tracking-[0.045em] text-[#101d31] shadow-[0_5px_16px_rgba(197,160,89,0.18)] transition-all duration-200 hover:-translate-y-0.5 hover:brightness-110">
+                LexExam <span aria-hidden="true">↗</span>
               </a>
-              <button onClick={onLoginClick} className="bg-[#c5a059] text-slate-950 px-3 py-2.5 rounded-md font-extrabold text-[9px] 2xl:text-[10px] uppercase tracking-wide whitespace-nowrap hover:bg-[#dfbd79] transition shadow-md">
-                {loading ? '...' : 'Login Portal'}
+              <button onClick={onLoginClick} className="rounded-lg border border-[#e0c27b]/80 bg-transparent px-4 2xl:px-5 py-[11px] text-[11px] 2xl:text-[12px] font-extrabold uppercase tracking-[0.045em] text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-white hover:text-[#17263d]">
+                {loading ? 'Please wait…' : 'Client Login'}
               </button>
             </div>
 
-            {/* MOBILE / TABLET MENU TOGGLE */}
-            <button onClick={() => setMenuOpen(!menuOpen)} className={`xl:hidden p-2 rounded-md ${scrolled ? 'text-slate-900 hover:bg-slate-100' : 'text-white hover:bg-white/10'}`} aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'} aria-expanded={menuOpen}>
-              {menuOpen ? <X size={28}/> : <Menu size={28}/>}
+            {/* Mobile / tablet toggle */}
+            <button onClick={() => setMenuOpen(!menuOpen)} className={`xl:hidden inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border transition ${scrolled ? 'border-white/15 text-white hover:bg-white/10' : 'border-white/20 text-white hover:bg-white/10'}`} aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'} aria-expanded={menuOpen}>
+              {menuOpen ? <X size={27}/> : <Menu size={27}/>}
             </button>
           </div>
         </div>
 
-        {/* MOBILE / TABLET MENU DROPDOWN */}
+        {/* Mobile / tablet dropdown */}
         {menuOpen && (
-          <div className="xl:hidden absolute top-full left-0 w-full bg-[#17263d] border-t border-[#c5a059]/30 p-6 flex flex-col gap-4 font-bold text-center text-gray-200 shadow-2xl">
-            <a href="#home" onClick={()=>setMenuOpen(false)} className="hover:text-[#c5a059]">Home</a>
-            <a href="#about" onClick={()=>setMenuOpen(false)} className="hover:text-[#c5a059]">About</a>
-            <a href="#practice" onClick={()=>setMenuOpen(false)} className="hover:text-[#c5a059]">Practice Areas</a>
-            <a href="#team" onClick={()=>setMenuOpen(false)} className="hover:text-[#c5a059]">Team</a>
-            <a href="#contact" onClick={()=>setMenuOpen(false)} className="hover:text-[#c5a059]">Contact</a>
-            <button onClick={()=>{setMenuOpen(false);onEnglishClick();}} className="text-[#e6c77f]">English Speaking</button>
-            <a href="/lexexam" onClick={()=>setMenuOpen(false)} className="text-[#e6c77f]">LexExam</a>
-            <a href="tel:+8801911008518" onClick={()=>setMenuOpen(false)} className="text-[#e6c77f]">Call for Consultation · +88 01911 008 518</a>
-            <button onClick={()=>{setMenuOpen(false);onLoginClick();}} className="text-[#e6c77f]">Member Login</button>
+          <div className="xl:hidden absolute top-full left-0 w-full border-t border-[#c5a059]/30 bg-[#101d31] px-6 py-6 shadow-2xl">
+            <div className="mx-auto flex max-w-xl flex-col gap-1 text-center">
+              {[
+                ['Home', '#home'], ['About', '#about'], ['Practice Areas', '#practice'], ['Team', '#team'], ['Contact', '#contact']
+              ].map(([label, href]) => <a key={href} href={href} onClick={() => setMenuOpen(false)} className="rounded-lg px-4 py-3 text-[15px] font-semibold tracking-wide text-white/90 transition hover:bg-white/5 hover:text-[#e6c77f]">{label}</a>)}
+              <div className="my-3 h-px bg-white/10"></div>
+              <button onClick={()=>{setMenuOpen(false);onEnglishClick();}} className="rounded-lg border border-[#c5a059]/50 px-4 py-3 text-[14px] font-bold text-[#e6c77f]">English Speaking</button>
+              <a href="/lexexam" onClick={()=>setMenuOpen(false)} className="mt-2 rounded-lg bg-[#c5a059] px-4 py-3 text-[14px] font-extrabold text-[#101d31]">LexExam</a>
+              <a href="tel:+8801911008518" onClick={()=>setMenuOpen(false)} className="mt-2 px-4 py-3 text-[13px] font-semibold text-white/80">Call for Consultation · +88 01911 008 518</a>
+              <button onClick={()=>{setMenuOpen(false);onLoginClick();}} className="mt-1 rounded-lg border border-white/20 px-4 py-3 text-[14px] font-bold text-white">Client Login</button>
+            </div>
           </div>
         )}
       </nav>
