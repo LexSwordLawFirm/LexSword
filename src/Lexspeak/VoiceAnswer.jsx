@@ -71,7 +71,8 @@ export default function VoiceAnswer({
   callback.current = onChange;
   const recordingComplete = useRef(onRecordingComplete);
   recordingComplete.current = onRecordingComplete;
-  const speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+  // Cloud/browser speech recognition is intentionally disabled: LexSpeak uses local recording and manual reflection only.
+  const speech = null;
   const text = value?.text || '';
   const words = normal(text)
     .split(' ')

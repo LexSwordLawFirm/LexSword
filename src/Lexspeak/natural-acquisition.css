@@ -1,0 +1,22 @@
+/* LexSpeak: focused, accessible practice states. Keeps the existing navy/gold identity. */
+.ls3-settings, .ls-exercise-card, .st-card { scroll-margin-top: 5rem; }
+.ls-primary, .st-primary, .st-role-start, .ls-preview {
+  transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+  box-shadow: 0 5px 16px rgba(16, 34, 59, .12);
+}
+.ls-primary:hover:not(:disabled), .st-primary:hover:not(:disabled),
+.st-role-start:hover:not(:disabled), .ls-preview:hover:not(:disabled) {
+  transform: translateY(-1px); filter: brightness(1.035);
+  box-shadow: 0 9px 22px rgba(16, 34, 59, .18);
+}
+.ls-primary:focus-visible, .st-primary:focus-visible, .st-role-start:focus-visible,
+.st-secondary:focus-visible, .ls-secondary:focus-visible, .ls-preview:focus-visible,
+.ls-tap:focus-visible, .ls-hold:focus-visible {
+  outline: 3px solid rgba(218, 180, 94, .9); outline-offset: 3px;
+}
+.ls-primary:disabled, .st-primary:disabled, .st-role-start:disabled { opacity: .48; cursor: not-allowed; transform: none; box-shadow: none; }
+.st-role-prompt .ls-replay audio, .st-recorder audio { width: 100%; margin-top: .75rem; }
+.st-role-prompt .ls-mic-msg { color: #52647c; font-size: .9rem; margin-top: .5rem; }
+.st-role-prompt .ls-tap, .st-role-prompt .ls-hold { min-height: 46px; border-radius: 13px; }
+.ls-step-panel summary, .ls-exercise-card summary { cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .ls-primary, .st-primary, .st-role-start, .ls-preview { transition: none; } }

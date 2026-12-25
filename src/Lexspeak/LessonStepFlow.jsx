@@ -21,6 +21,7 @@ import AppliedEnglish from './AppliedEnglish';
 import VoiceAnswer from './VoiceAnswer';
 import { stopAudio } from './audioSession';
 import { normal, recallFor, reviewFor } from './lexspeakCurriculum';
+import { inspectStudioClip } from './studioRules';
 
 // Keep the core lesson visible if supplementary content cannot render.
 class ReadListenBoundary extends React.Component {
@@ -356,8 +357,9 @@ export default function LessonStepFlow({
     ? recallWarmupDone && questions.every((q, i) => a[i] != null && (!q.audioText || f['heard' + i] === true))
     : step === 7
       ? studio?.stage === 5
-      : step === 2 ||
-        rows.every((r, i) =>
+      : step === 2
+        ? rows.every((r, i) => shadowDone(a[i], r))
+        : rows.every((r, i) =>
           step === 0
             ? a[i] === true
             : step === 3
@@ -370,23 +372,6 @@ export default function LessonStepFlow({
     if (review) return active;
     if (learning) return { ...active, a: listenFlags(active.a, rows) };
     const saved = (step === 7 ? studio?.saved : gate?.saved) || {};
-    if (step === 2)
-      return {
-        ...active,
-        a: Object.fromEntries(
-          rows.map((row, i) => [
-            i,
-            {
-              ...active.a?.[i],
-              text: row.en,
-              via: 'playback',
-              listenCount: 6,
-              recordCount: 6,
-              writingDone: true,
-            },
-          ]),
-        ),
-      };
     if (step === 5) return { ...active, composition: saved.write };
     if (step === 7)
       return {
@@ -703,14 +688,26 @@ export default function LessonStepFlow({
                                 recordOnly
                                 value={item}
                                 onChange={(v) => put(i, { ...item, ...v })}
-                                onRecordingComplete={() => put(i, { ...item, recordReady: true })}
+                                onRecordStart={() => put(i, { ...item, recordReady: false, recordReviewed: false })}
+                                onRecordingComplete={() => put(i, { ...item, recordReady: true, recordReviewed: false })}
+                                onReviewed={async (clip) => {
+                                  try {
+                                    if (!clip?.blob) throw new Error('রেকর্ড পাওয়া যায়নি।');
+                                    const evidence = await inspectStudioClip(clip.blob);
+                                    if (evidence.seconds < 2) throw new Error('অন্তত ২ সেকেন্ড স্পষ্টভাবে বলুন।');
+                                    put(i, { ...item, recordReady: true, recordReviewed: true, recordSeconds: evidence.seconds });
+                                  } catch (e) {
+                                    put(i, { ...item, recordReady: true, recordReviewed: false });
+                                    notify(e.message || 'রেকর্ড যাচাই করা যায়নি।');
+                                  }
+                                }}
                               />
                             </div>
                           )}
                           {listenCount > recordCount && recordCount < 6 && item.recordReady && (
                             <div className="mt-3 rounded-xl border border-[#cfe3da] bg-[#edf7f2] p-3">
                               <p className="font-semibold text-[#176b55] mb-3">
-                                নিজের রেকর্ড শুনে নমুনার জোর ও ছন্দ মিলিয়ে নিন। রেকর্ডটি শুধু এইবারের জন্য।
+                                নিজের রেকর্ড শুরু থেকে শেষ পর্যন্ত শুনুন। অন্তত ২ সেকেন্ডের সক্রিয় কণ্ঠ যাচাই হলে পরের অনুশীলন খুলবে।
                                 <Hear text={r.en} speak={speak}>
                                   নমুনা আবার শুনুন
                                 </Hear>
@@ -718,10 +715,12 @@ export default function LessonStepFlow({
                               <button
                                 type="button"
                                 className="ls-primary w-full"
+                                disabled={!item.recordReviewed}
                                 onClick={() =>
                                   put(i, {
                                     ...item,
                                     recordReady: false,
+                                    recordReviewed: false,
                                     recordCount: Math.min(6, recordCount + 1),
                                   })
                                 }
@@ -733,7 +732,7 @@ export default function LessonStepFlow({
                           {listenCount >= 6 && recordCount >= 6 && (
                             <div className="mt-3">
                               <p className="font-semibold text-emerald-800 mb-2">
-                                ৬ বার অনুশীলন সম্পন্ন। এবার বাক্যটি নিজে লিখুন অথবা “কথা থেকে লেখা” ব্যবহার করুন।
+                                ৬ বার শোনা ও নিজের কণ্ঠে রেকর্ড সম্পন্ন। এবার নমুনা না দেখে বাক্যটি নিজে লিখুন।
                               </p>
                               <VoiceAnswer
                                 textOnly

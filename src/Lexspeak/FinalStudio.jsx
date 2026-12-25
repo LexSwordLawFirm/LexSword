@@ -4,6 +4,7 @@ import {BookOpen,Check,Eye,EyeOff,Mic,Volume2,RotateCcw,Play} from 'lucide-react
 import {stopAudio} from './audioSession';
 import {useSituationAudio} from './situationAudio';
 import StudioRecorder from './StudioRecorder';
+import VoiceAnswer from './VoiceAnswer';
 import { dailyMaterial } from './dailyMaterial';
 import { DailyPatternPractice } from './DailyPatternPractice';
 import {studioSeconds,studioClock} from './studioRules';
@@ -32,46 +33,43 @@ function responseSeconds(line) {
   return Math.min(15,Math.max(5,Math.ceil(words*0.5+2.2)));
 }
 function TimedRolePlay({lines,role,audio,onComplete,busy}) {
-  const [started,setStarted]=useState(false),[index,setIndex]=useState(0),[remaining,setRemaining]=useState(0),[spokenMs,setSpokenMs]=useState(0);
-  const [error,setError]=useState('');
+  const [started,setStarted]=useState(false),[index,setIndex]=useState(0),[spokenMs,setSpokenMs]=useState(0);
+  const [reviewed,setReviewed]=useState(false),[turnSeconds,setTurnSeconds]=useState(0),[error,setError]=useState('');
   const onCompleteRef=useRef(onComplete);onCompleteRef.current=onComplete;
   const learnerTurn=(index%2)===(role==='A'?0:1);
   const current=lines[index];
   useEffect(()=>{
-    if(!started||!current||busy)return;
-    let timer=null, interval=null, cancelled=false;
-    if(learnerTurn){
-      const seconds=responseSeconds(current);
-      const started=Date.now();
-      setRemaining(seconds);setError('');
-      interval=setInterval(()=>setRemaining(Math.max(0,Math.ceil((seconds*1000-(Date.now()-started))/1000))),150);
-      timer=setTimeout(()=>{
-        if(cancelled)return;
-        clearInterval(interval);
-        setSpokenMs(v=>v+seconds*1000);
-        setIndex(v=>v+1);
-      },seconds*1000);
-    }else{
-      setRemaining(0);
-      if(!audio?.ready){setError('কাস্টম অডিও প্রস্তুত হচ্ছে…');return;}
-      setError('');
-      audio.play(current,()=>{if(!cancelled)setIndex(v=>v+1);});
-    }
-    return()=>{cancelled=true;if(timer)clearTimeout(timer);if(interval)clearInterval(interval);if(!learnerTurn)audio?.stop?.();};
+    if(!started||!current||busy||learnerTurn)return;
+    let cancelled=false;
+    if(!audio?.ready){setError('কাস্টম অডিও প্রস্তুত হচ্ছে…');return;}
+    setError('');
+    audio.play(current,()=>{if(!cancelled)setIndex(v=>v+1);});
+    return()=>{cancelled=true;audio?.stop?.();};
   },[started,index,current,learnerTurn,audio?.ready,busy]);
   useEffect(()=>{
     if(index>=lines.length&&lines.length)onCompleteRef.current?.(spokenMs);
   },[index,lines.length,spokenMs]);
   if(!lines.length)return <p className="st-note">এই দিনের সংলাপ পাওয়া যায়নি।</p>;
-  if(!started)return <div className="st-role-ready"><div className="st-role-ready-icon"><Play size={25} fill="currentColor"/></div><div className="st-role-ready-copy"><strong>আপনি প্রস্তুত হলে শুরু করুন</strong><span>শুরু করার আগে সংলাপ ও নিজের ভূমিকা বুঝে নিন। বাটনে চাপলেই কথোপকথন শুরু হবে এবং অন্য পক্ষের অডিও নির্ধারিত সময়ে নিজে থেকে বাজবে।</span></div><button type="button" className="st-role-start" disabled={busy} onClick={()=>setStarted(true)}><Play size={17} fill="currentColor"/> রোল-প্লে শুরু করুন</button></div>;
+  if(!started)return <div className="st-role-ready"><div className="st-role-ready-icon"><Play size={25} fill="currentColor"/></div><div className="st-role-ready-copy"><strong>আপনি প্রস্তুত হলে শুরু করুন</strong><span>শুরু করার আগে নিজের ভূমিকা বুঝে নিন। আপনার প্রতিটি উত্তরে নতুন রেকর্ড করতে হবে এবং সম্পূর্ণ রেকর্ড শুনে তারপর এগোনো যাবে। অন্য পক্ষের কাস্টম অডিও নিজে থেকে বাজবে।</span></div><button type="button" className="st-role-start" disabled={busy} onClick={()=>setStarted(true)}><Play size={17} fill="currentColor"/> রোল-প্লে শুরু করুন</button></div>;
   if(index>=lines.length)return <p className="st-success"><Check size={18}/> ভূমিকা {role} সম্পন্ন হয়েছে।</p>;
   return <div className="st-role-live" aria-live="polite">
     <p><b>সংলাপ {index+1}/{lines.length}</b> · আপনার ভূমিকা {role}</p>
     {learnerTurn?
-      <div className="st-role-prompt"><small>এখন আপনি বলুন · ভূমিকা {role}</small><strong lang="en">{current}</strong><p>সময় বাকি: <b>{bnSeconds(remaining)}</b> সেকেন্ড</p><progress value={remaining?responseSeconds(current)-remaining:responseSeconds(current)} max={responseSeconds(current)}/></div>:
-      <div className="st-role-prompt st-role-listen"><small>অন্য পক্ষের কথা শুনুন</small><strong>অডিও বাজছে…</strong>{error&&<p role="status">{error}</p>}</div>}
+      <div className="st-role-prompt">
+        <small>এখন আপনি বলুন · ভূমিকা {role}</small>
+        <strong lang="en">{current}</strong>
+        <p>নমুনা শুনে অথবা নিজের ভাষায় স্বাভাবিকভাবে উত্তর দিন। কমপক্ষে ২ সেকেন্ডের রেকর্ড এবং সম্পূর্ণ Playback প্রয়োজন।</p>
+        <VoiceAnswer key={role+':'+index} recordOnly onRecordStart={()=>{setReviewed(false);setTurnSeconds(0);setError('');}} onReviewed={clip=>{
+          const seconds=Number(clip?.seconds||0);
+          if(seconds<2){setReviewed(false);setError('অন্তত ২ সেকেন্ড কথা বলে আবার রেকর্ড করুন।');return;}
+          setTurnSeconds(seconds);setReviewed(true);setError('');
+        }}/>
+        {error&&<p className="m4-warning" role="alert">{error}</p>}
+        <button type="button" className="st-primary" disabled={!reviewed||busy} onClick={()=>{setSpokenMs(v=>v+turnSeconds*1000);setReviewed(false);setTurnSeconds(0);setIndex(v=>v+1);}}><Check size={17}/> রেকর্ড শুনেছি · পরের সংলাপ</button>
+      </div>:
+      <div className="st-role-prompt st-role-listen"><small>অন্য পক্ষের কথা শুনুন</small><strong>কাস্টম অডিও বাজছে…</strong>{error&&<p role="status">{error}</p>}</div>}
     {error&&audio?.error&&<p className="m4-warning" role="alert">{audio.error} <button type="button" className="fp-link" onClick={audio.reload}>অডিও আবার লোড করুন</button></p>}
-    <p className="st-note">নিজের বাক্য বলার সময় নির্দিষ্ট সময় দেওয়া হয়েছে। অন্য পক্ষের বাক্য কাস্টম অডিওতে নিজে থেকেই বাজবে।</p>
+    <p className="st-note">প্রতিটি নিজের উত্তরের জন্য নতুন রেকর্ড ও সম্পূর্ণ Playback বাধ্যতামূলক।</p>
   </div>;
 }
 function bnSeconds(n){return String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);}
@@ -167,8 +165,8 @@ function StudioFlow({ctx,scope,mastery,scenes,book,speed,current,onStatus}) {
     {state&&stage>=2&&stage<4&&<article className="st-card st-action">
       <h3>রোল-প্লে · ভূমিকা {role}</h3>
       <p>{role==='A'?'আপনি A-এর সংলাপ বলবেন। প্রতিটি A বাক্যের পর B-এর কাস্টম অডিও নিজে থেকে বাজবে।':'আপনি B-এর সংলাপ বলবেন। প্রতিটি A বাক্য কাস্টম অডিওতে বাজবে, তারপর আপনার উত্তর বলার সময় পাবেন।'}</p>
-      <p>এখানে কোনো রেকর্ডিং নেই। প্রতিটি নিজের বাক্যের জন্য বাক্যের দৈর্ঘ্য অনুযায়ী সময় দেওয়া হবে।</p>
-      <TimedRolePlay key={role+':'+day+':'+current} lines={lines} role={role} audio={audio} busy={busy} onComplete={spokenMs=>send({task:role.toLowerCase(),timed:true,spokenMs})}/>
+      <p>প্রতিটি নিজের বাক্যের জন্য নতুন রেকর্ড করতে হবে। রেকর্ডটি পুরো শুনে যাচাই না করলে পরের সংলাপ খুলবে না।</p>
+      <TimedRolePlay key={role+':'+day+':'+current} lines={lines} role={role} audio={audio} busy={busy} onComplete={spokenMs=>send({task:role.toLowerCase(),timed:false,recorded:true,spokenMs})}/>
       {busy&&<p role="status" className="st-note">ভূমিকা সেভ হচ্ছে…</p>}
     </article>}
     {state&&stage===4&&<article className="st-card st-action">

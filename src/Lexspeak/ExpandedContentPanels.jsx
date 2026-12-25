@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Volume2, Search, ChevronDown, BookOpen } from 'lucide-react';
 import { readingPassageFor } from './readingPassages';
 import { searchPatterns } from './patternLibrary';
-import { searchVocabulary } from './vocabularyMaster';
+import { searchVocabulary, VOCABULARY_COUNT, VOCABULARY_TOTAL_COUNT } from './vocabularyMaster';
 
 export function DailyReading({ day, speak }) {
   const passage = useMemo(() => readingPassageFor(day), [day]);
@@ -35,8 +35,8 @@ export function PatternLibraryPanel() {
 export function VocabularyMasterPanel({ speak, onReview }) {
   const [query,setQuery]=useState(''); const [offset,setOffset]=useState(0);
   const result=searchVocabulary(query,40,offset);
-  return <section className="ls-step-panel"><h2 className="text-xl font-bold">Vocabulary Master · ৫,০০০ শব্দরূপ</h2>
-    <p className="text-sm text-slate-600 mb-3">মূল শব্দ, বহুবচন, ক্রিয়ার রূপ ও word-family forms একসঙ্গে সাজানো হয়েছে।</p>
+  return <section className="ls-step-panel"><h2 className="text-xl font-bold">Vocabulary Master · {VOCABULARY_COUNT.toLocaleString('bn-BD')} যাচাইকৃত শব্দ</h2>
+    <p className="text-sm text-slate-600 mb-3">মোট {VOCABULARY_TOTAL_COUNT.toLocaleString('bn-BD')} এন্ট্রির মধ্যে কেবল যাচাইকৃত অর্থসহ শব্দ দেখানো হচ্ছে। যাচাই অসম্পূর্ণ শব্দ শিক্ষার্থীর তালিকায় দেখানো হয় না।</p>
     <input className="ls-input w-full mb-3" value={query} onChange={e=>{setQuery(e.target.value);setOffset(0)}} placeholder="ইংরেজি শব্দ বা বাংলা অর্থ খুঁজুন"/>
     <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">{result.items.map(w=><article className="ls-exercise-card" key={w.word}><small>{w.partOfSpeech} · মূল শব্দ: {w.lemma}</small><button className="flex items-center gap-2" onClick={()=>speak?.(w.word)}><Volume2 size={16}/><b>{w.word}</b></button><p>{w.meaningBn}</p><p lang="en" className="text-sm">{w.example}</p><small>{w.formNote}</small><button className="ls-secondary mt-2" onClick={()=>onReview?.(w.word)}>রিভিউতে রাখুন</button></article>)}</div>
     <div className="flex items-center justify-between mt-4"><small>{result.total?offset+1:0}–{Math.min(offset+40,result.total)} / {result.total}</small><div className="flex gap-2"><button className="ls-secondary" disabled={!offset} onClick={()=>setOffset(Math.max(0,offset-40))}>আগে</button><button className="ls-secondary" disabled={offset+40>=result.total} onClick={()=>setOffset(offset+40)}>আরও</button></div></div>

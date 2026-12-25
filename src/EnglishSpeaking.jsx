@@ -4,10 +4,12 @@ import React, { useState, useEffect, useLayoutEffect, useRef, useSyncExternalSto
 import { englishSupabase as supabase } from './englishSupabaseClient';
 import './Lexspeak/lexspeak-fonts.css';
 import './Lexspeak/lexspeak-ui.css';
+import './Lexspeak/natural-acquisition.css';
 import { LESSONS, TRACKS } from './Lexspeak/lexspeakCurriculum';
 import { practicePatterns } from './Lexspeak/patternPractice';
 import audioIndex from './Lexspeak/audioIndex.json';
 import patternAudioIndex from './Lexspeak/patternAudioIndex.json';
+import { getPackedAudioUrl } from './Lexspeak/audioPack';
 import { startAudio, stopAudio } from './Lexspeak/audioSession';
 import VoiceAnswer from './Lexspeak/VoiceAnswer';
 import { useFluency } from './Lexspeak/useFluency';
@@ -35,176 +37,52 @@ import {
 } from 'lucide-react';
 const cx = (...s) => s.filter(Boolean).join(' ');
 const bn = (n) => n.toLocaleString('bn-BD');
-const voiceRank = (v) =>
-  Number(
-    /\b(male|guy|ryan|david|mark|daniel|james|alex|fred|tom|christopher|andrew|brian|aaron|arthur|ravi|prabhat|george|rishi|oliver|eric|roger|reed|evan|nathan|stephen|liam|matthew|william)\b/i.test(
-      v.name,
-    ),
-  ) *
-    10 +
-  Number(/natural|neural|enhanced|premium/i.test(v.name)) * 2 +
-  Number(/^en-GB/i.test(v.lang));
 function useAudio() {
-  const [voices, list] = useState([]),
-    [chosen, pick] = useState(''),
-    [speed, rate] = useState(0.9),
-    [audioNotice, status] = useState('');
+  const [speed, rate] = useState(0.9), [audioNotice, status] = useState('');
   const job = useRef();
-  useEffect(() => {
-    const synth = window.speechSynthesis;
-    const load = () =>
-      list(
-        (synth?.getVoices() || [])
-          .filter((v) => /^en(-|_|$)/i.test(v.lang))
-          .sort((a, b) => voiceRank(b) - voiceRank(a)),
-      );
-    load();
-    synth?.addEventListener?.('voiceschanged', load);
-    return () => {
-      synth?.removeEventListener?.('voiceschanged', load);
-      job.current?.cancel();
-    };
-  }, []);
-  const selected = voices.find((v) => v.voiceURI === chosen);
-  function speak(text, done, failed, rateOverride, allowDeviceForNewText = false) {
-    // A dialogue is stored as individual custom clips, not one combined key.
-    // Play each supplied line in order and complete only after the final clip.
+  useEffect(() => () => job.current?.cancel(), []);
+  function speak(text, done, failed, rateOverride) {
     if (Array.isArray(text)) {
       const parts = text.map((part) => String(part || '').trim()).filter(Boolean);
       if (!parts.length) { failed?.(); return; }
       let index = 0;
-      const playNext = () => {
-        if (index >= parts.length) { done?.(); return; }
-        speak(parts[index++], playNext, failed, rateOverride, allowDeviceForNewText);
-      };
-      playNext();
-      return;
+      const playNext = () => index >= parts.length ? done?.() : speak(parts[index++], playNext, failed, rateOverride);
+      playNext(); return;
     }
-    const synth = window.speechSynthesis;
     const clip = (Object.hasOwn(audioIndex, text) && audioIndex[text]) ||
       (Object.hasOwn(patternAudioIndex, text) && patternAudioIndex[text]);
-    const task = {};
-    const live = () => job.current === task;
+    const task = {}, live = () => job.current === task;
     const clearPlayer = () => {
-      const player = task.player;
-      if (!player) return;
-      task.player = null;
-      player.onended = player.onerror = player.onplaying = null;
-      player.pause();
-      player.removeAttribute('src');
-      player.load();
+      const player = task.player; if (!player) return;
+      task.player = null; player.onended = player.onerror = player.onplaying = null;
+      player.pause(); player.removeAttribute('src'); player.load();
     };
-    task.cancel = () => {
-      if (!live()) return;
-      job.current = null;
-      task.release();
-      clearTimeout(task.timeout);
-      clearPlayer();
-      if (task.utterance) synth.cancel();
-    };
-    task.release = startAudio(task.cancel);
-    job.current = task;
-    status('');
-    const finish = () => {
-      if (!live()) return;
-      task.cancel();
-      done?.();
-    };
-    const fail = () => {
-      if (!live()) return;
-      task.cancel();
-      status('অডিও চালানো যায়নি। সংযোগ ও সাউন্ড সেটিংস দেখে আবার চেষ্টা করুন।');
-      failed?.();
-    };
-    const device = () => {
-      if (!live() || task.utterance) return;
-      clearTimeout(task.timeout);
-      clearPlayer();
-      if (!synth || !window.SpeechSynthesisUtterance) return fail();
-      // A long interview is read sentence by sentence. A cancelled or stale
-      // utterance must never finish another question or unlock its answers.
-      const parts = text.length > 140 ? text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [text] : [text];
-      let index = 0;
-      const playNext = () => {
-        if (!live()) return;
-        if (index === parts.length) return finish();
-        try {
-          const u = (task.utterance = new SpeechSynthesisUtterance(parts[index++]));
-          const v = selected || voices[0];
-          if (v) u.voice = v;
-          u.lang = v?.lang || 'en-US';
-          u.rate = rateOverride || speed;
-          u.onend = () => {
-            if (!live() || task.utterance !== u) return;
-            clearTimeout(task.timeout);
-            playNext();
-          };
-          u.onerror = () => { if (task.utterance === u) fail(); };
-          task.timeout = setTimeout(fail, Math.max(25000, 160 * u.text.length / speed));
-          synth.speak(u);
-        } catch {
-          fail();
-        }
-      };
-      playNext();
-    };
-    // Device voices are opt-in. A failed audio download must not silently change the speaker.
-    if (selected || (!clip && allowDeviceForNewText)) return device();
+    task.cancel = () => { if (!live()) return; job.current = null; task.release(); clearTimeout(task.timeout); clearPlayer(); };
+    task.release = startAudio(task.cancel); job.current = task; status('');
+    const finish = () => { if (!live()) return; task.cancel(); done?.(); };
+    const fail = () => { if (!live()) return; task.cancel(); status('এই বাক্যের সংরক্ষিত অডিও পাওয়া যায়নি বা চালানো যায়নি। আবার চেষ্টা করুন।'); failed?.(); };
     if (!clip) return fail();
-    try {
-      const player = (task.player = new Audio());
-      player.onended = finish;
-      player.onerror = fail;
-      player.src = import.meta.env.BASE_URL + 'lexspeak/audio/' + clip + '.mp3';
-      player.defaultPlaybackRate = player.playbackRate = rateOverride || speed;
-      player.preservesPitch = true;
-      task.timeout = setTimeout(fail, 25000);
-      player.onplaying = () => clearTimeout(task.timeout);
+    task.timeout = setTimeout(fail, 60000);
+    getPackedAudioUrl(clip).then(url => {
+      if (!live()) return;
+      clearTimeout(task.timeout);
+      const player = task.player = new Audio();
+      player.onended = finish; player.onerror = fail; player.src = url;
+      player.defaultPlaybackRate = player.playbackRate = rateOverride || speed; player.preservesPitch = true;
+      task.timeout = setTimeout(fail, 60000); player.onplaying = () => clearTimeout(task.timeout);
       player.play()?.catch(fail);
-    } catch {
-      fail();
-    }
+    }).catch(fail);
   }
   const settings = (
     <details className="ls3-settings">
-      <summary>
-        <span className="ls-sound-icon"><Volume2 size={19} /></span>
-        <strong>কণ্ঠ ও গতি</strong>
-        <span className="ls-audio-current">{selected?.name || 'পুরুষ কণ্ঠ'} · {speed}×</span>
-        <ChevronDown size={17} className="ls-sound-arrow" />
-      </summary>
+      <summary><span className="ls-sound-icon"><Volume2 size={19} /></span><strong>কাস্টম কণ্ঠ ও গতি</strong><span className="ls-audio-current">LexSpeak Custom Male Voice · {speed}×</span><ChevronDown size={17} className="ls-sound-arrow" /></summary>
       <div className="ls-audio-options">
-        <label className="ls-voice-choice">
-          কণ্ঠ
-          <select aria-label="কণ্ঠ" className="ls-select" value={selected?.voiceURI || ''} onChange={(e) => {
-            stopAudio();
-            pick(e.target.value);
-            status('');
-          }}>
-            <option value="">LexSpeak · পুরুষ কণ্ঠ (US)</option>
-            {voices.map((v, i) => (
-              <option key={i} value={v.voiceURI}>
-                {v.name} · {v.lang}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          গতি
-          <select aria-label="গতি" className="ls-select" value={speed} onChange={(e) => {
-            const next = Number(e.target.value);
-            if (job.current?.player) job.current.player.playbackRate = next;
-            rate(next);
-          }}>
-            {[0.65, 0.8, 0.9, 1, 1.1].map((x) => (
-              <option key={x} value={x}>{x}×</option>
-            ))}
-          </select>
-        </label>
-        <button className="ls-preview" onClick={() => speak('Welcome to LexSpeak. Let us begin.')}>
-          <Play size={15} fill="currentColor" /> শুনে দেখুন
-        </button>
-        <small className="col-span-full text-slate-600">মূল পাঠে অন্য কণ্ঠ বেছে নিতে পারেন। তিনটি পরিস্থিতিতে সব সময় LexSpeak-এর পুরুষ কণ্ঠে অডিও বাজবে।</small>
+        <div className="ls-voice-choice"><b>কণ্ঠ</b><span>প্রজেক্টে সংরক্ষিত Custom Male Audio</span></div>
+        <label>গতি<select aria-label="গতি" className="ls-select" value={speed} onChange={e => { const next=Number(e.target.value); if(job.current?.player)job.current.player.playbackRate=next; rate(next); }}>
+          {[0.65,0.8,0.9,1,1.1].map(x=><option key={x} value={x}>{x}×</option>)}
+        </select></label>
+        <button className="ls-preview" type="button" onClick={() => speak('Welcome to LexSpeak. Let us begin.')}><Play size={15} fill="currentColor"/> শুনে দেখুন</button>
+        <small className="col-span-full text-slate-600">কোর্সের অডিও স্থানীয় Compressed Pack থেকে বাজে। Browser TTS বা বাইরের Speech API-তে Fallback করা হয় না।</small>
       </div>
     </details>
   );

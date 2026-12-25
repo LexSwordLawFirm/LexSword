@@ -8,10 +8,9 @@ const normalize = t => String(t||'').toLowerCase().replace(/[’‘]/g,"'").repl
 export default function StudioRecorder({minimum,maximum,requireText=false,core=[],minWords=0,busy,onActivity,onPass}) {
   const [mode,setMode]=useState('idle'),[elapsed,setElapsed]=useState(0),[clip,setClip]=useState(null);
   const [error,setError]=useState(''),[evidence,setEvidence]=useState(null),[checking,setChecking]=useState(false);
-  const [transcript,setTranscript]=useState(''),[autoText,setAutoText]=useState(false),[speechNotice,setSpeechNotice]=useState('');
+  const [transcript,setTranscript]=useState('');
   const jobRef=useRef(null),clipRef=useRef(null),alive=useRef(false),version=useRef(0),replay=useRef(null);
   const activityRef=useRef(onActivity);activityRef.current=onActivity;
-  const Speech=typeof window!=='undefined'&&(window.SpeechRecognition||window.webkitSpeechRecognition);
   const active=mode!=='idle';
   const tokens=normalize(transcript),missing=core.filter(w=>!tokens.includes(w.toLowerCase()));
   const textReady=!requireText||(tokens.length>=minWords&&!missing.length);
@@ -37,13 +36,12 @@ export default function StudioRecorder({minimum,maximum,requireText=false,core=[
   async function start() {
     if(jobRef.current||busy||checking)return;
     if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){setError('এই ব্রাউজারে মাইক্রোফোন রেকর্ডিং সম্ভব নয়। HTTPS সহ হালনাগাদ ব্রাউজার ব্যবহার করুন।');return;}
-    clearClip();setError('');setSpeechNotice('');setTranscript('');setElapsed(0);version.current++;
-    const job={stopped:false,chunks:[],text:''};jobRef.current=job;setMode('requesting');activityRef.current?.(true);
+    clearClip();setError('');setTranscript('');setElapsed(0);version.current++;
+    const job={stopped:false,chunks:[]};jobRef.current=job;setMode('requesting');activityRef.current?.(true);
     const live=()=>alive.current&&jobRef.current===job;
-    const cleanup=()=>{clearTimeout(job.limit);clearTimeout(job.restart);job.release?.();job.stream?.getTracks().forEach(t=>t.stop());};
+    const cleanup=()=>{clearTimeout(job.limit);job.release?.();job.stream?.getTracks().forEach(t=>t.stop());};
     job.stop=()=>{
       if(job.stopped)return;job.stopped=true;job.ended=performance.now();clearTimeout(job.restart);clearTimeout(job.limit);
-      try{job.recognition?.stop();}catch{}
       if(job.rec?.state==='recording'){
         if(live())setMode('finishing');
         try{job.rec.stop();return;}catch{}
@@ -66,23 +64,10 @@ export default function StudioRecorder({minimum,maximum,requireText=false,core=[
         const blob=new Blob(job.chunks,{type:rec.mimeType||job.chunks[0].type||'audio/webm'});
         const newClip={blob,url:URL.createObjectURL(blob),seconds:Math.max(0,Math.floor(((job.ended||performance.now())-job.started)/1000))};
         clipRef.current=newClip;job.clip=newClip;setClip(newClip);setElapsed(newClip.seconds);
-        if(autoText)setTranscript(job.text.slice(0,3000));
       };
       rec.start(1000);job.started=performance.now();setMode('recording');
       job.limit=setTimeout(job.stop,maximum*1000);
       stream.getAudioTracks()[0]?.addEventListener('ended',job.stop,{once:true});
-      // Optional browser dictation. No transcription service is bundled or required
-      // for A/B recordings. Use only the learner's captured words for legacy grading.
-      if(requireText&&autoText&&Speech){
-        const sr=job.recognition=new Speech();sr.lang='en-US';sr.continuous=true;sr.interimResults=false;sr.maxAlternatives=1;
-        sr.onresult=e=>{
-          for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal)job.text+=' '+e.results[i][0].transcript;
-          if(alive.current&&job.clip&&clipRef.current===job.clip&&!jobRef.current)setTranscript(job.text.slice(0,3000));
-        };
-        sr.onerror=e=>{if(e.error!=='aborted'&&e.error!=='no-speech'){job.asrFailed=true;if(alive.current)setSpeechNotice('স্বয়ংক্রিয় লেখা পাওয়া যায়নি; রেকর্ডটি অক্ষত আছে।');}};
-        sr.onend=()=>{if(live()&&!job.stopped&&!job.asrFailed)job.restart=setTimeout(()=>{try{sr.start();}catch{}},350);};
-        try{sr.start();}catch{setSpeechNotice('স্বয়ংক্রিয় লেখা শুরু হয়নি; রেকর্ডটি চলবে।');}
-      }
     }catch(e){job.stop();if(alive.current)setError('মাইক্রোফোনের অনুমতি অথবা সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।');}
   }
   async function reviewed(player) {
@@ -105,8 +90,6 @@ export default function StudioRecorder({minimum,maximum,requireText=false,core=[
     <div className="st-time-row"><span>রেকর্ডিং সময়</span><strong>{studioClock(elapsed)} / {studioClock(minimum)}</strong></div>
     <progress value={Math.min(elapsed,minimum)} max={minimum} aria-label="রেকর্ডিংয়ের সময়"/>
     <p className="st-note">{elapsed>=minimum?'ন্যূনতম সময় পূর্ণ হয়েছে।':'স্বাভাবিকভাবে ইংরেজিতে বলতে থাকুন।'}</p>
-    {requireText&&!!Speech&&!clip&&!active&&<label className="st-asr"><input type="checkbox" checked={autoText} onChange={e=>setAutoText(e.target.checked)}/> স্বয়ংক্রিয়ভাবে নিজের কথার লেখা তৈরি করুন (ব্রাউজারের speech service অনলাইনে কাজ করতে পারে)।</label>}
-    {speechNotice&&<p className="st-note">{speechNotice}</p>}
     {active?<button type="button" className="st-stop" disabled={mode==='finishing'} onClick={()=>jobRef.current?.stop()}><Square size={17}/> {mode==='requesting'?'অনুমতি অপেক্ষা · বাতিল':mode==='finishing'?'রেকর্ড প্রস্তুত হচ্ছে…':'রেকর্ড বন্ধ করুন'}</button>:
       !clip?<button type="button" className="st-primary" disabled={busy||checking} onClick={start}><Mic size={19}/> রেকর্ড শুরু করুন</button>:null}
     {clip&&!active&&<>
@@ -118,8 +101,8 @@ export default function StudioRecorder({minimum,maximum,requireText=false,core=[
     {error&&<p className="m4-warning" role="alert">{error}</p>}
     {evidence&&<>
       <p className="st-success"><Check size={18}/> সম্পূর্ণ রেকর্ড শোনা হয়েছে; সময়ের শর্ত পূরণ।</p>
-      {requireText&&<details open={!textReady} className="st-transcript"><summary>নিজের বলা কথার লেখা · পুরোনো যাচাইয়ের জন্য</summary>
-        <p>স্বয়ংক্রিয় লেখা থাকলে মিলিয়ে নিন। না থাকলে কেবল রেকর্ডে সত্যিই যা বলেছেন, তার সংক্ষিপ্ত অংশ লিখুন। {core.length?'দিনের দশটি মূল শব্দ রাখুন।':''}</p>
+      {requireText&&<details open={!textReady} className="st-transcript"><summary>নিজের বলা কথার সংক্ষিপ্ত নোট</summary>
+        <p>নিজের রেকর্ডে যা বলেছেন তার সংক্ষিপ্ত নোট লিখুন। এটি স্বয়ংক্রিয় Speech Recognition নয় এবং কথার সত্যতা প্রমাণ করে না। {core.length?'দিনের মূল শব্দগুলো ব্যবহার করার চেষ্টা করুন।':''}</p>
         <textarea aria-label="নিজের বলা কথার লেখা" value={transcript} maxLength={3000} onChange={e=>setTranscript(e.target.value)} rows={4}/>
         <p className="st-note">{tokens.length} শব্দ · অন্তত {minWords}{missing.length?' · বাকি: '+missing.join(', '):''}</p>
       </details>}
