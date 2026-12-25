@@ -219,10 +219,10 @@ const handleDisagreeDisclaimer = () => {
       )}
    {/* Header / Navbar */}
       <nav className={`fixed w-full z-50 transition-all duration-300 ${scrolled ? 'bg-white shadow-lg py-2' : 'bg-transparent py-4 md:py-6'}`}>
-        <div className="max-w-7xl mx-auto px-4 md:px-6 flex justify-between items-center">
+        <div className="max-w-[1600px] mx-auto px-4 md:px-6 flex justify-between items-center gap-4">
           
           {/* LOGO SECTION */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 shrink-0">
             <div className={`flex items-center justify-center ${scrolled ? 'text-[#c5a059]' : 'text-[#c5a059]'}`}>
                 {/* Custom LexSword Shield & Sword Logo */}
                 <svg xmlns="http://www.w3.org/2000/svg" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="transition-transform duration-300 hover:scale-110 drop-shadow-md">
@@ -239,7 +239,7 @@ const handleDisagreeDisclaimer = () => {
           </div>
 
           {/* DESKTOP MENU */}
-          <div className={`hidden lg:flex items-center gap-8 text-sm font-bold uppercase tracking-wider ${scrolled ? 'text-slate-800' : 'text-white'}`}>
+          <div className={`hidden 2xl:flex items-center gap-5 text-xs font-bold uppercase tracking-wider whitespace-nowrap ${scrolled ? 'text-slate-800' : 'text-white'}`}>
             <a href="#home" className="hover:text-[#c5a059] transition border-b-2 border-transparent hover:border-[#c5a059] pb-1">Home</a>
             <a href="#about" className="hover:text-[#c5a059] transition border-b-2 border-transparent hover:border-[#c5a059] pb-1">About</a>
             <a href="#practice" className="hover:text-[#c5a059] transition border-b-2 border-transparent hover:border-[#c5a059] pb-1">Practice Areas</a>
@@ -248,30 +248,30 @@ const handleDisagreeDisclaimer = () => {
           </div>
           
           {/* CONTACT & LOGIN BUTTON */}
-          <div className="hidden md:flex items-center gap-6">
-             <a href="tel:+8801911008518" className="flex items-center gap-3 group">
-                <div className={`text-[#c5a059] group-hover:animate-pulse`}><Phone size={24}/></div>
-                <div className={`${scrolled ? 'text-slate-800' : 'text-white'} leading-tight`}>
-                   <p className="text-[10px] opacity-80 uppercase">Call for Consultation</p>
-                   <p className="font-bold text-lg">+88 01911 008 518</p>
-                </div>
+          <div className="hidden 2xl:flex items-center gap-3 shrink-0">
+             <a href="tel:+8801911008518" className={`flex items-center gap-2.5 rounded-lg border px-3 py-2 shadow-sm transition group ${scrolled ? 'border-[#c5a059]/40 bg-[#fbf8f1]' : 'border-[#c5a059]/35 bg-slate-950/20 backdrop-blur-sm'}`}>
+                <span className="grid h-9 w-9 place-items-center rounded-md bg-[#c5a059]/15 text-[#c5a059] group-hover:bg-[#c5a059] group-hover:text-slate-950 transition"><Phone size={18}/></span>
+                <span className="leading-tight whitespace-nowrap">
+                   <span className="block text-[9px] font-extrabold uppercase tracking-[0.16em] text-[#c5a059]">Call for Consultation</span>
+                   <span className={`block text-sm font-extrabold ${scrolled ? 'text-slate-900' : 'text-white'}`}>+88 01911 008 518</span>
+                </span>
              </a>
-             <button onClick={onEnglishClick} className="border border-[#c5a059] text-[#c5a059] px-4 py-2 rounded-sm font-bold text-xs uppercase tracking-wide hover:bg-[#c5a059] hover:text-white transition">English Speaking</button>
-              <a href="/lexexam" className="border border-[#c5a059] bg-[#c5a059] text-white px-4 py-2 rounded-sm font-bold text-xs uppercase tracking-wide hover:bg-slate-900 transition">LexExam</a>
-             <button onClick={onLoginClick} className="bg-[#c5a059] text-white px-5 py-2 rounded-sm font-bold text-xs uppercase tracking-wide hover:bg-slate-900 transition shadow-md">
+             <button onClick={onEnglishClick} className="border border-[#c5a059]/80 text-[#c5a059] px-3 py-3 rounded-md font-bold text-[10px] uppercase tracking-wide whitespace-nowrap hover:bg-[#c5a059] hover:text-slate-950 transition">English Speaking</button>
+             <a href="/lexexam" className="border border-[#c5a059] bg-[#c5a059] text-slate-950 px-4 py-3 rounded-md font-extrabold text-[10px] uppercase tracking-wide whitespace-nowrap hover:bg-[#dfbd79] transition">LexExam</a>
+             <button onClick={onLoginClick} className="bg-[#c5a059] text-slate-950 px-4 py-3 rounded-md font-extrabold text-[10px] uppercase tracking-wide whitespace-nowrap hover:bg-[#dfbd79] transition shadow-md">
                 {loading ? '...' : 'Login Portal'}
              </button>
           </div>
           
           {/* MOBILE MENU TOGGLE BUTTON */}
-          <button onClick={() => setMenuOpen(!menuOpen)} className={`lg:hidden ${scrolled ? 'text-slate-900' : 'text-white'}`}>
+          <button onClick={() => setMenuOpen(!menuOpen)} className={`2xl:hidden ${scrolled ? 'text-slate-900' : 'text-white'}`} >
             {menuOpen ? <X size={28}/> : <Menu size={28}/>}
           </button>
         </div>
         
         {/* MOBILE MENU DROPDOWN */}
         {menuOpen && (
-          <div className="lg:hidden absolute top-full left-0 w-full bg-soft-blue-solid border-t border-slate-700 p-6 flex flex-col gap-4 font-bold text-center text-gray-300 shadow-xl">
+          <div className="2xl:hidden absolute top-full left-0 w-full bg-soft-blue-solid border-t border-slate-700 p-6 flex flex-col gap-4 font-bold text-center text-gray-300 shadow-xl">
              <a href="#home" onClick={()=>setMenuOpen(false)}>Home</a>
              <a href="#about" onClick={()=>setMenuOpen(false)}>About</a>
              <a href="#practice" onClick={()=>setMenuOpen(false)}>Practice Areas</a>
@@ -3231,7 +3231,7 @@ export default function App() {
         <form onSubmit={handleLogin} className="space-y-4">
           <input name="email" type="email" placeholder="Email Address" className="w-full p-3 border rounded text-slate-900" required />
           <input name="password" type="password" placeholder="Password" className="w-full p-3 border rounded text-slate-900" required />
-          <button type="submit" className="w-full bg-slate-900 text-white py-3 font-bold hover:bg-[#c5a059] flex justify-center items-center gap-2">
+          <button type="submit" style={{ backgroundColor: '#0f172a', color: '#ffffff', minHeight: '50px', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 1 }} className="w-full bg-slate-900 !text-white py-3 font-extrabold tracking-[0.12em] hover:bg-[#c5a059] hover:!text-slate-950 transition-colors flex justify-center items-center gap-2 rounded-sm">
             {loading ? <span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></span> : "AUTHENTICATE"}
           </button>
         </form>
@@ -3241,16 +3241,8 @@ export default function App() {
   );
   
   if (userRole === 'client') return (
-    <>
-      <button onClick={() => setView('english')} className="fixed bottom-5 right-5 z-[200] bg-amber-500 text-slate-950 font-bold rounded-full shadow-xl px-4 py-3 text-sm">LexSpeak Academy</button>
-      <ClientDashboard session={session} onLogout={() => supabase.auth.signOut()} />
-    </>
+    <ClientDashboard session={session} onLogout={() => supabase.auth.signOut()} />
   );
 
-  return (
-    <>
-      <button onClick={() => setView('english')} className="fixed bottom-5 right-5 z-[200] bg-amber-500 text-slate-950 font-bold rounded-full shadow-xl px-4 py-3 text-sm">LexSpeak Academy</button>
-      <AdminDashboard session={session} userRole={userRole} onLogout={() => supabase.auth.signOut()} />
-    </>
-  );
+  return <AdminDashboard session={session} userRole={userRole} onLogout={() => supabase.auth.signOut()} />;
 }

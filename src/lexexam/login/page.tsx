@@ -2,6 +2,14 @@
 import { useState, useEffect } from 'react';
 import Link from '@/compat/next-link';
 
+// Supabase may return an empty body (or a non-JSON proxy error). Read it safely
+// so the login screen can show a useful message instead of a JSON parse exception.
+async function readApiResponse(response: Response) {
+  const raw = await response.text();
+  if (!raw || !raw.trim()) return null;
+  try { return JSON.parse(raw); } catch { return null; }
+}
+
 export default function AuthPage() {
   const [isLogin, setIsLogin] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -68,6 +76,9 @@ export default function AuthPage() {
     setMessage(null);
 
     try {
+      if (!supabaseUrl || !anonKey || supabaseUrl.includes('YOUR_PROJECT')) {
+        throw new Error('LexExam Supabase configuration পাওয়া যায়নি। Vercel → Settings → Environment Variables-এ VITE_LEXAM_SUPABASE_URL এবং VITE_LEXAM_SUPABASE_ANON_KEY যাচাই করুন।');
+      }
       if (isLogin) {
         // --- Login ---
         const response = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
@@ -76,8 +87,13 @@ export default function AuthPage() {
           body: JSON.stringify({ email: formData.email, password: formData.password })
         });
         
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error_description || 'ইমেইল বা পাসওয়ার্ড ভুল।');
+        const data = await readApiResponse(response);
+        if (!response.ok) {
+          throw new Error(data?.error_description || data?.msg || data?.message || (response.status === 400 || response.status === 401 ? 'ইমেইল বা পাসওয়ার্ড সঠিক নয়।' : `লগইন সার্ভার থেকে সঠিক উত্তর পাওয়া যায়নি (HTTP ${response.status})। Supabase URL ও API Key যাচাই করুন।`));
+        }
+        if (!data?.access_token || !data?.user?.id) {
+          throw new Error('Supabase লগইন থেকে অসম্পূর্ণ উত্তর এসেছে। Vercel-এর LexExam Supabase URL ও Anon Key সঠিক আছে কি না যাচাই করুন।');
+        }
         
         const accessToken = data.access_token;
         const refreshToken = data.refresh_token; 
@@ -88,8 +104,8 @@ export default function AuthPage() {
         const profileRes = await fetch(`${supabaseUrl}/rest/v1/profiles?id=eq.${userId}&select=is_admin`, {
           headers: { 'apikey': anonKey, 'Authorization': `Bearer ${accessToken}` }
         });
-        const profileData = await profileRes.json();
-        const isAdmin = profileData && profileData.length > 0 && profileData[0].is_admin === true;
+        const profileData = await readApiResponse(profileRes);
+        const isAdmin = profileRes.ok && Array.isArray(profileData) && profileData.length > 0 && profileData[0].is_admin === true;
 
         // Update Session Token in DB (Secure RPC Call)
         await fetch(`${supabaseUrl}/rest/v1/rpc/update_my_session`, {
@@ -123,8 +139,8 @@ export default function AuthPage() {
           })
         });
 
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.msg || 'অ্যাকাউন্ট তৈরি করা যাচ্ছে না।');
+        const data = await readApiResponse(response);
+        if (!response.ok) throw new Error(data?.msg || data?.message || data?.error_description || 'অ্যাকাউন্ট তৈরি করা যাচ্ছে না। Supabase Auth configuration যাচাই করুন।');
         
         // Show Custom Verify Modal Instead of just text
         setShowVerifyModal(true);
