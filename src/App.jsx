@@ -217,69 +217,76 @@ const handleDisagreeDisclaimer = () => {
               </div>
           </div>
       )}
-   {/* Header / Navbar */}
-      <nav className={`fixed w-full z-50 transition-all duration-300 ${scrolled ? 'bg-white shadow-lg py-2' : 'bg-transparent py-4 md:py-6'}`}>
-        <div className="max-w-[1600px] mx-auto px-4 md:px-6 flex justify-between items-center gap-4">
-          
-          {/* LOGO SECTION */}
-          <div className="flex items-center gap-3 shrink-0">
-            <div className={`flex items-center justify-center ${scrolled ? 'text-[#c5a059]' : 'text-[#c5a059]'}`}>
-                {/* Custom LexSword Shield & Sword Logo */}
-                <svg xmlns="http://www.w3.org/2000/svg" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="transition-transform duration-300 hover:scale-110 drop-shadow-md">
-                   <path d="M3.5 3h17v7c0 5.5-4 10-8.5 12C7.5 20 3.5 15.5 3.5 10V3z" />
-                   <line x1="12" y1="5.5" x2="12" y2="9" />
-                   <line x1="8.5" y1="9" x2="15.5" y2="9" />
-                   <line x1="12" y1="9" x2="12" y2="18.5" />
-                </svg>
-            </div>
-            <div>
-              <h1 className={`text-2xl font-serif font-bold tracking-widest ${scrolled ? 'text-slate-900' : 'text-white'}`}>LexSword</h1>
-              <p className={`text-[10px] font-bold tracking-[0.3em] uppercase ${scrolled ? 'text-gray-500' : 'text-gray-300'} mt-1`}>Your Law Firm</p>
-            </div>
+      {/* Header / Navbar — premium desktop navigation, compact mobile menu */}
+      <nav className={`fixed w-full z-50 transition-all duration-300 ${scrolled ? 'bg-white shadow-lg' : 'bg-[#17263d]/95 backdrop-blur-md'}`}>
+        <div className="max-w-[1600px] mx-auto px-4 md:px-6">
+          {/* Consultation utility strip: desktop only */}
+          <div className={`hidden xl:flex justify-end items-center gap-3 border-b py-2 ${scrolled ? 'border-slate-200' : 'border-white/10'}`}>
+            <span className="text-[9px] font-extrabold uppercase tracking-[0.22em] text-[#c5a059]">Call for Consultation</span>
+            <span className={`h-3 w-px ${scrolled ? 'bg-slate-300' : 'bg-white/20'}`}></span>
+            <a href="tel:+8801911008518" className={`text-xs font-bold tracking-wide hover:text-[#c5a059] transition ${scrolled ? 'text-slate-800' : 'text-white'}`}>
+              +88 01911 008 518
+            </a>
           </div>
 
-          {/* DESKTOP MENU */}
-          <div className={`hidden 2xl:flex items-center gap-5 text-xs font-bold uppercase tracking-wider whitespace-nowrap ${scrolled ? 'text-slate-800' : 'text-white'}`}>
-            <a href="#home" className="hover:text-[#c5a059] transition border-b-2 border-transparent hover:border-[#c5a059] pb-1">Home</a>
-            <a href="#about" className="hover:text-[#c5a059] transition border-b-2 border-transparent hover:border-[#c5a059] pb-1">About</a>
-            <a href="#practice" className="hover:text-[#c5a059] transition border-b-2 border-transparent hover:border-[#c5a059] pb-1">Practice Areas</a>
-            <a href="#team" className="hover:text-[#c5a059] transition border-b-2 border-transparent hover:border-[#c5a059] pb-1">Team</a>
-            <a href="#contact" className="hover:text-[#c5a059] transition border-b-2 border-transparent hover:border-[#c5a059] pb-1">Contact</a>
-          </div>
-          
-          {/* CONTACT & LOGIN BUTTON */}
-          <div className="hidden 2xl:flex items-center gap-3 shrink-0">
-             <a href="tel:+8801911008518" className={`flex items-center gap-2.5 rounded-lg border px-3 py-2 shadow-sm transition group ${scrolled ? 'border-[#c5a059]/40 bg-[#fbf8f1]' : 'border-[#c5a059]/35 bg-slate-950/20 backdrop-blur-sm'}`}>
-                <span className="grid h-9 w-9 place-items-center rounded-md bg-[#c5a059]/15 text-[#c5a059] group-hover:bg-[#c5a059] group-hover:text-slate-950 transition"><Phone size={18}/></span>
-                <span className="leading-tight whitespace-nowrap">
-                   <span className="block text-[9px] font-extrabold uppercase tracking-[0.16em] text-[#c5a059]">Call for Consultation</span>
-                   <span className={`block text-sm font-extrabold ${scrolled ? 'text-slate-900' : 'text-white'}`}>+88 01911 008 518</span>
-                </span>
-             </a>
-             <button onClick={onEnglishClick} className="border border-[#c5a059]/80 text-[#c5a059] px-3 py-3 rounded-md font-bold text-[10px] uppercase tracking-wide whitespace-nowrap hover:bg-[#c5a059] hover:text-slate-950 transition">English Speaking</button>
-             <a href="/lexexam" className="border border-[#c5a059] bg-[#c5a059] text-slate-950 px-4 py-3 rounded-md font-extrabold text-[10px] uppercase tracking-wide whitespace-nowrap hover:bg-[#dfbd79] transition">LexExam</a>
-             <button onClick={onLoginClick} className="bg-[#c5a059] text-slate-950 px-4 py-3 rounded-md font-extrabold text-[10px] uppercase tracking-wide whitespace-nowrap hover:bg-[#dfbd79] transition shadow-md">
+          <div className="min-h-[76px] flex justify-between items-center gap-4 py-3">
+            {/* LOGO SECTION */}
+            <a href="#home" className="flex items-center gap-3 shrink-0" aria-label="LexSword home">
+              <div className="flex items-center justify-center text-[#c5a059]">
+                <svg xmlns="http://www.w3.org/2000/svg" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="transition-transform duration-300 hover:scale-110 drop-shadow-md">
+                  <path d="M3.5 3h17v7c0 5.5-4 10-8.5 12C7.5 20 3.5 15.5 3.5 10V3z" />
+                  <line x1="12" y1="5.5" x2="12" y2="9" />
+                  <line x1="8.5" y1="9" x2="15.5" y2="9" />
+                  <line x1="12" y1="9" x2="12" y2="18.5" />
+                </svg>
+              </div>
+              <div>
+                <h1 className={`text-2xl font-serif font-bold tracking-widest ${scrolled ? 'text-slate-900' : 'text-white'}`}>LexSword</h1>
+                <p className={`text-[10px] font-bold tracking-[0.3em] uppercase ${scrolled ? 'text-gray-500' : 'text-gray-300'} mt-1`}>Your Law Firm</p>
+              </div>
+            </a>
+
+            {/* DESKTOP PRIMARY NAVIGATION */}
+            <div className={`hidden xl:flex flex-1 items-center justify-center gap-4 2xl:gap-6 text-[10px] 2xl:text-[11px] font-extrabold uppercase tracking-[0.12em] whitespace-nowrap ${scrolled ? 'text-slate-800' : 'text-white'}`}>
+              <a href="#home" className="hover:text-[#c5a059] transition border-b-2 border-transparent hover:border-[#c5a059] pb-1">Home</a>
+              <a href="#about" className="hover:text-[#c5a059] transition border-b-2 border-transparent hover:border-[#c5a059] pb-1">About</a>
+              <a href="#practice" className="hover:text-[#c5a059] transition border-b-2 border-transparent hover:border-[#c5a059] pb-1">Practice Areas</a>
+              <a href="#team" className="hover:text-[#c5a059] transition border-b-2 border-transparent hover:border-[#c5a059] pb-1">Team</a>
+              <a href="#contact" className="hover:text-[#c5a059] transition border-b-2 border-transparent hover:border-[#c5a059] pb-1">Contact</a>
+            </div>
+
+            {/* DESKTOP PRODUCT & PORTAL ACTIONS */}
+            <div className="hidden xl:flex items-center gap-2 shrink-0">
+              <button onClick={onEnglishClick} className={`border border-[#c5a059]/70 px-3 py-2.5 rounded-md font-bold text-[9px] 2xl:text-[10px] uppercase tracking-wide whitespace-nowrap hover:bg-[#c5a059] hover:text-slate-950 transition ${scrolled ? 'text-[#9b7737]' : 'text-[#e6c77f]'}`}>
+                English Speaking
+              </button>
+              <a href="/lexexam" className="border border-[#c5a059] bg-[#c5a059] text-slate-950 px-3 py-2.5 rounded-md font-extrabold text-[9px] 2xl:text-[10px] uppercase tracking-wide whitespace-nowrap hover:bg-[#dfbd79] transition shadow-sm">
+                LexExam
+              </a>
+              <button onClick={onLoginClick} className="bg-[#c5a059] text-slate-950 px-3 py-2.5 rounded-md font-extrabold text-[9px] 2xl:text-[10px] uppercase tracking-wide whitespace-nowrap hover:bg-[#dfbd79] transition shadow-md">
                 {loading ? '...' : 'Login Portal'}
-             </button>
+              </button>
+            </div>
+
+            {/* MOBILE / TABLET MENU TOGGLE */}
+            <button onClick={() => setMenuOpen(!menuOpen)} className={`xl:hidden p-2 rounded-md ${scrolled ? 'text-slate-900 hover:bg-slate-100' : 'text-white hover:bg-white/10'}`} aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'} aria-expanded={menuOpen}>
+              {menuOpen ? <X size={28}/> : <Menu size={28}/>}
+            </button>
           </div>
-          
-          {/* MOBILE MENU TOGGLE BUTTON */}
-          <button onClick={() => setMenuOpen(!menuOpen)} className={`2xl:hidden ${scrolled ? 'text-slate-900' : 'text-white'}`} >
-            {menuOpen ? <X size={28}/> : <Menu size={28}/>}
-          </button>
         </div>
-        
-        {/* MOBILE MENU DROPDOWN */}
+
+        {/* MOBILE / TABLET MENU DROPDOWN */}
         {menuOpen && (
-          <div className="2xl:hidden absolute top-full left-0 w-full bg-soft-blue-solid border-t border-slate-700 p-6 flex flex-col gap-4 font-bold text-center text-gray-300 shadow-xl">
-             <a href="#home" onClick={()=>setMenuOpen(false)}>Home</a>
-             <a href="#about" onClick={()=>setMenuOpen(false)}>About</a>
-             <a href="#practice" onClick={()=>setMenuOpen(false)}>Practice Areas</a>
-             <a href="#team" onClick={()=>setMenuOpen(false)}>Team</a>
-             <a href="#contact" onClick={()=>setMenuOpen(false)}>Contact</a>
-             <button onClick={()=>{setMenuOpen(false);onEnglishClick();}} className="text-[#c5a059]">English Speaking</button>
-              <a href="/lexexam" onClick={()=>setMenuOpen(false)} className="text-[#c5a059]">LexExam</a>
-             <button onClick={onLoginClick} className="text-[#c5a059]">Member Login</button>
+          <div className="xl:hidden absolute top-full left-0 w-full bg-[#17263d] border-t border-[#c5a059]/30 p-6 flex flex-col gap-4 font-bold text-center text-gray-200 shadow-2xl">
+            <a href="#home" onClick={()=>setMenuOpen(false)} className="hover:text-[#c5a059]">Home</a>
+            <a href="#about" onClick={()=>setMenuOpen(false)} className="hover:text-[#c5a059]">About</a>
+            <a href="#practice" onClick={()=>setMenuOpen(false)} className="hover:text-[#c5a059]">Practice Areas</a>
+            <a href="#team" onClick={()=>setMenuOpen(false)} className="hover:text-[#c5a059]">Team</a>
+            <a href="#contact" onClick={()=>setMenuOpen(false)} className="hover:text-[#c5a059]">Contact</a>
+            <button onClick={()=>{setMenuOpen(false);onEnglishClick();}} className="text-[#e6c77f]">English Speaking</button>
+            <a href="/lexexam" onClick={()=>setMenuOpen(false)} className="text-[#e6c77f]">LexExam</a>
+            <a href="tel:+8801911008518" onClick={()=>setMenuOpen(false)} className="text-[#e6c77f]">Call for Consultation · +88 01911 008 518</a>
+            <button onClick={()=>{setMenuOpen(false);onLoginClick();}} className="text-[#e6c77f]">Member Login</button>
           </div>
         )}
       </nav>
