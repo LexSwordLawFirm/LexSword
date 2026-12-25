@@ -257,6 +257,7 @@ const handleDisagreeDisclaimer = () => {
                 </div>
              </a>
              <button onClick={onEnglishClick} className="border border-[#c5a059] text-[#c5a059] px-4 py-2 rounded-sm font-bold text-xs uppercase tracking-wide hover:bg-[#c5a059] hover:text-white transition">English Speaking</button>
+              <a href="/lexexam" className="border border-[#c5a059] bg-[#c5a059] text-white px-4 py-2 rounded-sm font-bold text-xs uppercase tracking-wide hover:bg-slate-900 transition">LexExam</a>
              <button onClick={onLoginClick} className="bg-[#c5a059] text-white px-5 py-2 rounded-sm font-bold text-xs uppercase tracking-wide hover:bg-slate-900 transition shadow-md">
                 {loading ? '...' : 'Login Portal'}
              </button>
@@ -277,6 +278,7 @@ const handleDisagreeDisclaimer = () => {
              <a href="#team" onClick={()=>setMenuOpen(false)}>Team</a>
              <a href="#contact" onClick={()=>setMenuOpen(false)}>Contact</a>
              <button onClick={()=>{setMenuOpen(false);onEnglishClick();}} className="text-[#c5a059]">English Speaking</button>
+              <a href="/lexexam" onClick={()=>setMenuOpen(false)} className="text-[#c5a059]">LexExam</a>
              <button onClick={onLoginClick} className="text-[#c5a059]">Member Login</button>
           </div>
         )}
