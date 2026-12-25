@@ -5,13 +5,15 @@ import {patternListeningLayout,requiredForPattern} from './patternListeningLayou
 import VoiceAnswer from './VoiceAnswer';
 import { patternKey } from './dailyMaterial';
 import SituationPatternLesson from './SituationPatternLesson';
+import { patternConversation } from './patternConversation';
 import './dailyPatternPractice.css';
 
 const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 const normal=s=>String(s||'').toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z0-9' ]+/g,' ').replace(/\s+/g,' ').trim();
 
 function SituationPatternLessons({material=[],speak,compact=false}) {
-  const scenes=material.filter(item=>item?.scene&&item.pattern&&((item.examples||[]).length));
+  const scenes=material.filter(item=>item?.scene&&item.pattern&&((item.examples||[]).length))
+    .map(item=>({...item,dialogue:patternConversation(item,{dialog:item.dialogue})}));
   if(!scenes.length)return null;
   return <section className="dpp-situation-lessons" aria-label="আজকের তিনটি পরিস্থিতির প্যাটার্ন">
     <header><h3>আজকের পরিস্থিতির প্যাটার্ন ও বাক্য</h3>

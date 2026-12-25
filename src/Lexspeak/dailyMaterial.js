@@ -16,7 +16,7 @@ export function dailyMaterial(day, server) {
     const chunks=strings(s.chunks).map((text,j)=>({text,bn:typeof s.meanings?.[j]==='string'?s.meanings[j]:''}));
     return [{id:'scene-'+day+'-'+i,pattern:s.pattern,trigger:sceneInstruction(s),tip:sceneTip(s),title:contexts[i],scene:true,
       examples:distinct(strings(s.lines).map(en=>({en,bn:''})),v=>keyOf(v.en)),
-      terms:distinct([...words,...chunks],v=>keyOf(v.text)),dialogue:strings(s.dialogue).map(stripRole)}];
+      terms:distinct([...words,...chunks],v=>keyOf(v.text)),dialogue:patternConversation({...s,day:Number(day)},{dialog:s.dialogue})}];
   });
   const topics=transferForDay(day).map(u=>({id:u.id,title:u.title,trigger:u.goal,pattern:'',tip:'',
     examples:list(u.examples).filter(r=>keyOf(r.en)),terms:strings(u.chunks).map(text=>({text,bn:''})),dialogue:strings(u.dialogue).map(stripRole)}));

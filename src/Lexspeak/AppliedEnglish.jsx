@@ -25,6 +25,7 @@ import { DailyPatternPractice, PatternLessonLink } from './DailyPatternPractice'
 import SituationPatternLesson from './SituationPatternLesson';
 import { practicePatterns } from './patternPractice';
 import { sceneInstruction } from './sceneGuidance';
+import { patternConversation } from './patternConversation';
 import './mastery.css';
 
 export { contexts } from './masteryModel';
@@ -83,8 +84,9 @@ function Listen({ audio, text, done, label, onEnd, rate }) {
     </button>
   );
 }
-function Dialogue({ audio, x, role, onEnd, listened }) {
+function Dialogue({ audio, x, g, day, role, onEnd, listened }) {
   const [showFull, expand] = useState(true);
+  const dialogue = patternConversation(g, x, day);
   return (
     <div className="ap-stack">
       <div className="m4-pair">
@@ -96,7 +98,7 @@ function Dialogue({ audio, x, role, onEnd, listened }) {
         </button>
       </div>
       <div className="m4-lines">
-        {x.dialog.slice(0, showFull ? 5 : 2).map((line, i) => (
+        {dialogue.slice(0, showFull ? 5 : 2).map((line, i) => (
           <div key={i} data-role={i % 2 ? 'b' : 'a'}>
             <b>{i % 2 ? 'B' : 'A'}</b>
             {role && role === (i % 2 ? 'B' : 'A') ? (
@@ -112,28 +114,28 @@ function Dialogue({ audio, x, role, onEnd, listened }) {
       </div>
       <Listen
         audio={audio}
-        text={showFull ? x.dialog : x.dialog.slice(0, 2)}
+        text={showFull ? dialogue : dialogue.slice(0, 2)}
         label={showFull ? 'পুরো সংলাপ শুনুন' : 'ছোট সংলাপ শুনুন'}
         done={showFull && listened}
         onEnd={showFull ? onEnd : undefined}
       />
       <div className="m4-pair">
         {['A', 'B'].map((v, k) => (
-          <Listen key={v} audio={audio} text={x.dialog.filter((_, i) => i % 2 === k)} label={v + ' শুনুন'} />
+          <Listen key={v} audio={audio} text={dialogue.filter((_, i) => i % 2 === k)} label={v + ' শুনুন'} />
         ))}
       </div>
       <details>
         <summary>এক কথার তিন রূপ · স্বাভাবিক ও ভদ্র ভাষা</summary>
         <div className="ap-stack">
           <small>সংক্ষিপ্ত উত্তর</small>
-          <Listen audio={audio} text={x.dialog[1]} />
+          <Listen audio={audio} text={dialogue[1]} />
           <small>একটি তথ্য যোগ করুন</small>
-          <Listen audio={audio} text={[x.dialog[1], x.dialog[3]]} label={x.dialog[1] + ' ' + x.dialog[3]} />
+          <Listen audio={audio} text={[dialogue[1], dialogue[3]]} label={dialogue[1] + ' ' + dialogue[3]} />
           <small>আলাপ এগিয়ে নিতে একটি পাল্টা প্রশ্ন করুন</small>
           <Listen
             audio={audio}
-            text={[x.dialog[1], x.dialog[3], x.style[1]]}
-            label={[x.dialog[1], x.dialog[3], x.style[1]].join(' ')}
+            text={[dialogue[1], dialogue[2], dialogue[3]]}
+            label={[dialogue[1], dialogue[2], dialogue[3]].join(' ')}
           />
           <small>পরিচিত মানুষের সঙ্গে</small>
           <Listen audio={audio} text={x.style[0]} />
@@ -144,7 +146,7 @@ function Dialogue({ audio, x, role, onEnd, listened }) {
     </div>
   );
 }
-function Bank({ g, audio, x, all = true }) {
+function Bank({ g, audio, x, day, all = true }) {
   return (
     <div className="ap-stack">
       <SituationPatternLesson scene={g} title={x?.meaning} />
@@ -175,7 +177,7 @@ function Bank({ g, audio, x, all = true }) {
           ))}
         </div>
       </details>
-      {all && <Dialogue audio={audio} x={x} />}
+      {all && <Dialogue audio={audio} x={x} g={g} day={day} />}
     </div>
   );
 }
@@ -270,7 +272,7 @@ function Study({ day, scene, which, speed, book }) {
     <>
       <SoundNotice audio={audio} />
       {dialog && Array.isArray(dialog.dialog) && Array.isArray(dialog.style) ? (
-        <Bank audio={audio} g={scene} x={dialog} />
+        <Bank audio={audio} g={scene} x={dialog} day={day} />
       ) : (
         <div className="ap-stack">
           <SituationPatternLesson scene={scene} title={contexts[which]} />
