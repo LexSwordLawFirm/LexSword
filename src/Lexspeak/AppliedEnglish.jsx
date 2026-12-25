@@ -22,6 +22,7 @@ import { useSituationAudio } from './situationAudio';
 import { audioEvidence, localClips } from './recording';
 import { Rhythm } from './TeachingLesson';
 import { DailyPatternPractice, PatternLessonLink } from './DailyPatternPractice';
+import SituationPatternLesson from './SituationPatternLesson';
 import { practicePatterns } from './patternPractice';
 import { sceneInstruction } from './sceneGuidance';
 import './mastery.css';
@@ -146,11 +147,7 @@ function Dialogue({ audio, x, role, onEnd, listened }) {
 function Bank({ g, audio, x, all = true }) {
   return (
     <div className="ap-stack">
-      <div className="m4-panel">
-        <p>{sceneInstruction(g)}</p>
-        <strong lang="en">{g.pattern}</strong>
-        <p>{reasonFor(g)}</p>
-      </div>
+      <SituationPatternLesson scene={g} title={x?.meaning} />
       {g.lines.map((t, i) => (
         <React.Fragment key={t}>
           <Listen text={t} audio={audio} />
@@ -276,7 +273,7 @@ function Study({ day, scene, which, speed, book }) {
         <Bank audio={audio} g={scene} x={dialog} />
       ) : (
         <div className="ap-stack">
-          <div className="m4-panel"><p>{sceneInstruction(scene)}</p><strong lang="en">{scene.pattern}</strong></div>
+          <SituationPatternLesson scene={scene} title={contexts[which]} />
           {(scene.lines || []).map((line, i) => <Listen key={i} text={line} audio={audio} />)}
           {(scene.chunks || []).map((line, i) => <Listen key={i} text={line} audio={audio} />)}
           {(scene.words || []).map(([word, meaning], i) => <Listen key={i} text={word} audio={audio} label={word + ' · ' + meaning} />)}
@@ -1105,6 +1102,7 @@ export default function AppliedEnglish({
               speak={ctx.speak}
               context={contexts[shown]}
               lessonStep={step}
+              material={ctx.material}
             />
           )}
           {state.scenesDone && (
@@ -1225,7 +1223,7 @@ export default function AppliedEnglish({
 }
 // Supplemental daily patterns are drawn from the same 700-pattern bank as the
 // main lessons. The official scene exercises, answers and save gate stay intact.
-export function SituationPatternPractice({ day, phase, speak, context, lessonStep }) {
+export function SituationPatternPractice({ day, phase, speak, context, lessonStep, material = [] }) {
   const [open, setOpen] = useState(false);
   const count = practicePatterns(day).length;
   if (!count) return null;
@@ -1238,7 +1236,7 @@ export function SituationPatternPractice({ day, phase, speak, context, lessonSte
       <summary>আজকের সব শেখা প্যাটার্ন · {bn(count)}টি · {['শুনুন', 'মনে করুন', 'বলুন'][phase] || 'শুনুন'}</summary>
       <>
         <p>{context} পরিস্থিতিতে উপযুক্ত শেখা গঠন দিয়ে নিজের তথ্য বলুন। অন্য গঠনগুলোর জন্য সংশ্লিষ্ট নমুনা অনুসরণ করুন।</p>
-        <DailyPatternPractice day={day} step={mode} speak={speak} compact />
+        <DailyPatternPractice day={day} step={mode} speak={speak} compact material={material} />
       </>
     </details>
   );

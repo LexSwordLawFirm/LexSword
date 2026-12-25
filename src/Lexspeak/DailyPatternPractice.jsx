@@ -4,10 +4,25 @@ import {practicePatterns} from './patternPractice';
 import {patternListeningLayout,requiredForPattern} from './patternListeningLayout';
 import VoiceAnswer from './VoiceAnswer';
 import { patternKey } from './dailyMaterial';
+import SituationPatternLesson from './SituationPatternLesson';
 import './dailyPatternPractice.css';
 
 const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 const normal=s=>String(s||'').toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z0-9' ]+/g,' ').replace(/\s+/g,' ').trim();
+
+function SituationPatternLessons({material=[],speak,compact=false}) {
+  const scenes=material.filter(item=>item?.scene&&item.pattern&&((item.examples||[]).length));
+  if(!scenes.length)return null;
+  return <section className="dpp-situation-lessons" aria-label="আজকের তিনটি পরিস্থিতির প্যাটার্ন">
+    <header><h3>আজকের পরিস্থিতির প্যাটার্ন ও বাক্য</h3>
+      <p>প্রতিটি পরিস্থিতিতে কী বলতে হবে, কোন গঠন ব্যবহার করবেন এবং নিজের তথ্য বসিয়ে কীভাবে বাক্য তৈরি করবেন—তা শিখুন।</p>
+    </header>
+    {scenes.map((scene,i)=><details key={scene.id||i} className="ls-exercise-card dpp-card" open={i===0}>
+      <summary><b>{scene.title||`পরিস্থিতি ${bn(i+1)}`}</b> · <span lang="en">{scene.pattern}</span></summary>
+      <SituationPatternLesson scene={{...scene,lines:scene.examples}} speak={speak} compact={compact}/>
+    </details>)}
+  </section>;
+}
 
 // The learner explicitly presses a listening control for new sentences. Existing
 // custom audio wins; the existing device voice is allowed when no clip exists.
@@ -43,9 +58,10 @@ function LearnCard({p,i,speak,required,requiredItems,renderRequiredRow}) {
 
 export function DailyPatternPanel({day,speak,requiredRows,renderRequiredRow,renderRequired,material=[],sceneSpeak}) {
   const patterns=useMemo(()=>practicePatterns(day),[day]);
-  if(!patterns.length)return null;
+  if(!patterns.length&&!material.some(item=>item?.scene&&item.pattern))return null;
   return <section id={'daily-patterns-'+day} className="ls-step-panel dpp" aria-label="আজকের প্যাটার্ন">
     <header><h2>আজকের Sentence Patterns</h2><p>দিন {bn(day)} · {bn(new Set(patterns.map(p=>patternKey(p.displayPattern||p.pattern)).filter(Boolean)).size)}টি প্যাটার্ন</p><p>উদাহরণগুলো শুনে বলুন। ইঙ্গিতের শব্দ বা চাংক দিয়ে নিজের বাক্য বলুন; দরকার হলে নমুনা খুলুন। মূল পাঠের বাধ্যতামূলক বাক্যগুলো সম্পূর্ণ শুনুন। নতুন বাক্যের জন্য ডিভাইসের ইংরেজি কণ্ঠ ব্যবহৃত হতে পারে।</p></header>
+    <SituationPatternLessons material={material} speak={sceneSpeak||speak}/>
     <div className="dpp-grid">{patterns.map((p,i)=><LearnCard key={p.id} {...{p,i,speak,renderRequiredRow}} requiredItems={requiredRows?requiredForPattern(p,requiredRows):[]} required={requiredRows?null:renderRequired?.(p)}/>)}</div>
   </section>;
 }
@@ -134,9 +150,10 @@ function Write({r,speak,prompt}) {
 export function DailyPatternPractice({day,step,speak,compact=false,material=[],sceneSpeak}) {
   const patterns=useMemo(()=>practicePatterns(day),[day]);
   const all=useMemo(()=>patterns.flatMap(p=>p.examples.map(r=>({...r,patternId:p.id}))),[patterns]);
-  if(!patterns.length||!instructions[step])return null;
+  if((!patterns.length&&!material.some(item=>item?.scene&&item.pattern))||!instructions[step])return null;
   return <section className={'ls-step-panel dpp '+(compact?'dpp-compact':'')} aria-label={headings[step]}>
     <header><h2>{headings[step]} · {bn(new Set(patterns.map(p=>patternKey(p.displayPattern||p.pattern)).filter(Boolean)).size)}টি</h2><p>{instructions[step]}</p>{step!==7&&<small>অনুশীলনটি মূল সার্ভার-যাচাইয়ের অতিরিক্ত; নিচের বাধ্যতামূলক ধাপও সম্পন্ন করুন।</small>}</header>
+    <SituationPatternLessons material={material} speak={sceneSpeak||speak} compact={compact}/>
     <div className="dpp-grid">{patterns.map((p,i)=><article className="ls-exercise-card dpp-card" key={p.id} data-pattern-id={p.id}>
       <CardHeading {...{p,i}}/>
       {[5,11].includes(step)&&p.formula!==p.displayPattern&&<p className="dpp-frame">{p.formula}</p>}
