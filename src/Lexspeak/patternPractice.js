@@ -137,6 +137,30 @@ const overrides={
  'supp-01-4':{trigger:'কোনো কাজকে কী সহজ, কঠিন বা মজার করে তা জানতে।',formula:'What makes + [কাজ+ing] + [কেমন]?',smartTip:'এখানে কাজের নাম হিসেবে speaking, cooking-এর মতো -ing রূপ দিন। What makes-এর পরে বস্তু বা ব্যক্তি দিয়েও অন্য প্রশ্ন করা যায়।'},
  'daily-5-3':{trigger:'অতিথিকে পরিবারের বা পরিচিত কোনো ব্যক্তির সঙ্গে পরিচয় করিয়ে দিতে।',formula:'Meet my + [ব্যক্তি]',smartTip:'my থাকলে a বসাবেন না: Meet my brother, Meet my a brother নয়।'},
 };
+
+function situationFor(row, trigger, index) {
+  const bn=String(row.translationBn||'');
+  if(/নাম|পরিচয়|শিক্ষার্থী|পেশা/.test(bn)) return 'নতুন কারও সঙ্গে পরিচিত হওয়ার সময়।';
+  if(/কেমন|কত|কোথায়|কখন|কেন|কি\s/.test(bn)) return 'কোনো তথ্য জানতে বা প্রশ্ন করতে হলে।';
+  if(/ধন্যবাদ|সাহায্য|সহযোগিতা/.test(bn)) return 'কেউ সাহায্য করলে বা উপকার করলে।';
+  if(/দয়া করে|অনুগ্রহ|অপেক্ষা করুন|বলুন/.test(bn)) return 'ভদ্রভাবে অনুরোধ বা নির্দেশ দিতে হলে।';
+  if(/দুঃখিত|ক্ষমা|ভুল/.test(bn)) return 'ভুল হলে বা কারও কাছে দুঃখ প্রকাশ করতে হলে।';
+  if(/চাই|ইচ্ছা|দরকার|প্রয়োজন/.test(bn)) return 'নিজের ইচ্ছা বা প্রয়োজন জানাতে হলে।';
+  if(/যাব|গিয়েছিলাম|থাকব|ভ্রমণ/.test(bn)) return 'যাতায়াত বা ভ্রমণের কথা বলতে হলে।';
+  if(/আছে|রয়েছে|হয়েছে/.test(bn)) return 'কোনো অবস্থা বা তথ্য বর্ণনা করতে হলে।';
+  return `${trigger.replace(/[।]+$/,'')} — এমন পরিস্থিতিতে।`;
+}
+function makeMemoryTips(source, smartTip, pattern) {
+  const parts=String(source||'').split(/(?<=।)\s+/).map(x=>x.trim()).filter(Boolean);
+  const tips=[];
+  const add=x=>{if(x&&!tips.some(t=>t.toLowerCase()===x.toLowerCase()))tips.push(x);};
+  add(String(smartTip||'').trim());
+  parts.forEach(add);
+  if(/…|\.{3,}|\[/.test(String(pattern||''))) add('ফাঁকা অংশে নিজের জীবনের সঠিক ব্যক্তি, জায়গা, সময় বা কাজ বসিয়ে বাক্যটি বলুন।');
+  if(tips.length<2) add('প্রথমে নমুনাটি শুনুন, তারপর না দেখে ২–৩ বার জোরে বলুন।');
+  return tips.slice(0,2);
+}
+
 const cache=new Map();
 export function practicePatterns(day) {
   day=Number(day);
@@ -209,8 +233,18 @@ export function practicePatterns(day) {
     const drillWords=drillModels.map((r,i)=>({chunk:frame.chunks[i],...r}));
     const o=overrides[p.id]||{};
     const easy=t=>day<=60?t.replace(/বিশেষণ/g,'কেমন বোঝানো শব্দ').replace(/গণনাযোগ্য/g,'গোনা যায় এমন').replace(/বহুবচন/g,'একাধিক বোঝানো রূপ').replace(/মূল ক্রিয়া/g,'কাজের সাধারণ রূপ').replace(/ক্রিয়ার/g,'কাজের শব্দের').replace(/ক্রিয়ায়/g,'কাজের শব্দে').replace(/ক্রিয়া/g,'কাজের শব্দ'):t;
-    return {...p,trigger:easy(o.trigger||trigger),formula:o.formula||formula,smartTip:easy(o.smartTip||smartTip),
-      examples,gapRows,drillWords,drillFrame:frame,displayPattern:core?p.pattern.replace(/\s*\(on the phone\)/i,''):(o.formula||simpleFormula(p.pattern))};
+    const finalTrigger=easy(o.trigger||trigger);
+    const finalFormula=o.formula||formula;
+    const finalTip=easy(o.smartTip||smartTip);
+    const enrichedExamples=examples.map((row,index)=>({...row,situation:situationFor(row,finalTrigger,index)}));
+    const enrichedDrills=drillWords.map(row=>({...row,situation:'নিচের চাংকটি বসিয়ে পুরো বাক্যটি তৈরি করুন।'}));
+    const memoryTips=makeMemoryTips(p.meaningBn,finalTip,p.pattern);
+    const introduction=core
+      ? `${l.title} নিয়ে কথা বলার সময় এই প্যাটার্নটি কাজে লাগে। ${p.meaningBn}`
+      : `${p.meaningBn}`;
+    return {...p,introduction,trigger:finalTrigger,formula:finalFormula,smartTip:finalTip,memoryTips,
+      examples:enrichedExamples,gapRows:gapRows.map((row,index)=>({...row,situation:enrichedExamples[index]?.situation||''})),
+      drillWords:enrichedDrills,drillFrame:frame,displayPattern:core?p.pattern.replace(/\s*\(on the phone\)/i,''):(o.formula||simpleFormula(p.pattern))};
   });
   cache.set(day,result);return result;
 }
