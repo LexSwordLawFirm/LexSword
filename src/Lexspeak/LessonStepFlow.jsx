@@ -86,6 +86,63 @@ function WordDiff({ text, model }) {
     </p>
   );
 }
+function PreviousDayWarmup({ day, speak, onComplete, material = [], materialReady = true, materialError = '' }) {
+  const previousDay = day - 1;
+  const previous = lessonAt(previousDay);
+  if (!previous) return null;
+  return (
+    <section className="ls-exercise-card space-y-4" aria-label="আগের দিনের পাঠ পুনরালোচনা">
+      <div>
+        <p className="text-sm font-semibold text-emerald-700">প্রথম অংশ · আগের দিনের পাঠ</p>
+        <h3 className="text-lg font-bold">দিন {previousDay} · {previous.title}</h3>
+        <p>আজকের রিকল শুরু করার আগে গতকাল শেখা সব প্যাটার্ন, শব্দ, চাংক ও বাক্য আবার পড়ুন এবং অডিও শুনুন। প্রতিটি বাক্যের সঙ্গে বাংলা অর্থ মিলিয়ে নিন।</p>
+      </div>
+      <div className="space-y-2">
+        <h4 className="font-semibold">গতকালের মূল প্যাটার্ন</h4>
+        {(previous.patterns || []).map((pattern, i) => (
+          <div className="m4-panel" key={pattern}>
+            <b lang="en">{pattern}</b>
+            {previous.patternExplanations?.[i] && <p>{previous.patternExplanations[i]}</p>}
+          </div>
+        ))}
+      </div>
+      <div className="space-y-2">
+        <h4 className="font-semibold">গতকালের Vocabulary ও বাক্য · {previous.rows.length}টি</h4>
+        {previous.rows.map((row, i) => (
+          <div className="m4-panel space-y-1" key={row.en || i}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <b lang="en">{row.word}</b>
+              <span>{row.meaning}</span>
+              <Hear text={row.word} speak={speak}>শব্দ শুনুন</Hear>
+            </div>
+            <p lang="en">{row.en}</p>
+            <p className="text-sm">{row.bn}</p>
+            <Hear text={row.en} speak={speak}>সম্পূর্ণ বাক্য শুনুন</Hear>
+          </div>
+        ))}
+      </div>
+      <div className="space-y-2">
+        <h4 className="font-semibold">গতকালের অতিরিক্ত প্যাটার্ন, উদাহরণ ও Chunk</h4>
+        <ReadListenBoundary key={'previous-patterns-' + previousDay}>
+          <DailyPatternPractice day={previousDay} step={7} speak={speak} compact material={material} />
+        </ReadListenBoundary>
+        <ReadListenBoundary key={'previous-words-' + previousDay}>
+          <DailyPatternPractice day={previousDay} step={8} speak={speak} compact material={[]} />
+        </ReadListenBoundary>
+        {!materialReady && <p className="ls3-note">আগের দিনের পরিস্থিতির পাঠ লোড হচ্ছে…</p>}
+        {materialError && <p className="ls3-note">{materialError} মূল প্যাটার্ন, শব্দ ও বাক্যগুলো নিচে রয়েছে।</p>}
+      </div>
+      <div className="m4-panel space-y-2">
+        <b>নিজেকে যাচাই করুন</b>
+        <p>গতকালের প্যাটার্নগুলো একবার না দেখে মনে করার চেষ্টা করুন। শব্দগুলোর অর্থ বলুন এবং উদাহরণ বাক্যগুলো নিজে পড়ে তারপর অডিওর সঙ্গে মিলিয়ে নিন।</p>
+        <button type="button" className="ls-primary" disabled={!materialReady} onClick={onComplete}>
+          আগের দিনের পাঠ পড়েছি ও শুনেছি · আজকের রিকল শুরু করুন <ChevronRight size={16} />
+        </button>
+      </div>
+    </section>
+  );
+}
+
 function Test({ items, form, put, set, speak, feedback }) {
   const a = form.a || {};
   // Shuffle presentation only. Draft and answer keys always keep the original indices.
@@ -201,7 +258,25 @@ export default function LessonStepFlow({
     }).catch(()=>{if(live)setMaterialState({day:sourceDay,data:null,error:'পরিস্থিতির পূর্ণ পাঠ লোড হয়নি।'})});
     return ()=>{live=false};
   },[sourceDay,!!review,materialRetry]);
+  const [previousMaterialState,setPreviousMaterialState]=useState({day:null,data:null,error:''});
+  useEffect(()=>{
+    if(review || step!==1 || day<=1) return;
+    let live=true;
+    const previousDay=day-1;
+    setPreviousMaterialState({day:previousDay,data:null,error:''});
+    materialApi.current(String(previousDay),0,{dailyMaterial:true}).then(data=>{
+      if(!live)return;
+      if(Number(data?.day)!==previousDay||!Array.isArray(data.scenes)||data.scenes.length!==3) throw Error('Incomplete previous lesson material');
+      setPreviousMaterialState({day:previousDay,data,error:''});
+    }).catch(()=>{
+      if(live)setPreviousMaterialState({day:previousDay,data:null,error:'আগের দিনের পরিস্থিতির অংশটি এখন লোড করা যায়নি।'});
+    });
+    return ()=>{live=false;};
+  },[day,step,!!review,materialRetry]);
   const material=React.useMemo(()=>review?[]:dailyMaterial(sourceDay,materialState.day===sourceDay?materialState.data:null),[sourceDay,materialState,!!review]);
+  const previousMaterial=React.useMemo(()=>day<=1?[]:dailyMaterial(day-1,previousMaterialState.day===day-1?previousMaterialState.data:null),[day,previousMaterialState]);
+  const previousMaterialReady=day<=1 || previousMaterialState.day===day-1;
+  const previousMaterialError=previousMaterialState.day===day-1?previousMaterialState.error:'';
   const situationAudio=useSituationAudio(sourceDay,speed);
   const sceneSpeak=(text,done,failed,rate)=>situationAudio.has(text) ? situationAudio.play(text,done,rate) : speak(text,done,failed,rate,true);
 
@@ -261,8 +336,9 @@ export default function LessonStepFlow({
     panel.current?.scrollIntoView({ block: 'start' });
   }
   const complete = !current || (gate?.step === step && gate.ready);
+  const recallWarmupDone = step !== 1 || day <= 1 || f.priorDayReviewed === true;
   const ready = questions
-    ? questions.every((q, i) => a[i] != null && (!q.audioText || f['heard' + i] === true))
+    ? recallWarmupDone && questions.every((q, i) => a[i] != null && (!q.audioText || f['heard' + i] === true))
     : step === 7
       ? studio?.stage === 5
       : step === 2 ||
@@ -433,13 +509,16 @@ export default function LessonStepFlow({
         <fieldset disabled={busy || !!score?.passed} className="space-y-4 min-w-0">
           {!review && !current && step === 3 && <ExtraGap ctx={ctx} f={f} change={change} />}
           {!review && !current && step === 5 && <Writing ctx={ctx} f={f} change={change} />}
-          {!review && step > 0 && step < 7 && <ReadListenBoundary key={scope+'-patterns-'+step}><DailyPatternPractice day={day} step={step} speak={speak} material={material} sceneSpeak={sceneSpeak}/></ReadListenBoundary>}
+          {!review && step > 0 && step < 7 && (step !== 1 || day === 1 || f.priorDayReviewed) && <ReadListenBoundary key={scope+'-patterns-'+step}><DailyPatternPractice day={day} step={step} speak={speak} material={material} sceneSpeak={sceneSpeak}/></ReadListenBoundary>}
           {!review && step === 7 && !(gate?.step === 7 && (gate.ready || !current)) && <ReadListenBoundary key={scope+"-studio-patterns"}><DailyPatternPractice day={day} step={7} speak={speak} material={material} sceneSpeak={sceneSpeak}/></ReadListenBoundary>}
-          {(review || step !== 0) && appliedPractice}
+          {(review || step !== 0) && (step !== 1 || day === 1 || f.priorDayReviewed) && appliedPractice}
           {!review && step === 7 && gate?.step === 7 && (gate.ready || !current) && (
             <FinalStudio key={scope} {...{ ctx, scope, mastery, speed, current }} scenes={gate.scenes} book={gate.book} onStatus={setStudio} />
           )}
-          {questions ? (
+          {!review && step === 1 && day > 1 && !f.priorDayReviewed && (
+            <PreviousDayWarmup day={day} speak={speak} material={previousMaterial} materialReady={previousMaterialReady} materialError={previousMaterialError} onComplete={() => change({ priorDayReviewed: true })} />
+          )}
+          {questions && (step !== 1 || day === 1 || f.priorDayReviewed) ? (
             <Test
               items={questions}
               form={f}
@@ -448,6 +527,8 @@ export default function LessonStepFlow({
               speak={speak}
               feedback={!!score || (!review && step === 4) || !current}
             />
+          ) : questions ? (
+            <p className="ls3-note">আগের দিনের পাঠ পড়া ও শোনা শেষ হলে আজকের রিকল প্রশ্নগুলো খুলবে।</p>
           ) : step === 0 ? (
             <>
               {day === 1 && (
