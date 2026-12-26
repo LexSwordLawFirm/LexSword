@@ -230,3 +230,31 @@
   .lscv-builder button.lscv-target-reveal{justify-self:start}
   .lscv-builder .lscv-record-actions>button{width:100%}
 }
+
+/* Writing only: compact, keyboard-accessible collapsible vocabulary bank. */
+.lscv-builder .lscv-wordbank-toggle{display:block;border:1px solid #c8dedb;border-radius:16px;background:#fff;overflow:hidden;box-shadow:0 3px 12px #183c4010}
+.lscv-builder .lscv-wordbank-summary{list-style:none;display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;background:#f3f8f7;color:#163c43;min-height:54px}
+.lscv-builder .lscv-wordbank-summary::-webkit-details-marker{display:none}
+.lscv-builder .lscv-wordbank-summary:hover{background:#e8f3f0}
+.lscv-builder .lscv-wordbank-summary:focus-visible{outline:2px solid #16786c;outline-offset:-3px}
+.lscv-builder .lscv-wordbank-symbol{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#dcefe9;color:#12645b;flex-shrink:0}
+.lscv-builder .lscv-wordbank-summary-text{display:grid;gap:2px;flex:1;min-width:0}
+.lscv-builder .lscv-wordbank-summary-text strong{font-size:1rem;line-height:1.45}
+.lscv-builder .lscv-wordbank-summary-text small{color:#526b70;font-size:.82rem}
+.lscv-builder .lscv-toggle-chevron{flex-shrink:0;color:#14665d;transition:transform .18s ease}
+.lscv-builder .lscv-wordbank-toggle[open] .lscv-toggle-chevron{transform:rotate(180deg)}
+.lscv-builder .lscv-wordbank-toggle:not([open]) .lscv-toggle-open,.lscv-builder .lscv-wordbank-toggle[open] .lscv-toggle-closed,.lscv-builder .lscv-wordbank-toggle:not([open])>.lscv-wordbank-content{display:none}
+.lscv-builder .lscv-wordbank-content{padding:14px;border-top:1px solid #dce9e6;display:grid;gap:12px}
+.lscv-builder .lscv-word-label-static{display:flex;align-items:center;justify-content:center;gap:6px;padding:14px 8px;min-height:58px;text-align:center;line-height:1.5;color:#193b49;flex:1;overflow-wrap:anywhere}
+.lscv-builder .lscv-wordcard.is-detected{border-color:#46a393;background:#eaf7f1}
+.lscv-builder .lscv-wordcard.is-detected .lscv-word-label-static{color:#14634f}
+.lscv-builder .lscv-detected-chips{display:flex;flex-wrap:wrap;gap:6px}
+.lscv-builder .lscv-detected-chips>span{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid #bbdfd1;border-radius:8px;background:#e5f5ed;color:#125d49;font-size:.85rem;font-weight:600;overflow-wrap:anywhere}
+.lscv-builder .lscv-match-summary{display:flex;align-items:flex-start;gap:10px;border:1px solid #c6e2da;border-radius:12px;background:#eff8f4;color:#195e51;padding:12px 14px}
+.lscv-builder .lscv-match-summary>svg{flex-shrink:0;margin-top:3px}
+.lscv-builder .lscv-match-summary>div{display:grid;gap:4px}
+.lscv-builder .lscv-match-summary small{color:#486a65;line-height:1.6}
+@media(max-width:520px){.lscv-builder .lscv-wordbank-summary{gap:8px;padding:11px 9px}.lscv-builder .lscv-wordbank-symbol{width:32px;height:32px}.lscv-builder .lscv-wordbank-summary-text strong{font-size:.9rem}.lscv-builder .lscv-wordbank-content{padding:8px}.lscv-builder .lscv-word-label-static{font-size:.9rem}.lscv-builder .lscv-wordbank-count{white-space:nowrap;font-size:.75rem}}
+@media(prefers-reduced-motion:reduce){.lscv-builder .lscv-toggle-chevron{transition:none}}
+.lscv-builder .lscv-wordbank-count{flex-shrink:0;border:1px solid #c2dfd6;border-radius:999px;background:#e5f3ed;color:#176151;font-size:.8rem;font-weight:600;padding:5px 9px;white-space:nowrap}
+@media(max-width:380px){.lscv-builder .lscv-wordbank-symbol{display:none}.lscv-builder .lscv-wordbank-count{padding:4px 6px}}

@@ -483,7 +483,7 @@ export default function LessonStepFlow({
     : 'চর্চা লোড করুন বা Vocabulary শেষ করে মূল চর্চা খুলুন।';
   const checks=[];
   if (!review) checks.push({id:'vocab',title:step===5?'৩০টি শব্দ দিয়ে নিজস্ব বাক্য':vocabGate?.catchup?'দিনের প্রথম Vocabulary চর্চা':'Vocabulary পরীক্ষা',done:vocabReady,
-    detail:step===5?(vocabReady?'৬০টি নিজস্ব বাক্য ও রেকর্ডিং সম্পন্ন।':bn(vocabGate?.done??0)+'/৩০টি শব্দ সম্পন্ন · দুটি বাক্য ও রেকর্ডিং আবশ্যক।'):vocabReady?'পরীক্ষার সব উত্তর সঠিক।':vocabGate?.catchup&&vocabGate?.phase==='done'?'বর্তমান ধাপের Vocabulary চর্চায় যান বাটন চাপুন।':vocabGate?.total?bn(vocabGate.done??0)+'/'+bn(vocabGate.total)+'টি সঠিক · বাকি প্রশ্ন শেষ করুন।':'প্রথম অনুচ্ছেদ বা এই ধাপের Vocabulary পরীক্ষা শেষ করুন।',go:jump(vocabAnchor)});
+    detail:step===5?(vocabReady?'সব ৩০টি শব্দের বাক্য ও রেকর্ডিং সম্পন্ন।':bn(vocabGate?.done??0)+'/৩০টি শব্দ সম্পন্ন · দুটি বাক্য ও রেকর্ডিং আবশ্যক।'):vocabReady?'পরীক্ষার সব উত্তর সঠিক।':vocabGate?.catchup&&vocabGate?.phase==='done'?'বর্তমান ধাপের Vocabulary চর্চায় যান বাটন চাপুন।':vocabGate?.total?bn(vocabGate.done??0)+'/'+bn(vocabGate.total)+'টি সঠিক · বাকি প্রশ্ন শেষ করুন।':'প্রথম অনুচ্ছেদ বা এই ধাপের Vocabulary পরীক্ষা শেষ করুন।',go:jump(vocabAnchor)});
   checks.push({id:'core',title:step===2?'মূল শ্যাডোয়িং চর্চা':'বাধ্যতামূলক মূল চর্চা',done:coreReady,detail:coreDetail,go:jump(anchor)});
   if(step===2&&!review){
     checks.push({id:'patterns',title:'প্রতিটি প্যাটার্নের তিনটি বাক্য',done:ready===true,
@@ -495,7 +495,7 @@ export default function LessonStepFlow({
   }else if(step===7){
     checks.push({id:'studio',title:'স্টুডিওর পাঁচটি কাজ',done:ready===true,detail:bn(studio?.stage??0)+'/৫ · বক্তব্য, স্বমূল্যায়ন ও তিনটি রোল-প্লে চর্চা।',go:jump(studioAnchor)});
   }else if(step===5){
-    checks.push({id:'main',title:'৩০টি শব্দ/চাংক দিয়ে বাক্য তৈরি ও রেকর্ড',done:vocabReady,detail:bn(vocabGate?.done??0)+'/'+bn(vocabGate?.total??30)+'টি সম্পন্ন · প্রতিটি শব্দে দুটি বাক্য ও রেকর্ডিং আবশ্যক।',go:jump(vocabAnchor)});
+    checks.push({id:'main',title:'৩০টি শব্দ/চাংক দিয়ে বাক্য তৈরি ও রেকর্ড',done:vocabReady,detail:bn(vocabGate?.done??0)+'/'+bn(vocabGate?.total??30)+'টি সম্পন্ন · প্রতি চেষ্টায় দুটি বাক্য ও রেকর্ডিং আবশ্যক।',go:jump(vocabAnchor)});
   }else{
     const doneCount=rows.filter((r,i)=>step===0 ? a[i]===true : step===3 ? normal(a[i]||'')===l.fills[i].answer&&(!focused||f['check'+i]===true) : step===5 && a[i]?.seen && heard(a[i].text,r.en)).length;
     checks.push({id:'main',title:step===0?'আজকের প্যাটার্ন ও মূল বাক্য':'শূন্যস্থান পূরণ',done:ready===true,detail:step===0?bn(practicePatterns(day).filter(p=>f.patternStudy?.[p.id]===true).length)+'/'+bn(practicePatterns(day).length)+'টি প্যাটার্ন · '+bn(doneCount)+'/'+bn(rows.length)+'টি মূল বাক্য':bn(doneCount)+'/'+bn(rows.length)+'টি সম্পন্ন।',go:jump(mainAnchor)});
