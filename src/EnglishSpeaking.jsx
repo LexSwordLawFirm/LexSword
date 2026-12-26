@@ -337,11 +337,20 @@ function Academy({ user, onBack }) {
     const p = { ...data, uid: user.id };
     // Review submissions can also be step zero, but stay on their original grader.
     const listening = p_op === 'submit' && p.step === 0 && /^[1-9][0-9]{0,2}$/.test(String(p.scope));
+    const shadowing = p_op === 'submit' && p.step === 2 && /^[1-9][0-9]{0,2}$/.test(String(p.scope));
     const { error, data: answer } = listening
       ? await supabase.rpc('lexspeak_learn10', { p })
-      : await supabase.rpc('lexspeak_v3', { p_op, p });
+      : shadowing
+        ? await supabase.rpc('lexspeak_shadow_finish_v1', { p })
+        : await supabase.rpc('lexspeak_v3', { p_op, p });
     if (error) {
       const reason = error.message;
+      if (shadowing && /lexspeak_shadow_finish_v1|schema cache/i.test(reason))
+        throw new Error('শ্যাডোয়িং আপডেটের SQL ০১–০৭ চালিয়ে আবার চেষ্টা করুন।');
+      if (/Pattern shadowing pending/i.test(reason))
+        throw new Error('প্রতিটি প্যাটার্নের বাকি বাক্যের শোনা, বলা ও রেকর্ড যাচাই সম্পন্ন করুন।');
+      if (/Shadowing core pending/i.test(reason))
+        throw new Error('মূল শ্যাডোয়িং চর্চার সার্ভার রেকর্ড এখনও সম্পন্ন নয়। মূল চর্চার অগ্রগতি আবার লোড করুন।');
       if (/Context vocabulary pending/i.test(reason))
         throw new Error('এই ধাপের Vocabulary পরীক্ষায় সবগুলো উত্তর সঠিক করে আবার সেভ করুন।');
       if (/Mastery tasks pending|Reload recorded work/.test(reason))

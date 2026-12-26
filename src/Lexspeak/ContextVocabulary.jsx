@@ -126,7 +126,7 @@ function ActiveVocabulary({day,step,uid,speak,onStatus,optional=false,catchup=fa
       if(action==='get'||action==='start'||action==='retry'){
         setAnswers({});setHeard({});setIndex(0);setAudioError('');
       }
-      status.current?.({day,step,ready:data.passed===true});
+      status.current?.({day,step,ready:data.passed===true,done:data.mastered,total:data.total,phase:data.phase});
       if(catchup&&action==='get'&&data.passed===true)onContinue?.();
       if(action!=='get')requestAnimationFrame(()=>top.current?.scrollIntoView({block:'start',behavior:'smooth'}));
     }catch(e){
@@ -233,7 +233,7 @@ function CurrentVocabulary(props) {
   // A learner who began the day before this upgrade must study the article
   // once before the vocabulary in a later current step is tested.
   if(!introDone&&props.step>0)return <ActiveVocabulary key="intro" {...props} step={0}
-    catchup onStatus={undefined} onContinue={()=>setIntroDone(true)}/>;
+    catchup onStatus={v=>props.onStatus?.({...v,step:props.step,ready:false,catchup:true})} onContinue={()=>setIntroDone(true)}/>;
   return <ActiveVocabulary key={'current-'+props.step} {...props}/>;
 }
 export default function ContextVocabulary({current,...props}) {

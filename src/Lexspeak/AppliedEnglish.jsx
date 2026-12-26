@@ -928,9 +928,9 @@ export default function AppliedEnglish({
   const saved = state?.saved;
   useEffect(() => {
     if (current || (!review && step === 7))
-      onStatus({ ready: done, label: !review && step === 7 && done ? 'আগের বাধ্যতামূলক চর্চা সম্পন্ন' : label, step, saved,
+      onStatus({ ready: done, label: !review && step === 7 && done ? 'আগের বাধ্যতামূলক চর্চা সম্পন্ন' : label, step, saved, doneCount:state?.pos, totalCount:state?.route?.length,
         ...(!review && step === 7 ? { book: state?.book, scenes: state?.scenes } : {}) });
-  }, [step, current, done, label, onStatus, saved, review, state?.book, state?.scenes]);
+  }, [step, current, done, label, onStatus, saved, review, state?.book, state?.scenes, state?.pos, state?.route?.length]);
   const scroll = () => requestAnimationFrame(() => anchor.current?.scrollIntoView({ block: 'start' }));
   const sync = React.useCallback(
     async (action = null) => {
@@ -1155,7 +1155,7 @@ export default function AppliedEnglish({
               : step === 0
                 ? 'তিনটি পরিস্থিতি সম্পন্ন। মূল পাঠের দশটি বাক্যে টিক থাকলে এখন সেভ করে এগিয়ে যান।'
                 : step === 2
-                  ? 'এবার নিচে সেভ করে এগিয়ে যান।'
+                  ? 'মূল শ্যাডোয়িং সম্পন্ন। বাকি প্যাটার্ন ও Vocabulary চর্চা শেষ হলে নিচে সেভ করে এগিয়ে যান।'
                   : 'মূল কাজগুলো শেষ করে জমা দিন।'}
           </p>
           {exam != null && (

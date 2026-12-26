@@ -20,6 +20,7 @@ import { assess } from './fluencyProgress';
 import AppliedEnglish from './AppliedEnglish';
 import VoiceAnswer from './VoiceAnswer';
 import ContextVocabulary from './ContextVocabulary';
+import PatternShadowing, {StepCompletionChecklist} from './PatternShadowing';
 import { stopAudio } from './audioSession';
 import { normal, recallFor, reviewFor } from './lexspeakCurriculum';
 import { inspectStudioClip } from './studioRules';
@@ -244,8 +245,10 @@ export default function LessonStepFlow({
   const [step, go] = useState(review ? 0 : (initialStep ?? (n === 8 ? 0 : n)));
   const [gate, status] = useState(null);
   const [vocabGate, setVocabGate] = useState(null);
+  const [patternGate, setPatternGate] = useState(null);
   const [studio, setStudio] = useState(null);
   const anchor = useRef(null);
+  const vocabAnchor = useRef(null), patternAnchor = useRef(null), mainAnchor = useRef(null), studioAnchor = useRef(null);
   const [forms, update] = useState(entry.forms || {}),
     [busy, wait] = useState(false),
     [notice, notify] = useState(''),
@@ -346,7 +349,7 @@ export default function LessonStepFlow({
     };
   }, []);
   function navigate(j) {
-    if (j !== step) { status(null); setStudio(null); setVocabGate(null); }
+    if (j !== step) { status(null); setStudio(null); setVocabGate(null); setPatternGate(null); }
     stopAudio();
     go(j);
     notify('');
@@ -363,7 +366,7 @@ export default function LessonStepFlow({
     : step === 7
       ? studio?.stage === 5
       : step === 2
-        ? rows.every((r, i) => shadowDone(a[i], r))
+        ? patternGate?.day === day && patternGate.ready === true
         : rows.every((r, i) =>
           step === 0
             ? a[i] === true
@@ -421,6 +424,7 @@ export default function LessonStepFlow({
           await refresh(true);
         } else notify('দিন সম্পন্ন হয়নি। সার্ভারের যাচাই আবার পরীক্ষা করুন।');
       } else {
+        if (!res.passed) { notify('সার্ভারের যাচাই সম্পন্ন হয়নি। নিচের বাকি কাজগুলো পরীক্ষা করে আবার সেভ করুন।'); return; }
         if (step === 5)
           track({
             items: rows.map((r, i) => ({
@@ -473,6 +477,29 @@ export default function LessonStepFlow({
       </button>
     </div>
   );
+  const jump = ref => () => (ref.current || vocabAnchor.current || panel.current)?.scrollIntoView({block:'start',behavior:'smooth'});
+  const bn = value => String(value).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
+  const coreReady=gate?.step===step&&gate.ready===true;
+  const coreDetail=gate?.step===step
+    ? (gate.totalCount!=null?bn(gate.doneCount??0)+'/'+bn(gate.totalCount)+'টি চর্চা · ':'')+(gate.ready?'সার্ভারে সেভ হয়েছে।':gate.label)
+    : 'চর্চা লোড করুন বা Vocabulary শেষ করে মূল চর্চা খুলুন।';
+  const checks=[];
+  if (!review) checks.push({id:'vocab',title:vocabGate?.catchup?'দিনের প্রথম Vocabulary চর্চা':'Vocabulary পরীক্ষা',done:vocabReady,
+    detail:vocabReady?'পরীক্ষার সব উত্তর সঠিক।':vocabGate?.catchup&&vocabGate?.phase==='done'?'বর্তমান ধাপের Vocabulary চর্চায় যান বাটন চাপুন।':vocabGate?.total?bn(vocabGate.done??0)+'/'+bn(vocabGate.total)+'টি সঠিক · বাকি প্রশ্ন শেষ করুন।':'প্রথম অনুচ্ছেদ বা এই ধাপের Vocabulary পরীক্ষা শেষ করুন।',go:jump(vocabAnchor)});
+  checks.push({id:'core',title:step===2?'মূল শ্যাডোয়িং চর্চা':'বাধ্যতামূলক মূল চর্চা',done:coreReady,detail:coreDetail,go:jump(anchor)});
+  if(step===2&&!review){
+    checks.push({id:'patterns',title:'প্রতিটি প্যাটার্নের তিনটি বাক্য',done:ready===true,
+      detail:patternGate?.total?bn(patternGate.done??0)+'/'+bn(patternGate.total)+'টি বাক্য · '+(ready?'সেভ হয়েছে।':'ধীরে শুনুন, ছন্দে বলুন ও রেকর্ড শুনে সেভ করুন।'):'প্যাটার্ন চর্চা লোড করুন।',go:jump(patternAnchor)});
+  }else if(questions){
+    const answeredCount=questions.filter((q,i)=>a[i]!=null&&(!q.audioText||f['heard'+i]===true)).length;
+    if(step===1&&day>1&&!review)checks.push({id:'warmup',title:'আগের দিনের পাঠ পুনরালোচনা',done:recallWarmupDone,detail:recallWarmupDone?'সম্পন্ন।':'গতকালের পাঠ পড়ে ও শুনে নিশ্চিত করুন।',go:jump(mainAnchor)});
+    checks.push({id:'main',title:'মূল প্রশ্নের উত্তর',done:ready===true,detail:bn(answeredCount)+'/'+bn(questions.length)+'টি উত্তর ও প্রয়োজনীয় অডিও সম্পন্ন।',go:jump(mainAnchor)});
+  }else if(step===7){
+    checks.push({id:'studio',title:'স্টুডিওর পাঁচটি কাজ',done:ready===true,detail:bn(studio?.stage??0)+'/৫ · বক্তব্য, স্বমূল্যায়ন ও তিনটি রোল-প্লে চর্চা।',go:jump(studioAnchor)});
+  }else{
+    const doneCount=rows.filter((r,i)=>step===0?a[i]===true:step===3?normal(a[i])===l.fills[i].answer:step===5&&a[i]?.seen&&heard(a[i].text,r.en)).length;
+    checks.push({id:'main',title:step===0?'দশটি মূল বাক্য শুনুন':step===3?'শূন্যস্থান পূরণ':'দশটি মূল বাক্য লিখুন',done:ready===true,detail:bn(doneCount)+'/'+bn(rows.length)+'টি সম্পন্ন।',go:jump(mainAnchor)});
+  }
   return (
     <div className="ls-stepflow ls3-flow" ref={panel}>
       {!review && (
@@ -510,17 +537,19 @@ export default function LessonStepFlow({
             {!upgraded && edition === EDITION ? ' · আগের প্রশ্নে শুরু করা সেট' : ''}
           </p>
         )}
-        {!review && <ContextVocabulary key={uid + ':' + scope + ':' + step} {...{day,step,uid,speak,current}} onStatus={setVocabGate}/>}
+        {!review && <div ref={vocabAnchor} style={{scrollMarginTop:110}}><ContextVocabulary key={uid + ':' + scope + ':' + step} {...{day,step,uid,speak,current}} onStatus={setVocabGate}/></div>}
         {bar}
         {vocabReady && <fieldset disabled={busy || !!score?.passed} className="space-y-4 min-w-0">
           {!review && !current && step === 3 && <ExtraGap ctx={ctx} f={f} change={change} />}
           {!review && !current && step === 5 && <Writing ctx={ctx} f={f} change={change} />}
-          {!review && step > 0 && step < 7 && (step !== 1 || day === 1 || f.priorDayReviewed) && <ReadListenBoundary key={scope+'-patterns-'+step}><DailyPatternPractice day={day} step={step} speak={speak} material={material} sceneSpeak={sceneSpeak}/></ReadListenBoundary>}
+          {!review && step > 0 && step < 7 && (step !== 2 || !current) && (step !== 1 || day === 1 || f.priorDayReviewed) && <ReadListenBoundary key={scope+'-patterns-'+step}><DailyPatternPractice day={day} step={step} speak={speak} material={material} sceneSpeak={sceneSpeak}/></ReadListenBoundary>}
           {!review && step === 7 && !(gate?.step === 7 && (gate.ready || !current)) && <ReadListenBoundary key={scope+"-studio-patterns"}><DailyPatternPractice day={day} step={7} speak={speak} material={material} sceneSpeak={sceneSpeak}/></ReadListenBoundary>}
           {(review || step !== 0) && (step !== 1 || day === 1 || f.priorDayReviewed) && appliedPractice}
+          {!review && step === 2 && current && <div ref={patternAnchor} style={{scrollMarginTop:110}}><PatternShadowing key={scope+':shadow'} day={day} speak={speak} sceneSpeak={sceneSpeak} onStatus={setPatternGate}/></div>}
           {!review && step === 7 && gate?.step === 7 && (gate.ready || !current) && (
-            <FinalStudio key={scope} {...{ ctx, scope, mastery, speed, current }} scenes={gate.scenes} book={gate.book} onStatus={setStudio} />
+            <div ref={studioAnchor} style={{scrollMarginTop:110}}><FinalStudio key={scope} {...{ ctx, scope, mastery, speed, current }} scenes={gate.scenes} book={gate.book} onStatus={setStudio} /></div>
           )}
+          <div ref={mainAnchor} style={{scrollMarginTop:110}}/>
           {!review && step === 1 && day >= 2 && !f.priorDayReviewed && (
             <PreviousDayWarmup day={day} speak={speak} material={previousMaterial} materialReady={previousMaterialReady} materialError={previousMaterialError} onComplete={() => change({ priorDayReviewed: true })} />
           )}
@@ -854,29 +883,8 @@ export default function LessonStepFlow({
           {!review && step === 0 && <ReadListenBoundary key={scope + "-practice"}>{appliedPractice}</ReadListenBoundary>}
           {(review || step === 6) && <SpokenTest ctx={ctx} f={f} change={change} review={review} />}
         </fieldset>}
-        {current && !review && !vocabReady && <p className="ls3-note" role="status">Vocabulary চর্চার সব প্রশ্ন সঠিক হলে এই ধাপের বাকি পাঠ খুলবে।</p>}
-        {current && vocabReady && !score?.passed && (
-          <div className="m4-gate" data-ready={!!complete}>
-            <span role="status">{gate?.step === step ? gate.label : 'বাধ্যতামূলক চর্চা লোড হচ্ছে…'}</span>
-            {!complete && (
-              <button className="fp-link" onClick={() => anchor.current?.scrollIntoView({ block: 'start' })}>
-                বাকি চর্চায় যান <ChevronRight size={16} />
-              </button>
-            )}
-            {complete && !ready && (
-              <span>
-                {step === 7
-                  ? 'বক্তব্য, স্বমূল্যায়ন এবং A, B ও সম্পূর্ণ রোল-প্লে শেষ করুন।'
-                  : 'এবার মূল পাঠের বাকি কাজ শেষ করুন।'}
-              </span>
-            )}
-          </div>
-        )}
-        {notice && (
-          <p role="alert" className={warn}>
-            {notice}
-          </p>
-        )}
+        {current && !score?.passed && <StepCompletionChecklist items={checks} busy={busy} notice={notice}/>}
+        {!current && notice && <p role="alert" className={warn}>{notice}</p>}
         {bar ||
           (!current && step === 7 ? (
             <button className="ls-primary" onClick={() => refresh(true)}>

@@ -59,6 +59,7 @@ export default function VoiceAnswer({
   onRecordingComplete,
   onReviewed,
   onRecordStart,
+  shadowReplay = false,
 }) {
   const id = useId();
   const [message, notify] = useState('');
@@ -272,7 +273,7 @@ export default function VoiceAnswer({
       stream.getAudioTracks()[0]?.addEventListener('ended', job.stop, { once: true });
       job.startedAt = performance.now();
       rec.start();
-      if (onReviewed) job.limit = setTimeout(job.stop, 178000);
+      if (onReviewed) job.limit = setTimeout(job.stop, shadowReplay ? 30000 : 178000);
       setRecording(true);
     } catch (err) {
       if (live()) error(micError(err));
@@ -374,7 +375,7 @@ export default function VoiceAnswer({
                 for (let i = 0; i < player.played.length; i++)
                   listened += player.played.end(i) - player.played.start(i);
                 const duration = Number.isFinite(player.duration) ? player.duration : player.currentTime;
-                if (!listened || listened < duration * 0.93) {
+                if (!listened || listened < duration * (shadowReplay ? 0.995 : 0.93)) {
                   notify('শুরু থেকে পুরো রেকর্ডটি শুনুন।');
                   return;
                 }
