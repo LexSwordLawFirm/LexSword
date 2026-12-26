@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, Volume2, CheckCircle2, ArrowRight, ChevronLeft, RotateCcw } from 'lucide-react';
 import { englishSupabase as supabase } from '../englishSupabaseClient';
 import { stopAudio } from './audioSession';
@@ -303,8 +303,8 @@ function ActiveVocabulary({day,step,uid,speak,onStatus,optional=false,catchup=fa
   </section>;
 }
 function CurrentVocabulary(props) {
-  if(props.step===5)return <SentenceBuilder key={'sentence-builder-'+props.day+'-'+props.uid} day={props.day} uid={props.uid} onStatus={props.onStatus}/>;
   const [introDone,setIntroDone]=useState(props.step===0);
+  if(props.step===5)return <SentenceBuilder key={'sentence-builder-'+props.day+'-'+props.uid} day={props.day} uid={props.uid} onStatus={props.onStatus}/>;
   // A learner who began the day before this upgrade must study the article
   // once before the vocabulary in a later current step is tested.
   if(!introDone&&props.step>0)return <ActiveVocabulary key="intro" {...props} step={0}
