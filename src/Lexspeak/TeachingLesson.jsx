@@ -1,4 +1,5 @@
 import LearningGuide from "./LearningGuide";
+import { DailyReading } from './ExpandedContentPanels';
 import { PreparationPatterns } from './DailyPatternPractice';
 import { practicePatterns } from './patternPractice';
 import { additionalPreparationExamples } from './patternListeningLayout';
@@ -313,6 +314,7 @@ export default function TeachingLesson({ ctx }) {
         <BookOpen size={17} /> পাঠের প্রস্তুতি · {n}/৮
       </summary>
       <div className="fp-section">
+        <DailyReading day={day} speak={speak} />
         <p>{plan.goal} এগুলো মূল পাঠের পর বাড়তি চর্চা।</p>
         <div className="fp-stages" ref={stageTop}>
           {stages.map((s, i) => (
