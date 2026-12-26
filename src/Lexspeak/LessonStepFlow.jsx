@@ -296,7 +296,7 @@ export default function LessonStepFlow({
   const previousMaterialReady=day<=1 || previousMaterialState.day===day-1;
   const previousMaterialError=previousMaterialState.day===day-1?previousMaterialState.error:'';
   const situationAudio=useSituationAudio(sourceDay,speed);
-  const sceneSpeak=(text,done,failed,rate)=>situationAudio.has(text) ? situationAudio.play(text,done,rate) : speak(text,done,failed,rate,true);
+  const sceneSpeak=(text,done,failed,rate)=>(!situationAudio.ready || situationAudio.has(text)) ? situationAudio.play(text,done,rate,failed) : speak(text,done,failed,rate,true);
 
   const track = (event) => coach.record(event, Math.max(frontier, sourceDay), today, sourceDay);
   const onClip = (clip) => {

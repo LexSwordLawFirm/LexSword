@@ -11,6 +11,7 @@ import audioIndex from './Lexspeak/audioIndex.json';
 import patternAudioIndex from './Lexspeak/patternAudioIndex.json';
 import { getPackedAudioUrl } from './Lexspeak/audioPack';
 import { startAudio, stopAudio } from './Lexspeak/audioSession';
+import { playBrowserVoice } from './Lexspeak/browserVoice';
 import VoiceAnswer from './Lexspeak/VoiceAnswer';
 import { useFluency } from './Lexspeak/useFluency';
 import Admin from './Lexspeak/SpeakingAdmin';
@@ -55,34 +56,48 @@ function useAudio() {
     const clearPlayer = () => {
       const player = task.player; if (!player) return;
       task.player = null; player.onended = player.onerror = player.onplaying = null;
-      player.pause(); player.removeAttribute('src'); player.load();
+      try { player.pause(); player.removeAttribute('src'); player.load(); } catch {}
     };
-    task.cancel = () => { if (!live()) return; job.current = null; task.release(); clearTimeout(task.timeout); clearPlayer(); };
+    task.cancel = () => {
+      if (!live()) return;
+      job.current = null;
+      task.release();
+      clearTimeout(task.timeout);
+      clearPlayer();
+      task.stopVoice?.();
+    };
     task.release = startAudio(task.cancel); job.current = task; status('');
     const finish = () => { if (!live()) return; task.cancel(); done?.(); };
-    const fail = () => { if (!live()) return; task.cancel(); status('এই বাক্যের সংরক্ষিত অডিও পাওয়া যায়নি বা চালানো যায়নি। আবার চেষ্টা করুন।'); failed?.(); };
-    if (!clip) return fail();
-    task.timeout = setTimeout(fail, 60000);
+    const fail = () => { if (!live()) return; task.cancel(); status('অডিও চালানো যায়নি। আবার চেষ্টা করুন।'); failed?.(); };
+    const fallback = () => {
+      if (!live() || task.usingVoice) return;
+      task.usingVoice = true;
+      clearTimeout(task.timeout);
+      clearPlayer();
+      task.stopVoice = playBrowserVoice(text, rateOverride || speed, finish, fail);
+    };
+    if (!clip) return fallback();
+    task.timeout = setTimeout(fallback, 60000);
     getPackedAudioUrl(clip).then(url => {
-      if (!live()) return;
+      if (!live() || task.usingVoice) return;
       clearTimeout(task.timeout);
       const player = task.player = new Audio();
-      player.onended = finish; player.onerror = fail; player.src = url;
+      player.onended = () => { if (!task.usingVoice) finish(); }; player.onerror = fallback; player.src = url;
       player.defaultPlaybackRate = player.playbackRate = rateOverride || speed; player.preservesPitch = true;
-      task.timeout = setTimeout(fail, 60000); player.onplaying = () => clearTimeout(task.timeout);
-      player.play()?.catch(fail);
-    }).catch(fail);
+      task.timeout = setTimeout(fallback, 60000); player.onplaying = () => clearTimeout(task.timeout);
+      player.play()?.catch(fallback);
+    }).catch(fallback);
   }
   const settings = (
     <details className="ls3-settings">
-      <summary><span className="ls-sound-icon"><Volume2 size={19} /></span><strong>কাস্টম কণ্ঠ ও গতি</strong><span className="ls-audio-current">LexSpeak Custom Male Voice · {speed}×</span><ChevronDown size={17} className="ls-sound-arrow" /></summary>
+      <summary><span className="ls-sound-icon"><Volume2 size={19} /></span><strong>কণ্ঠ ও গতি</strong><span className="ls-audio-current">LexSpeak Voice · {speed}×</span><ChevronDown size={17} className="ls-sound-arrow" /></summary>
       <div className="ls-audio-options">
-        <div className="ls-voice-choice"><b>কণ্ঠ</b><span>প্রজেক্টে সংরক্ষিত Custom Male Audio</span></div>
+        <div className="ls-voice-choice"><b>কণ্ঠ</b><span>LexSpeak English Voice</span></div>
         <label>গতি<select aria-label="গতি" className="ls-select" value={speed} onChange={e => { const next=Number(e.target.value); if(job.current?.player)job.current.player.playbackRate=next; rate(next); }}>
           {[0.65,0.8,0.9,1,1.1].map(x=><option key={x} value={x}>{x}×</option>)}
         </select></label>
         <button className="ls-preview" type="button" onClick={() => speak('Welcome to LexSpeak. Let us begin.')}><Play size={15} fill="currentColor"/> শুনে দেখুন</button>
-        <small className="col-span-full text-slate-600">কোর্সের অডিও স্থানীয় Compressed Pack থেকে বাজে। Browser TTS বা বাইরের Speech API-তে Fallback করা হয় না।</small>
+        <small className="col-span-full text-slate-600">শুনে অনুশীলনের জন্য আপনার সুবিধামতো অডিওর গতি বেছে নিন।</small>
       </div>
     </details>
   );
