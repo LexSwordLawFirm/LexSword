@@ -38,15 +38,35 @@
 .lscv-example-text{font-family:system-ui,sans-serif;line-height:1.6;font-size:.96rem;overflow-wrap:anywhere}
 .lscv-example-text strong{color:var(--cv-word,#11655d);font-weight:750}
 .lscv-example small,.lscv-answer-row small{color:#536577;font-size:.84rem;line-height:1.55}
-.lscv-icon-btn{border:1px solid #dce7e7;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;color:#156b62;background:#f3faf8;flex:none;cursor:pointer}
+/* Keep audio buttons above the site's generic button background reset. */
+.lscv-shell button.lscv-icon-btn{border:1px solid #c9dedb;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;color:#156b62;background:#f3faf8;flex:none;cursor:pointer}
 .lscv-confirm{display:flex;gap:10px;align-items:flex-start;background:var(--cv-soft);border-radius:12px;padding:13px;line-height:1.6}
 .lscv-confirm input{width:19px;height:19px;accent-color:var(--cv-teal);margin:3px 0 0;flex:none}
-.lscv-primary,.lscv-secondary{border-radius:12px;padding:12px 15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;font-weight:700;line-height:1.35;cursor:pointer;transition:box-shadow .15s,background .15s;color:#fff}
-.lscv-primary{background:linear-gradient(140deg,#176f68,#115459);border:1px solid #115b57;box-shadow:0 5px 13px rgba(18,93,86,.17)}
-.lscv-primary:not(:disabled):hover{background:#114f4e;box-shadow:0 6px 16px rgba(18,93,86,.24)}
-.lscv-secondary{color:#23465a;background:#f5f9fa;border:1px solid #d8e4e7}
-.lscv-secondary:not(:disabled):hover,.lscv-icon-btn:hover{background:#e6f5f1}
-.lscv-primary:disabled,.lscv-secondary:disabled{cursor:not-allowed;opacity:.45;box-shadow:none}
+/* Scope button states to this feature. The main site's [type="button"]
+   reset has the same specificity as the old single-class selectors and
+   can clear their background when styles are loaded in a different order. */
+:is(.lscv-shell,.lscv-optional) button:is(.lscv-primary,.lscv-secondary){
+  border-radius:12px;padding:12px 15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;
+  font-weight:700;line-height:1.35;cursor:pointer;transition:box-shadow .15s,background .15s;color:#fff;
+  opacity:1;white-space:normal;text-align:center;-webkit-appearance:none;appearance:none;
+}
+:is(.lscv-shell,.lscv-optional) button.lscv-primary{
+  background:#145b58 linear-gradient(140deg,#176f68,#115459);color:#fff;border:1px solid #115b57;
+  box-shadow:0 5px 13px rgba(18,93,86,.17);
+}
+:is(.lscv-shell,.lscv-optional) button.lscv-primary:not(:disabled):hover{
+  background:#114f4e;color:#fff;box-shadow:0 6px 16px rgba(18,93,86,.24);
+}
+:is(.lscv-shell,.lscv-optional) button.lscv-primary:not(:disabled):active{background:#0e4343;color:#fff}
+:is(.lscv-shell,.lscv-optional) button.lscv-secondary{
+  color:#23465a;background:#f5f9fa;border:1px solid #c9d9de;
+}
+:is(.lscv-shell,.lscv-optional) button.lscv-secondary:not(:disabled):hover,
+.lscv-shell button.lscv-icon-btn:not(:disabled):hover{background:#e6f5f1}
+:is(.lscv-shell,.lscv-optional) button:is(.lscv-primary,.lscv-secondary):disabled,
+.lscv-shell button.lscv-icon-btn:disabled{
+  background:#e7edef;color:#4c606b;border-color:#c7d4d9;cursor:not-allowed;opacity:1;box-shadow:none;
+}
 .lscv-shell button:focus-visible,.lscv-optional button:focus-visible,.lscv-shell input:focus-visible{outline:3px solid #62b5ab;outline-offset:3px}
 .lscv-test-progress{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap;color:#526677;font-size:.9rem}
 .lscv-progress{width:100%;height:9px;border:0;border-radius:10px;overflow:hidden;background:#e6eef0;accent-color:#14786f}
@@ -61,14 +81,18 @@
 .lscv-input-label input{min-width:0;width:100%;border:1px solid #b6cbd0;background:white;color:#142c43;border-radius:11px;padding:13px;font-size:1.05rem;min-height:48px}
 .lscv-input-label input:disabled{background:#edf1f3;opacity:.7}
 .lscv-options{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
-.lscv-options button{min-height:46px;border:1px solid #d3e0e3;border-radius:10px;background:#fff;padding:10px 12px;text-align:left;color:#193b51;cursor:pointer}
-.lscv-options button.selected{border:2px solid #14786f;background:#e4f4ec;color:#12574e;font-weight:750}
+.lscv-shell .lscv-options button{min-height:46px;border:1px solid #d3e0e3;border-radius:10px;background:#fff;padding:10px 12px;text-align:left;color:#193b51;cursor:pointer;opacity:1}
+.lscv-shell .lscv-options button:not(:disabled):not(.selected):hover{background:#f0f7f5;border-color:#85b5ab}
+.lscv-shell .lscv-options button.selected{border:2px solid #14786f;background:#e4f4ec;color:#12574e;font-weight:750}
+.lscv-shell .lscv-options button:disabled{background:#e7edef;color:#4c606b;border-color:#c7d4d9;cursor:not-allowed;opacity:1}
 .lscv-test-nav{display:grid;gap:8px;grid-template-columns:1fr auto 1fr;align-items:center}
 .lscv-test-nav>span{font-size:.8rem;color:#586b7d;text-align:center;white-space:nowrap}
 .lscv-question-dots{display:flex;flex-wrap:wrap;gap:6px}
-.lscv-question-dots button{min-width:34px;min-height:34px;border:1px solid #dbe4e7;border-radius:8px;background:#fff;color:#536678;font-weight:650}
-.lscv-question-dots button.answered{background:#e2f4ea;color:#17634d}
-.lscv-question-dots button.current{border:2px solid #14786f}
+.lscv-shell .lscv-question-dots button{min-width:34px;min-height:34px;border:1px solid #dbe4e7;border-radius:8px;background:#fff;color:#536678;font-weight:650;opacity:1}
+.lscv-shell .lscv-question-dots button:not(:disabled):not(.answered):hover{background:#f0f7f5;border-color:#85b5ab}
+.lscv-shell .lscv-question-dots button.answered{background:#e2f4ea;color:#17634d}
+.lscv-shell .lscv-question-dots button.current{border:2px solid #14786f}
+.lscv-shell .lscv-question-dots button:disabled{background:#e7edef;color:#4c606b;border-color:#c7d4d9;cursor:not-allowed;opacity:1}
 .lscv-submit{width:100%}
 .lscv-muted{font-size:.85rem;color:#596e7c;line-height:1.6}
 .lscv-results{display:grid;gap:14px}
@@ -92,8 +116,9 @@
 .lscv-details summary{font-weight:700;color:#245667;cursor:pointer}
 .lscv-details[open] summary{margin-bottom:14px}
 .lscv-error{border-radius:10px;padding:12px;background:#fff0e8;color:#963d29;line-height:1.6;overflow-wrap:anywhere}
-.lscv-link{display:inline;text-decoration:underline;font-weight:700;background:none;border:0;color:inherit;cursor:pointer}
+.lscv-shell button.lscv-link{display:inline;text-decoration:underline;font-weight:700;background:transparent;border:0;color:#963d29;cursor:pointer;opacity:1}
+.lscv-shell button.lscv-link:disabled{color:#6b5149;cursor:not-allowed}
 .lscv-loading{color:#597182;padding:18px;text-align:center}
 .lscv-optional{margin:10px 0}
-@media(max-width:480px){.lscv-test-nav{grid-template-columns:1fr 1fr}.lscv-test-nav>span{display:none}.lscv-test-nav button{padding:11px 8px;font-size:.9rem}.lscv-stat-grid>div{padding:9px}.lscv-stat-grid small{font-size:.7rem}.lscv-header-icon{width:38px;height:38px}}
+@media(max-width:480px){.lscv-test-nav{grid-template-columns:1fr 1fr}.lscv-test-nav>span{display:none}.lscv-shell .lscv-test-nav button:is(.lscv-primary,.lscv-secondary){padding:11px 8px;font-size:.9rem}.lscv-stat-grid>div{padding:9px}.lscv-stat-grid small{font-size:.7rem}.lscv-header-icon{width:38px;height:38px}}
 @media(prefers-reduced-motion:reduce){.lscv-shell *{transition:none!important;scroll-behavior:auto!important}}
