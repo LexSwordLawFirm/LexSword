@@ -8,9 +8,9 @@ import './contextVocabulary.css';
 const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 function errorMessage(error) {
   const m=String(error?.message||'');
-  if(/schema cache|Could not find the function|cv30_catalog|query returned no rows|lexspeak_context_vocab_v2/i.test(m))
+  if(/schema cache|Could not find the function|cv30_catalog|query returned no rows|lexspeak_context_vocab_v3/i.test(m))
     return 'Vocabulary আপডেটের SQL ০১–০৭ সম্পূর্ণ হয়েছে কি না দেখুন। তারপর আবার লোড করুন।';
-  if(/Context vocabulary introduction pending/i.test(m))return 'প্রথম ধাপের রঙিন অনুচ্ছেদ ও দুই দিকের লিখিত পরীক্ষা আগে শেষ করুন।';
+  if(/Context vocabulary introduction pending/i.test(m))return 'প্রথম ধাপের রঙিন অনুচ্ছেদ পড়া এবং বাংলা-ইংরেজি ও অর্থ-নির্বাচনের পরীক্ষা আগে শেষ করুন।';
   if(/Read the whole article/i.test(m))return 'পুরো অনুচ্ছেদ ও উদাহরণ পড়ে তারপর পরীক্ষা শুরু করুন।';
   if(/Answer every vocabulary/i.test(m))return 'প্রতিটি প্রশ্নের উত্তর লিখুন বা নির্বাচন করুন।';
   if(/Listen to each/i.test(m))return 'প্রতিটি নমুনা শেষ পর্যন্ত শুনুন।';
@@ -62,8 +62,8 @@ function Prompt({question:q,step}) {
     <small>{step===7?'প্রথমে মুখে বলুন, তারপর ইংরেজি লিখুন':'আজ শেখা নির্দিষ্ট ইংরেজি শব্দ বা চাংক লিখুন'}</small>
     <h3 lang="bn">{q.item.meaning}</h3>
   </>;
-  if(q.kind==='e2b'||q.kind==='choice') return <>
-    <small>{q.kind==='choice'?'তিনটি বাংলা অর্থের মধ্যে সঠিকটি বেছে নিন':'আজকের প্রাসঙ্গিক বাংলা অর্থ লিখুন'}</small>
+  if(q.kind==='choice') return <>
+    <small>তিনটি বাংলা অর্থের মধ্যে সঠিকটি বেছে নিন</small>
     <h3 lang="en">{q.item.word}</h3>
     <HighlightedExample item={q.item}/>
   </>;
@@ -116,7 +116,7 @@ function ActiveVocabulary({day,step,uid,speak,onStatus,optional=false,catchup=fa
     inFlight.current=true;setBusy(true);setError('');
     if(action!=='get')stopAudio();
     try{
-      const {data,error:err}=await supabase.rpc('lexspeak_context_vocab_v2',{
+      const {data,error:err}=await supabase.rpc('lexspeak_context_vocab_v3',{
         p_day:day,p_step:step,p_action:action,p_payload:payload,
       });
       if(g!==generation.current)return;
@@ -178,7 +178,7 @@ function ActiveVocabulary({day,step,uid,speak,onStatus,optional=false,catchup=fa
     {error&&<div role="alert" className="lscv-error">{error} <button className="lscv-link" type="button" disabled={busy} onClick={()=>request('get')}>আবার লোড করুন</button></div>}
     {!snapshot&&<div className="lscv-loading" role="status">{busy?'চর্চা লোড হচ্ছে…':'চর্চা চালু করতে আবার লোড করুন।'}</div>}
     {snapshot?.phase==='study'&&<>
-      <p className="lscv-instruction">গল্পের প্রতিটি বাক্যের রঙিন শব্দ বা কথ্য চাংক ও বাংলা অর্থ পড়ুন। ৩০টি উদাহরণ দেখুন, অডিও শুনুন ও মুখে বলুন। পরীক্ষায় বাংলা অর্থ দেখে ইংরেজি লিখবেন; ইংরেজি শব্দ দেখে তিনটি বাংলা অর্থের মধ্যে সঠিকটি বেছে নেবেন। পরীক্ষা শুরু করলে অনুচ্ছেদ ও উত্তরগুলো আড়াল হবে।</p>
+      <p className="lscv-instruction">গল্পের প্রতিটি বাক্যের রঙিন শব্দ বা কথ্য চাংক ও বাংলা অর্থ পড়ুন। ৩০টি উদাহরণ দেখুন, অডিও শুনুন ও মুখে বলুন। পরীক্ষায় বাংলা অর্থ দেখে ইংরেজি লিখবেন এবং ইংরেজি শব্দ দেখে তিনটি বাংলা অর্থের মধ্যে সঠিকটি বেছে নেবেন। পরীক্ষা শুরু করলে অনুচ্ছেদ ও উত্তরগুলো আড়াল হবে।</p>
       <Article lesson={lesson} speak={speak}/>
       {snapshot.mastered>0&&<p className="lscv-muted">আগের পরীক্ষায় আয়ত্ত করা {bn(snapshot.mastered)}টি উত্তর সংরক্ষিত আছে। এখন বাকি {bn(snapshot.pending.length)}টি উত্তর দিন।</p>}
       <label className="lscv-confirm"><input type="checkbox" checked={checked} onChange={e=>setChecked(e.target.checked)}/> আমি সম্পূর্ণ গল্প ও {bn(lesson.items.length)}টি উদাহরণ পড়েছি।</label>
@@ -198,10 +198,10 @@ function ActiveVocabulary({day,step,uid,speak,onStatus,optional=false,catchup=fa
         </>}
         {q.kind==='choice'?<div className="lscv-options" role="group" aria-label="বাংলা অর্থ">
           {q.options.map(option=><button type="button" key={option} className={answers[currentId]===option?'selected':''} aria-pressed={answers[currentId]===option} disabled={busy} onClick={()=>setAnswer(option)}>{option}</button>)}
-        </div>:<label className="lscv-input-label">{q.english?'ইংরেজি উত্তর':'বাংলা অর্থ'}
+        </div>:<label className="lscv-input-label">ইংরেজি উত্তর
           <input key={currentId} ref={input} type="text" lang={q.english?'en':'bn'} autoComplete="off" autoCorrect="off" spellCheck={false}
             maxLength={200} value={answers[currentId]||''} disabled={busy||(q.kind==='listen'&&!heard[currentId])}
-            placeholder={q.english?'ইংরেজিতে লিখুন…':'বাংলায় লিখুন…'} onChange={e=>setAnswer(e.target.value)}
+            placeholder="ইংরেজিতে লিখুন…" onChange={e=>setAnswer(e.target.value)}
             onKeyDown={e=>{if(e.key==='Enter'&&!e.nativeEvent.isComposing&&answered(currentId)){e.preventDefault();if(index<pending.length-1)changeIndex(index+1);}}}/>
         </label>}
       </div>

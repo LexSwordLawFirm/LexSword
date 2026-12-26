@@ -1,14 +1,14 @@
 import days from './contextVocabularyData.json';
 
 export const CV_STEP_LABELS = [
-  'বাংলা দেখে ইংরেজি লিখুন এবং অর্থ বাছুন',
-  'বাংলা থেকে ইংরেজি রিকল',
-  'শুনে অনুকরণ ও শব্দ লেখা',
-  'বাক্যের শূন্যস্থান',
-  'প্রসঙ্গ অনুযায়ী অর্থ বাছাই',
-  'ইংরেজি থেকে বাংলা লেখা',
-  'মিশ্র শব্দ কুইজ',
-  'মুখে বলুন, তারপর লিখে মনে করুন',
+  'গল্প পড়ে শেখা · বাংলা থেকে ইংরেজি ও অর্থ-নির্বাচন',
+  'স্মৃতি থেকে শব্দ উদ্ধার',
+  'শুনে চিনুন ও উচ্চারণ অনুশীলন',
+  'বাক্যের ফাঁকা স্থানে শব্দ বসান',
+  'প্রসঙ্গ বুঝে সঠিক অর্থ ও বাক্য নির্বাচন',
+  'বাংলা ভাব থেকে ইংরেজি প্রকাশ',
+  'মিশ্র দক্ষতা যাচাই',
+  'মুখে বলুন · স্মৃতি থেকে ইংরেজি প্রকাশ',
 ];
 
 export function vocabularyDay(day) {
@@ -20,31 +20,22 @@ export function vocabularyQuestion(lesson, id, round) {
   const index = Number(raw);
   const item = lesson?.items?.[index];
   if (!item || !['b2e','e2b','gap','listen','choice'].includes(kind)) return null;
+  // Legacy e2b IDs are rendered as MCQ, never as a Bengali typing field.
+  const displayKind = kind === 'e2b' ? 'choice' : kind;
   let options=[];
-  if(kind==='choice'){
-    // Exactly three Bengali meanings: one verified correct meaning and two
-    // distinct distractors drawn from this same day's taught vocabulary.
+  if(displayKind==='choice'){
     const correct=String(item.meaning||'').trim();
-    const seen=new Set([correct]);
-    const distractors=[];
-    const pool=lesson.items
-      .filter((r,i)=>i!==index)
-      .map(r=>String(r.meaning||'').trim())
-      .filter(Boolean);
-    const offset=(lesson.day*7+round*11+index*3)%Math.max(1,pool.length);
+    const pool=[...new Set(lesson.items
+      .filter((_,i)=>i!==index)
+      .map(row=>String(row.meaning||'').trim())
+      .filter(value=>value && value!==correct))];
+    const offset=(Number(lesson.day)*7+Number(round||0)*11+index*3)%Math.max(1,pool.length);
     const rotated=pool.slice(offset).concat(pool.slice(0,offset));
-    for(const meaning of rotated){
-      if(!seen.has(meaning)){
-        seen.add(meaning);
-        distractors.push(meaning);
-        if(distractors.length===2)break;
-      }
-    }
-    options=[correct,...distractors];
-    const rotate=(lesson.day+index+round)%options.length;
+    options=[correct,...rotated.slice(0,2)];
+    const rotate=(Number(lesson.day)+index+Number(round||0))%options.length;
     options=options.slice(rotate).concat(options.slice(0,rotate));
   }
-  return {id,index,kind,item,options,english:kind!=='e2b'&&kind!=='choice'};
+  return {id,index,kind:displayKind,item,options,english:displayKind!=='choice'};
 }
 export function validVocabularyState(data, day, step) {
   if(!data || data.version!==2 || data.day!==day || data.step!==step ||
