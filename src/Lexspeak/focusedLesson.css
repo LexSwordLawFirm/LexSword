@@ -1,0 +1,20 @@
+/* Only the focused LexSpeak lesson flow. */
+.ls3-flow .lf-stage-list,.ls3-flow .lf-items,.ls3-flow .lf-study{display:grid;gap:11px;min-width:0}
+.ls3-flow .lf-focus-block{min-width:0;scroll-margin-top:120px;border:1px solid #d7e6e5;border-radius:15px;background:#fff;overflow:hidden}
+.ls3-flow .lf-active-header{display:flex;align-items:center;gap:10px;padding:13px 15px;background:#eef8f5;color:#163f43;border-bottom:1px solid #d4e7e0}
+.lf-active-header>div,.lf-completed summary>span{flex:1;display:grid;gap:3px;min-width:0}
+.lf-active-header strong,.lf-completed summary strong{font-size:1rem;font-weight:800;line-height:1.4;overflow-wrap:anywhere}
+.lf-active-header small,.lf-completed summary small{font-size:.8rem;color:#526b75}
+.lf-live-dot{width:10px;height:10px;flex:none;background:#18776b;border-radius:50%;box-shadow:0 0 0 5px #cce9df}.lf-active-label{font-size:.76rem;font-weight:750;color:#14685b;white-space:nowrap}
+.ls3-flow .lf-completed summary{display:flex;align-items:center;gap:10px;padding:13px 15px;background:#f2f9f5;color:#1a624a;cursor:pointer;list-style:none}
+.lf-completed summary::-webkit-details-marker{display:none}.lf-completed summary>b{font-size:.76rem;white-space:nowrap}.lf-completed[open] summary>svg:last-child{transform:rotate(180deg)}
+.ls3-flow .lf-content{display:grid;gap:12px;padding:clamp(10px,2vw,16px);min-width:0}
+.ls3-flow .lf-remaining{display:flex;align-items:center;gap:6px;color:#536d79;padding:8px 4px;line-height:1.5}.lf-subtle{color:#526b75;font-size:.9rem}
+.lf-study-model{background:#f4faf8;border:1px solid #dae9e4;border-radius:12px;padding:12px;display:grid;gap:5px}.lf-study-model p,.lf-study-row p{margin:0;color:#465f70;line-height:1.6}.lf-study-model b{color:#165b50}
+.lf-study-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border:1px solid #e3eaec;border-radius:11px;min-width:0}.lf-study-row>.ls3-line{width:100%;min-width:0}.lf-study-row>div{min-width:0;overflow-wrap:anywhere}
+.lf-extra{border:1px solid #e1e8e9;border-radius:10px;padding:10px}.lf-extra summary{cursor:pointer;font-weight:700;color:#365665}.lf-extra .lf-study-row{margin-top:7px}
+.lf-step-track{display:grid;gap:8px;padding:12px;background:#f7fbfa;border:1px solid #d9e7e5;border-radius:14px}.lf-step-track .lf-track-head{display:flex;align-items:center;justify-content:space-between;gap:9px;color:#17364b}.lf-step-track progress{width:100%;height:7px;accent-color:#13766b}.lf-track-done{background:#fff;border:1px solid #e0e9e9;border-radius:9px;padding:9px}.lf-track-done>summary{cursor:pointer;color:#1a6347;font-weight:700}.lf-track-done>div{display:grid;gap:5px;margin-top:9px}.lf-track-done button{justify-content:flex-start!important}.lf-track-locked{font-size:.8rem;color:#627887;display:flex;gap:5px;align-items:center}
+@media(max-width:540px){.ls3-flow .lf-completed summary,.ls3-flow .lf-active-header{padding:10px}.lf-study-row{flex-wrap:wrap}.lf-study-row>button{flex:none}}
+
+.ls3-flow .lf-open>summary{list-style:none;cursor:default}.lf-open>summary::-webkit-details-marker{display:none}.lf-active-header>span:nth-child(2){flex:1;display:grid;gap:3px;min-width:0}
+.lf-shadow-text{min-width:0;flex:1;display:grid;gap:3px;overflow-wrap:anywhere}.lf-shadow-text strong{font-size:1.12rem;line-height:1.5;color:#143c48}.lf-shadow-text p{margin:0;color:#526879}

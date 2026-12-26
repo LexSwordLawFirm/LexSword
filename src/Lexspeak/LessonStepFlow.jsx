@@ -22,6 +22,8 @@ import VoiceAnswer from './VoiceAnswer';
 import ContextVocabulary from './ContextVocabulary';
 import PatternShadowing, {StepCompletionChecklist} from './PatternShadowing';
 import { stopAudio } from './audioSession';
+import {FocusBlock,FocusItems,FocusedPatternStudy,studyComplete} from './FocusedLesson';
+import {practicePatterns} from './patternPractice';
 import { normal, recallFor, reviewFor } from './lexspeakCurriculum';
 import { inspectStudioClip } from './studioRules';
 
@@ -161,7 +163,7 @@ function PreviousDayWarmup({ day, speak, onComplete, material = [], materialRead
   );
 }
 
-function Test({ items, form, put, set, speak, feedback }) {
+function Test({ items, form, put, set, speak, feedback, focused=false, requireCorrect=false }) {
   const a = form.a || {};
   // Shuffle presentation only. Draft and answer keys always keep the original indices.
   const order = React.useMemo(() => {
@@ -172,7 +174,7 @@ function Test({ items, form, put, set, speak, feedback }) {
     }
     return ids;
   }, [items]);
-  return order.map((i, displayed) => {
+  const renderQuestion=(i, displayed) => {
     const q = items[i];
     const selected = a[i],
       show = feedback && selected != null;
@@ -220,7 +222,8 @@ function Test({ items, form, put, set, speak, feedback }) {
         )}
       </article>
     );
-  });
+  };
+  return focused?<FocusItems items={order} namespace="question" done={i=>a[i]!=null&&(!requireCorrect||a[i]===items[i].answer)&&(!items[i].audioText||form['heard'+i]===true)} label={(_,j)=>'প্রশ্ন '+(j+1).toLocaleString('bn-BD')} render={renderQuestion}/>:order.map(renderQuestion);
 }
 export default function LessonStepFlow({
   lesson: l,
@@ -361,17 +364,19 @@ export default function LessonStepFlow({
   const vocabReady = !!review || !current || (vocabGate?.day === day && vocabGate?.step === step && vocabGate.ready === true);
   const complete = vocabReady && (!current || (gate?.step === step && gate.ready));
   const recallWarmupDone = step !== 1 || day <= 1 || f.priorDayReviewed === true;
+  const focused=!review&&current;
+  const teachingDone=learning&&studyComplete(day,{...f,a},rows);
   const ready = questions
-    ? recallWarmupDone && questions.every((q, i) => a[i] != null && (!q.audioText || f['heard' + i] === true))
+    ? recallWarmupDone && questions.every((q, i) => a[i] != null && (!focused || step!==4 || a[i]===q.answer) && (!q.audioText || f['heard' + i] === true))
     : step === 7
       ? studio?.stage === 5
       : step === 2
         ? patternGate?.day === day && patternGate.ready === true
         : rows.every((r, i) =>
           step === 0
-            ? a[i] === true
+            ? a[i] === true && (!focused||teachingDone)
             : step === 3
-              ? normal(a[i]) === l.fills[i].answer
+              ? normal(a[i]||'') === l.fills[i].answer && (!focused||f['check'+i]===true)
               : step === 5 && a[i]?.seen && heard(a[i].text, r.en),
         );
   // Keep v3's original answer format. These fields are built only after the
@@ -477,7 +482,7 @@ export default function LessonStepFlow({
       </button>
     </div>
   );
-  const jump = ref => () => (ref.current || vocabAnchor.current || panel.current)?.scrollIntoView({block:'start',behavior:'smooth'});
+  const jump = ref => () => (ref.current || panel.current?.querySelector('[data-focus-active=yes]') || vocabAnchor.current || panel.current)?.scrollIntoView({block:'start',behavior:'smooth'});
   const bn = value => String(value).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
   const coreReady=gate?.step===step&&gate.ready===true;
   const coreDetail=gate?.step===step
@@ -491,108 +496,16 @@ export default function LessonStepFlow({
     checks.push({id:'patterns',title:'প্রতিটি প্যাটার্নের তিনটি বাক্য',done:ready===true,
       detail:patternGate?.total?bn(patternGate.done??0)+'/'+bn(patternGate.total)+'টি বাক্য · '+(ready?'সেভ হয়েছে।':'ধীরে শুনুন, ছন্দে বলুন ও রেকর্ড শুনে সেভ করুন।'):'প্যাটার্ন চর্চা লোড করুন।',go:jump(patternAnchor)});
   }else if(questions){
-    const answeredCount=questions.filter((q,i)=>a[i]!=null&&(!q.audioText||f['heard'+i]===true)).length;
+    const answeredCount=questions.filter((q,i)=>a[i]!=null&&(!focused||step!==4||a[i]===q.answer)&&(!q.audioText||f['heard'+i]===true)).length;
     if(step===1&&day>1&&!review)checks.push({id:'warmup',title:'আগের দিনের পাঠ পুনরালোচনা',done:recallWarmupDone,detail:recallWarmupDone?'সম্পন্ন।':'গতকালের পাঠ পড়ে ও শুনে নিশ্চিত করুন।',go:jump(mainAnchor)});
     checks.push({id:'main',title:'মূল প্রশ্নের উত্তর',done:ready===true,detail:bn(answeredCount)+'/'+bn(questions.length)+'টি উত্তর ও প্রয়োজনীয় অডিও সম্পন্ন।',go:jump(mainAnchor)});
   }else if(step===7){
     checks.push({id:'studio',title:'স্টুডিওর পাঁচটি কাজ',done:ready===true,detail:bn(studio?.stage??0)+'/৫ · বক্তব্য, স্বমূল্যায়ন ও তিনটি রোল-প্লে চর্চা।',go:jump(studioAnchor)});
   }else{
-    const doneCount=rows.filter((r,i)=>step===0?a[i]===true:step===3?normal(a[i])===l.fills[i].answer:step===5&&a[i]?.seen&&heard(a[i].text,r.en)).length;
-    checks.push({id:'main',title:step===0?'দশটি মূল বাক্য শুনুন':step===3?'শূন্যস্থান পূরণ':'দশটি মূল বাক্য লিখুন',done:ready===true,detail:bn(doneCount)+'/'+bn(rows.length)+'টি সম্পন্ন।',go:jump(mainAnchor)});
+    const doneCount=rows.filter((r,i)=>step===0?a[i]===true:step===3?normal(a[i])===l.fills[i].answer&&(!focused||f['check'+i]===true):step===5&&a[i]?.seen&&heard(a[i].text,r.en)).length;
+    checks.push({id:'main',title:step===0?'আজকের প্যাটার্ন ও মূল বাক্য':step===3?'শূন্যস্থান পূরণ':'দশটি মূল বাক্য লিখুন',done:ready===true,detail:step===0?bn(practicePatterns(day).filter(p=>f.patternStudy?.[p.id]===true).length)+'/'+bn(practicePatterns(day).length)+'টি প্যাটার্ন · '+bn(doneCount)+'/'+bn(rows.length)+'টি মূল বাক্য':bn(doneCount)+'/'+bn(rows.length)+'টি সম্পন্ন।',go:jump(mainAnchor)});
   }
-  return (
-    <div className="ls-stepflow ls3-flow" ref={panel}>
-      {!review && (
-        <nav className="ls-stepper">
-          {labels.map((s, i) => (
-            <button
-              key={s}
-              disabled={busy || i > n || !!score?.passed}
-              onClick={() => navigate(i)}
-              className={'ls-stepper-item ' + (i < n ? 'is-done ' : '') + (i === step ? 'is-active' : '')}
-            >
-              <span className="ls-stepper-icon">
-                {i < n ? <Check size={15} /> : i > n ? <Lock size={14} /> : i + 1}
-              </span>
-              {s}
-            </button>
-          ))}
-        </nav>
-      )}
-      {!review && step !== 7 && vocabReady && <Profile ctx={ctx} />}
-      <section className="ls-step-panel space-y-4" key={step}>
-        <h2 className="ls-step-title">{review ? reviewName + ' রিভিউ · ' + (review.beforeDay ? 'দিন ' + review.beforeDay + ' শুরুর আগে' : review.deadline) : labels[step]}</h2>
-        {!review && step === 6 && day % 60 === 0 && (
-          <p><b className="block">স্তর সমাপনী পরীক্ষা · আগের পাঠসহ {questions.length}টি প্রশ্ন</b></p>
-        )}
-        {(review || step !== 7 || gate?.step !== 7 || (!gate.ready && current)) &&
-          <LessonGuide step={step} review={review} day={day} />}
-        {!current && (
-          <p className="ls-correct-box">এই ধাপটি শেষ হয়েছে। এখানে আবার চর্চা করলে আগের ফল অক্ষুণ্ণ থাকবে।</p>
-        )}
-        {questions && (
-          <p className="ls3-note">
-            {questions.filter((q, i) => a[i] != null).length}/{questions.length}টি উত্তর · পাস{' '}
-            {review || step === 6 ? '৮০' : '১০০'}%
-            {!upgraded && edition === EDITION ? ' · আগের প্রশ্নে শুরু করা সেট' : ''}
-          </p>
-        )}
-        {!review && <div ref={vocabAnchor} style={{scrollMarginTop:110}}><ContextVocabulary key={uid + ':' + scope + ':' + step} {...{day,step,uid,speak,current}} onStatus={setVocabGate}/></div>}
-        {bar}
-        {vocabReady && <fieldset disabled={busy || !!score?.passed} className="space-y-4 min-w-0">
-          {!review && !current && step === 3 && <ExtraGap ctx={ctx} f={f} change={change} />}
-          {!review && !current && step === 5 && <Writing ctx={ctx} f={f} change={change} />}
-          {!review && step > 0 && step < 7 && (step !== 2 || !current) && (step !== 1 || day === 1 || f.priorDayReviewed) && <ReadListenBoundary key={scope+'-patterns-'+step}><DailyPatternPractice day={day} step={step} speak={speak} material={material} sceneSpeak={sceneSpeak}/></ReadListenBoundary>}
-          {!review && step === 7 && !(gate?.step === 7 && (gate.ready || !current)) && <ReadListenBoundary key={scope+"-studio-patterns"}><DailyPatternPractice day={day} step={7} speak={speak} material={material} sceneSpeak={sceneSpeak}/></ReadListenBoundary>}
-          {(review || step !== 0) && (step !== 1 || day === 1 || f.priorDayReviewed) && appliedPractice}
-          {!review && step === 2 && current && <div ref={patternAnchor} style={{scrollMarginTop:110}}><PatternShadowing key={scope+':shadow'} day={day} speak={speak} sceneSpeak={sceneSpeak} onStatus={setPatternGate}/></div>}
-          {!review && step === 7 && gate?.step === 7 && (gate.ready || !current) && (
-            <div ref={studioAnchor} style={{scrollMarginTop:110}}><FinalStudio key={scope} {...{ ctx, scope, mastery, speed, current }} scenes={gate.scenes} book={gate.book} onStatus={setStudio} /></div>
-          )}
-          <div ref={mainAnchor} style={{scrollMarginTop:110}}/>
-          {!review && step === 1 && day >= 2 && !f.priorDayReviewed && (
-            <PreviousDayWarmup day={day} speak={speak} material={previousMaterial} materialReady={previousMaterialReady} materialError={previousMaterialError} onComplete={() => change({ priorDayReviewed: true })} />
-          )}
-          {questions && (step !== 1 || day === 1 || f.priorDayReviewed) ? (
-            <Test
-              items={questions}
-              form={f}
-              put={put}
-              set={change}
-              speak={speak}
-              feedback={!!score || (!review && step === 4) || !current}
-            />
-          ) : questions ? (
-            <p className="ls3-note">আগের দিনের পাঠ পড়া ও শোনা শেষ হলে আজকের রিকল প্রশ্নগুলো খুলবে।</p>
-          ) : step === 0 ? (
-            <>
-              {day === 1 && (
-                <div className="ls-exercise-card">
-                  <h3>
-                    <b>ইংরেজির ২৬টি অক্ষর</b>
-                  </h3>
-                  <p>
-                    বড় ও ছোট হাতের অক্ষর মিলিয়ে শুনুন। A, E, I, O, U সাধারণত স্বরবর্ণ। অক্ষরের নাম আর শব্দের ভেতরে তার
-                    ধ্বনি আলাদা হতে পারে।
-                  </p>
-                  <div className="ls-alphabet grid grid-cols-5 sm:grid-cols-9 mt-3 gap-1">
-                    {dictionary.map((x, i) => (
-                      <button
-                        key={x}
-                        className="p-2 border rounded-lg bg-white"
-                        onClick={() => speak(x.toUpperCase())}
-                      >
-                        {x.toUpperCase()}
-                        {x}
-                        <small className="block">{letterNames[i]}</small>
-                      </button>
-                    ))}
-                  </div>
-                  <p className="mt-3">B + A + G → bag · ব্যাগ। এবার শব্দটি শুনুন, বানান বলুন।</p>
-                </div>
-              )}
-              {l.custom && <div className="ls-explanation-box">{l.rule}</div>}
-              <ReadListenBoundary key={scope+"-daily-patterns"}><DailyPatternPanel day={day} speak={speak} material={material} sceneSpeak={sceneSpeak} requiredRows={rows} renderRequiredRow={({row:r,index:i})=>(
+  const renderRequiredRow=({row:r,index:i})=>(
                       <div className="ls3-line" key={i}>
                         <div>
                           <b>{r.en}</b>
@@ -627,185 +540,59 @@ export default function LessonStepFlow({
                           </button>
                         </div>
                       </div>
-              )}/></ReadListenBoundary>
+
+  );
+  const mainBody=<>
+{questions && (step !== 1 || day === 1 || f.priorDayReviewed) ? (
+            <Test
+              items={questions}
+              form={f}
+              put={put}
+              set={change}
+              speak={speak}
+              feedback={!!score || (!review && step === 4) || !current}
+              focused={focused}
+              requireCorrect={focused&&step===4}
+            />
+          ) : questions ? (
+            <p className="ls3-note">আগের দিনের পাঠ পড়া ও শোনা শেষ হলে আজকের রিকল প্রশ্নগুলো খুলবে।</p>
+          ) : step === 0 ? (
+            <>
+              {day === 1 && (
+                <div className="ls-exercise-card">
+                  <h3>
+                    <b>ইংরেজির ২৬টি অক্ষর</b>
+                  </h3>
+                  <p>
+                    বড় ও ছোট হাতের অক্ষর মিলিয়ে শুনুন। A, E, I, O, U সাধারণত স্বরবর্ণ। অক্ষরের নাম আর শব্দের ভেতরে তার
+                    ধ্বনি আলাদা হতে পারে।
+                  </p>
+                  <div className="ls-alphabet grid grid-cols-5 sm:grid-cols-9 mt-3 gap-1">
+                    {dictionary.map((x, i) => (
+                      <button
+                        key={x}
+                        className="p-2 border rounded-lg bg-white"
+                        onClick={() => speak(x.toUpperCase())}
+                      >
+                        {x.toUpperCase()}
+                        {x}
+                        <small className="block">{letterNames[i]}</small>
+                      </button>
+                    ))}
+                  </div>
+                  <p className="mt-3">B + A + G → bag · ব্যাগ। এবার শব্দটি শুনুন, বানান বলুন।</p>
+                </div>
+              )}
+              {l.custom && <div className="ls-explanation-box">{l.rule}</div>}
+              {focused?<FocusedPatternStudy {...{day,rows,form:f,flags:a,change,renderRequiredRow,speak,notify}}/>:<ReadListenBoundary key={scope+"-daily-patterns"}><DailyPatternPanel day={day} speak={speak} material={material} sceneSpeak={sceneSpeak} requiredRows={rows} renderRequiredRow={renderRequiredRow}/></ReadListenBoundary>}
               <p className="ls3-note">
                 {rows.filter((_, i) => a[i] === true).length}/{rows.length}টি বাক্য সম্পন্ন।
               </p>
             </>
           ) : step === 2 ? (
-            current ? null : (
-              <>
-                {rows.map((r, i) => {
-                  const item = a[i] && typeof a[i] === 'object' ? a[i] : {};
-                  const listenCount = Number(item.listenCount || 0);
-                  const recordCount = Number(item.recordCount || 0);
-                  const written = heard(item.text || '', r.en);
-                  const complete = shadowDone(item, r);
-                  const previousComplete = rows.slice(0, i).every((prior, j) => shadowDone(a[j], prior));
-                  return (
-                    <article
-                      key={i}
-                      className={
-                        'ls-exercise-card border ' +
-                        (complete
-                          ? 'border-emerald-200 bg-[#f0f7f4]'
-                          : !previousComplete
-                            ? 'border-[#dce7e3] bg-[#f3f7f5]'
-                            : 'border-[#d7e2ef] bg-[#f1f6fc]')
-                      }
-                    >
-                      <div className="flex items-center justify-between gap-3 mb-2">
-                        <b>
-                          {i + 1}. {r.en}
-                        </b>
-                        <span className="text-xs font-semibold text-slate-500">
-                          {complete ? (
-                            '✓ সম্পন্ন'
-                          ) : !previousComplete ? (
-                            <>
-                              <Lock size={13} className="inline-block mr-1" /> লক
-                            </>
-                          ) : (
-                            'চলমান'
-                          )}
-                        </span>
-                      </div>
-                      <p className="text-slate-600">{r.bn}</p>
-                      {!previousComplete ? (
-                        <p className="ls3-note mt-3">
-                          আগের বাক্য সম্পন্ন হলে এটি খুলবে।
-                        </p>
-                      ) : complete ? (
-                        <div className="ls-correct-box mt-3">
-                          <b>এই বাক্যটি সম্পন্ন হয়েছে।</b>
-                          <p>শোনা: ৬/৬ · বলা ও রেকর্ড: ৬/৬ · লেখা সম্পন্ন</p>
-                        </div>
-                      ) : (
-                        <>
-                          <Rhythm row={r} day={day} />
-                          <div className="grid grid-cols-2 gap-2 mt-3">
-                            <div className="rounded-xl border border-[#d8e5f3] bg-[#e8f1fb] p-3 text-center">
-                              <b className="block text-lg">{listenCount}/৬</b>
-                              <small>শোনা</small>
-                            </div>
-                            <div className="rounded-xl border border-[#e9e0cf] bg-[#f7f2e8] p-3 text-center">
-                              <b className="block text-lg">{recordCount}/৬</b>
-                              <small>মুখে বলা ও রেকর্ড</small>
-                            </div>
-                          </div>
-                          {listenCount === recordCount && listenCount < 6 && (
-                            <button
-                              type="button"
-                              className="ls-secondary mt-3"
-                              onClick={() =>
-                                speak(
-                                  r.en,
-                                  () =>
-                                    put(i, {
-                                      ...item,
-                                      listenCount: Math.min(6, listenCount + 1),
-                                      recordReady: false,
-                                    }),
-                                  () => notify('বাক্যটি সম্পূর্ণ শোনা যায়নি। আবার শুনুন।'),
-                                )
-                              }
-                            >
-                              <Volume2 size={17} /> আবার শুনুন · {listenCount + 1} / ৬
-                            </button>
-                          )}
-                          {listenCount > recordCount && recordCount < 6 && (
-                            <div className="mt-3">
-                              <p className="font-semibold text-[#8a5a25] mb-2">
-                                এবার বাক্যটি মুখে বলুন। চেপে ধরে বলুন অথবা ট্যাপ করে রেকর্ড শুরু/বন্ধ করুন।
-                              </p>
-                              <VoiceAnswer
-                                key={recordCount}
-                                recordOnly
-                                value={item}
-                                onChange={(v) => put(i, { ...item, ...v })}
-                                onRecordStart={() => put(i, { ...item, recordReady: false, recordReviewed: false })}
-                                onRecordingComplete={() => put(i, { ...item, recordReady: true, recordReviewed: false })}
-                                onReviewed={async (clip) => {
-                                  try {
-                                    if (!clip?.blob) throw new Error('রেকর্ড পাওয়া যায়নি।');
-                                    const evidence = await inspectStudioClip(clip.blob);
-                                    if (evidence.seconds < 2) throw new Error('অন্তত ২ সেকেন্ড স্পষ্টভাবে বলুন।');
-                                    put(i, { ...item, recordReady: true, recordReviewed: true, recordSeconds: evidence.seconds });
-                                  } catch (e) {
-                                    put(i, { ...item, recordReady: true, recordReviewed: false });
-                                    notify(e.message || 'রেকর্ড যাচাই করা যায়নি।');
-                                  }
-                                }}
-                              />
-                            </div>
-                          )}
-                          {listenCount > recordCount && recordCount < 6 && item.recordReady && (
-                            <div className="mt-3 rounded-xl border border-[#cfe3da] bg-[#edf7f2] p-3">
-                              <p className="font-semibold text-[#176b55] mb-3">
-                                নিজের রেকর্ড শুরু থেকে শেষ পর্যন্ত শুনুন। অন্তত ২ সেকেন্ডের সক্রিয় কণ্ঠ যাচাই হলে পরের অনুশীলন খুলবে।
-                                <Hear text={r.en} speak={speak}>
-                                  নমুনা আবার শুনুন
-                                </Hear>
-                              </p>
-                              <button
-                                type="button"
-                                className="ls-primary w-full"
-                                disabled={!item.recordReviewed}
-                                onClick={() =>
-                                  put(i, {
-                                    ...item,
-                                    recordReady: false,
-                                    recordReviewed: false,
-                                    recordCount: Math.min(6, recordCount + 1),
-                                  })
-                                }
-                              >
-                                <Check size={17} /> রেকর্ড সম্পন্ন
-                              </button>
-                            </div>
-                          )}
-                          {listenCount >= 6 && recordCount >= 6 && (
-                            <div className="mt-3">
-                              <p className="font-semibold text-emerald-800 mb-2">
-                                ৬ বার শোনা ও নিজের কণ্ঠে রেকর্ড সম্পন্ন। এবার নমুনা না দেখে বাক্যটি নিজে লিখুন।
-                              </p>
-                              <VoiceAnswer
-                                textOnly
-                                target={r.en}
-                                value={item}
-                                onChange={(v) => put(i, { ...item, ...v, writingDone: false })}
-                              />
-                              <p className={written ? 'ls-correct-box mt-2' : 'ls3-note mt-2'}>
-                                {item.text
-                                  ? written
-                                    ? 'নমুনা বাক্যের সঙ্গে লেখা মিলে গেছে।'
-                                    : 'শব্দগুলো এখনও মেলেনি। নিচের ইঙ্গিত দেখে ঠিক করুন।'
-                                  : 'বাক্যটি লিখুন অথবা কথা থেকে লেখা ব্যবহার করুন।'}
-                              </p>
-                              {item.text && !written && <WordDiff text={item.text} model={r.en} />}
-                              <button
-                                type="button"
-                                className="ls-primary w-full mt-3"
-                                disabled={!written}
-                                onClick={() => put(i, { ...item, via: item.via || 'typed', writingDone: true })}
-                              >
-                                <Check size={17} /> লেখা সম্পন্ন
-                              </button>
-                            </div>
-                          )}
-                        </>
-                      )}
-                    </article>
-                  );
-                })}
-                <p className="ls3-note">
-                  {rows.filter((r, i) => shadowDone(a[i], r)).length}/{rows.length}টি বাক্য সম্পূর্ণ। সবগুলো শেষ হলে
-                  পরের ধাপ খুলবে।
-                </p>
-              </>
-            )
+            !current?<PatternShadowing day={day} speak={speak} sceneSpeak={sceneSpeak} current={false}/>:null
           ) : step === 3 ? (
-            rows.map((r, i) => (
+            <FocusItems items={rows} namespace="gap" review={!focused} done={(_,i)=>normal(a[i]||'')===l.fills[i].answer&&f['check'+i]===true} label={(_,i)=>'শূন্যস্থান '+(i+1).toLocaleString('bn-BD')} render={(r, i) => (
               <article key={i} className="ls-exercise-card">
                 <label>
                   <b>
@@ -836,9 +623,9 @@ export default function LessonStepFlow({
                   </p>
                 )}
               </article>
-            ))
+            )}/>
           ) : step === 5 ? (
-            rows.map((r, i) => {
+            <FocusItems items={rows} namespace="write" review={!focused} done={(r,i)=>!!a[i]?.seen&&heard(a[i].text,r.en)} label={(_,i)=>'লিখুন '+(i+1).toLocaleString('bn-BD')} render={(r, i) => {
               const val = a[i] || {},
                 match = heard(val.text, r.en);
               return (
@@ -877,13 +664,85 @@ export default function LessonStepFlow({
                   )}
                 </article>
               );
-            })
+            }}/>
           ) : null}
+  </>;
+  const vocabBody=<ContextVocabulary key={uid+':'+scope+':'+step} {...{day,step,uid,speak,current}} onStatus={setVocabGate}/>;
+  const coreBody=appliedPractice;
+  const warmupBody=<PreviousDayWarmup day={day} speak={speak} material={previousMaterial} materialReady={previousMaterialReady} materialError={previousMaterialError} onComplete={()=>change({priorDayReviewed:true})}/>;
+  const patternBody=<PatternShadowing key={scope+':shadow'} day={day} speak={speak} sceneSpeak={sceneSpeak} onStatus={setPatternGate}/>;
+  const studioBody=gate?.step===7&&(gate.ready||!current)?<FinalStudio key={scope} {...{ctx,scope,mastery,speed,current}} scenes={gate.scenes} book={gate.book} onStatus={setStudio}/>:null;
+  const stages=[{id:'vocab',title:'আজকের Vocabulary',done:vocabReady,ref:vocabAnchor,body:vocabBody}];
+  if(step===0)stages.push({id:'main',title:'আজকের প্যাটার্ন · পড়ুন, শুনুন ও বলুন',done:ready===true,ref:mainAnchor,body:mainBody});
+  if(step===1&&day>1)stages.push({id:'warmup',title:'আগের দিনের পাঠ মনে করুন',done:recallWarmupDone,ref:mainAnchor,body:warmupBody});
+  stages.push({id:'core',title:step===0?'আজকের তিনটি পরিস্থিতির বাধ্যতামূলক চর্চা':step===2?'মূল বাক্যের শ্যাডোয়িং':'এই ধাপের মূল চর্চা',done:coreReady,ref:anchor,body:coreBody});
+  if(step===2)stages.push({id:'patterns',title:'আজ শেখা প্যাটার্নের তিনটি বাক্য',done:ready===true,ref:patternAnchor,body:patternBody});
+  else if(step===7)stages.push({id:'studio',title:'স্টুডিও · পাঁচটি কাজ',done:ready===true,ref:studioAnchor,body:studioBody});
+  else if(step!==0)stages.push({id:'main',title:step===1?'রিকল প্রশ্ন':step===3?'শূন্যস্থান পূরণ':step===4?'সঠিক বাক্য নির্বাচন':step===5?'বাংলা থেকে ইংরেজি লিখুন':'কুইজ প্রশ্ন',done:ready===true,ref:mainAnchor,body:mainBody});
+  let available=true;
+  const focusedBlocks=stages.map(item=>{
+    const active=available&&!item.done;
+    const visible=available||item.done;
+    available=available&&item.done;
+    if(!visible)return null;
+    return <FocusBlock key={item.id} id={item.id} title={item.title} done={item.done} active={active} sectionRef={item.id==='core'?undefined:item.ref} detail={item.id==='main'&&questions&&item.done?'উত্তর দেওয়া হয়েছে · জমা বাকি':undefined}>{item.body}</FocusBlock>;
+  });
+  const focusedPending=stages.filter(item=>!item.done).length;
+  const sortedChecks=focused?stages.map(item=>checks.find(c=>c.id===item.id)).filter(Boolean):checks;
+  return (
+    <div className="ls-stepflow ls3-flow" ref={panel}>
+      {!review&&<nav className="lf-step-track" aria-label="দিনের আটটি ধাপ">
+        <div className="lf-track-head"><b>দিন {bn(day)} · {bn(n)}/৮ ধাপ সম্পন্ন</b><span>{n===8?'সব ধাপ সম্পন্ন':'ধাপ '+bn(step+1)}</span></div>
+        <progress value={n} max={8}/>
+        <b>{labels[step]}</b>
+        {n>0&&<details className="lf-track-done"><summary>সম্পন্ন ধাপ · {bn(n)}টি</summary><div>{labels.slice(0,Math.min(n,8)).map((label,i)=><button key={i} type="button" className="ls-secondary" disabled={busy||!!score?.passed} onClick={()=>navigate(i)}><Check size={15}/> {bn(i+1)} · {label}</button>)}</div></details>}
+        {step<n&&n<8&&<button type="button" className="ls-primary" disabled={busy} onClick={()=>navigate(n)}>চলমান ধাপে ফিরুন <ChevronRight size={16}/></button>}
+        {n<7&&<small className="lf-track-locked"><Lock size={14}/> পরবর্তী {bn(7-n)}টি ধাপ এখনও লক</small>}
+      </nav>}
+      {!review&&!focused&&step!==7&&vocabReady&&<details className="lf-extra"><summary>পাঠের তথ্য</summary><Profile ctx={ctx}/></details>}
+      <section className="ls-step-panel space-y-4" key={step}>
+        <h2 className="ls-step-title">{review ? reviewName + ' রিভিউ · ' + (review.beforeDay ? 'দিন ' + review.beforeDay + ' শুরুর আগে' : review.deadline) : labels[step]}</h2>
+        {!review && step === 6 && day % 60 === 0 && (
+          <p><b className="block">স্তর সমাপনী পরীক্ষা · আগের পাঠসহ {questions.length}টি প্রশ্ন</b></p>
+        )}
+        <LessonGuide step={step} review={review} day={day} />
+        {!current && (
+          <p className="ls-correct-box">এই ধাপটি শেষ হয়েছে। এখানে আবার চর্চা করলে আগের ফল অক্ষুণ্ণ থাকবে।</p>
+        )}
+        {questions && (!focused||coreReady) && (
+          <p className="ls3-note">
+            {questions.filter((q, i) => a[i] != null).length}/{questions.length}টি উত্তর · পাস{' '}
+            {review || step === 6 ? '৮০' : '১০০'}%
+            {!upgraded && edition === EDITION ? ' · আগের প্রশ্নে শুরু করা সেট' : ''}
+          </p>
+        )}
+        {focused?<fieldset disabled={busy||!!score?.passed} className="lf-stage-list min-w-0">
+          {focusedBlocks}
+          {focusedPending>1&&<p className="lf-remaining"><Lock size={14}/> আরও {bn(focusedPending-1)}টি অংশ বর্তমান অংশের পরে খুলবে।</p>}
+        </fieldset>:<>
+        {!review && <div ref={vocabAnchor} style={{scrollMarginTop:110}}><ContextVocabulary key={uid + ':' + scope + ':' + step} {...{day,step,uid,speak,current}} onStatus={setVocabGate}/></div>}
+        {bar}
+        {vocabReady && <fieldset disabled={busy || !!score?.passed} className="space-y-4 min-w-0">
+          {!review && !current && step === 3 && <ExtraGap ctx={ctx} f={f} change={change} />}
+          {!review && !current && step === 5 && <Writing ctx={ctx} f={f} change={change} />}
+          {!review && step > 0 && step < 7 && step !== 2 && (step !== 1 || day === 1 || f.priorDayReviewed) && <ReadListenBoundary key={scope+'-patterns-'+step}><DailyPatternPractice day={day} step={step} speak={speak} material={material} sceneSpeak={sceneSpeak}/></ReadListenBoundary>}
+          {!review && step === 7 && !(gate?.step === 7 && (gate.ready || !current)) && <ReadListenBoundary key={scope+"-studio-patterns"}><DailyPatternPractice day={day} step={7} speak={speak} material={material} sceneSpeak={sceneSpeak}/></ReadListenBoundary>}
+          {(review || step !== 0) && (step !== 1 || day === 1 || f.priorDayReviewed) && appliedPractice}
+          {!review && step === 2 && current && <div ref={patternAnchor} style={{scrollMarginTop:110}}><PatternShadowing key={scope+':shadow'} day={day} speak={speak} sceneSpeak={sceneSpeak} onStatus={setPatternGate}/></div>}
+          {!review && step === 7 && gate?.step === 7 && (gate.ready || !current) && (
+            <div ref={studioAnchor} style={{scrollMarginTop:110}}><FinalStudio key={scope} {...{ ctx, scope, mastery, speed, current }} scenes={gate.scenes} book={gate.book} onStatus={setStudio} /></div>
+          )}
+          <div ref={mainAnchor} style={{scrollMarginTop:110}}/>
+          {!review && step === 1 && day >= 2 && !f.priorDayReviewed && (
+            <PreviousDayWarmup day={day} speak={speak} material={previousMaterial} materialReady={previousMaterialReady} materialError={previousMaterialError} onComplete={() => change({ priorDayReviewed: true })} />
+          )}
+          {mainBody}
           {!review && step === 0 && <ReadListenBoundary key={scope + "-teaching"}><TeachingLesson ctx={ctx} /></ReadListenBoundary>}
           {!review && step === 0 && <ReadListenBoundary key={scope + "-practice"}>{appliedPractice}</ReadListenBoundary>}
           {(review || step === 6) && <SpokenTest ctx={ctx} f={f} change={change} review={review} />}
         </fieldset>}
-        {current && !score?.passed && <StepCompletionChecklist items={checks} busy={busy} notice={notice}/>}
+        </>}
+        {current && !score?.passed && <StepCompletionChecklist items={sortedChecks} busy={busy} notice={notice}/>}
         {!current && notice && <p role="alert" className={warn}>{notice}</p>}
         {bar ||
           (!current && step === 7 ? (

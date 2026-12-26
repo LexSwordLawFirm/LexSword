@@ -1,0 +1,20 @@
+/* Scoped to the new admin lesson-access panel only. */
+.ls3-app .ls-admin .lda-panel{display:grid;gap:13px;border:1px solid #d3e4e5;background:#f9fcfc;color:#17374a;border-radius:17px;padding:clamp(12px,2vw,19px);min-width:0}
+.lda-panel h3,.lda-panel p{margin:0}.lda-panel h3{font-size:1.13rem;font-weight:800;line-height:1.4}.lda-panel p{font-size:.9rem;line-height:1.65;color:#486477}
+.lda-header{display:flex;gap:10px;align-items:center}.lda-header>div{flex:1;min-width:0}.lda-header>div>p{font-size:.8rem}.lda-icon{background:#dff1e9;color:#136455;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;flex:none}
+.lda-counts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lda-counts>span{display:grid;gap:3px;background:white;border:1px solid #dfebed;border-radius:11px;padding:10px;font-size:.8rem;color:#536c7c}.lda-counts strong{font-size:1.15rem;color:#165b52}
+.lda-tools,.lda-tracks{display:flex;gap:7px;flex-wrap:wrap}.lda-tracks>button{flex:1}
+.ls3-app .ls-admin .lda-panel button:is(.lda-secondary,.lda-primary,.lda-track,.lda-day){display:inline-flex;align-items:center;justify-content:center;gap:5px;background:#fff;color:#234758;border:1px solid #cbdedf;border-radius:9px;padding:8px 11px;min-height:39px;font-size:.88rem;line-height:1.4;font-weight:700;box-shadow:none}
+.ls3-app .ls-admin .lda-panel button.lda-secondary{background:#eaf4f1;color:#1a5d54}
+.ls3-app .ls-admin .lda-panel button.lda-primary{background:#125e59;color:white;border-color:#125e59;min-height:44px}
+.ls3-app .ls-admin .lda-panel button.lda-track.active{background:#173b51;color:white;border-color:#173b51}
+.lda-grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}
+.ls3-app .ls-admin .lda-panel button.lda-day{min-width:0;padding:5px 2px;font-size:.83rem;min-height:36px}
+.ls3-app .ls-admin .lda-panel button.lda-day.granted{background:#e5f6ec;color:#18583a;border-color:#b9dfca}
+.ls3-app .ls-admin .lda-panel button.lda-day.selected{background:#125e59;color:white;border-color:#125e59}
+.ls3-app .ls-admin .lda-panel button:disabled{background:#e5edef;color:#536c78;border-color:#d0dee0;cursor:not-allowed;opacity:1}
+.ls3-app .ls-admin .lda-panel button:focus-visible{outline:3px solid #5fb8a7;outline-offset:2px}
+.lda-legend{display:flex;gap:8px 15px;flex-wrap:wrap}.lda-legend>span{display:flex;align-items:center;gap:5px}.lda-dot{display:inline-block;width:12px;height:12px;border-radius:4px}.lda-dot.granted{background:#c2e5ce;border:1px solid #81b79a}.lda-dot.selected{background:#125e59}.lda-selection{overflow-wrap:anywhere}
+.lda-confirm{display:grid;gap:9px;background:#fff5de;border:1px solid #eedcb5;border-radius:10px;padding:11px}.lda-confirm>strong{color:#79531c}.lda-confirm>p{color:#775722}
+.lda-panel .lda-message{background:#e4f5e8;color:#1b6043;border-radius:10px;padding:10px}.lda-panel .lda-message.error{background:#fff1e7;color:#8b3220}
+@media(max-width:600px){.lda-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.lda-header{align-items:flex-start}.lda-tools>button{flex:1}.lda-icon{width:36px;height:36px}}

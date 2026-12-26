@@ -1004,7 +1004,7 @@ export default function AppliedEnglish({
     );
   if (!review && step === 7 && (done || !current)) return null;
   const title = heading(task, step, day, review);
-  const showTabs = !review && ([0, 1, 7].includes(step) || !!task?.active);
+  const showTabs = !review && (state.preview || !current);
   const opened = state.scenes.length;
   const active = task?.active ? task.section : Math.max(0, opened - 1);
   const shown = browse ?? active;
@@ -1045,7 +1045,7 @@ export default function AppliedEnglish({
           <progress aria-label="এই ধাপের চর্চা" value={state.pos} max={state.route.length} />
         </div>
       )}
-      {step === 0 && !review && (
+      {step === 0 && !review && (!current || state.preview) && (
         <details>
           <summary>আজকের শব্দপরিবার ও গঠন</summary>
           <div className="m4-panel">
@@ -1055,7 +1055,7 @@ export default function AppliedEnglish({
           </div>
         </details>
       )}
-      {showTabs && task?.active && (
+      {!review && task?.active && (
         <small>
           দিন {bn(day)} · {ctx.l.title} · পরিস্থিতি {ratio(task.section + 1, 3)}
         </small>
@@ -1102,7 +1102,7 @@ export default function AppliedEnglish({
               day={day}
             />
           )}
-          {state.scenes[shown] && (preview || task?.active || task?.type === 'warm') && (
+          {state.scenes[shown] && (preview || (!current && (task?.active || task?.type === 'warm'))) && (
             <SituationPatternPractice
               key={day + ':' + shown + ':' + (preview ? 'preview' : phase)}
               day={day}
@@ -1120,6 +1120,7 @@ export default function AppliedEnglish({
           )}
         </>
       )}
+      {current && !review && step===0 && !preview && task?.active && task.type==='hear' && task.i===0 && <details className="lf-extra" open><summary>বর্তমান পরিস্থিতির প্যাটার্ন বুঝুন</summary><SituationPatternLesson scene={task.g} title={contexts[task.section]} speak={ctx.speak}/></details>}
       {preview ? (
         <>
           <Study
@@ -1151,11 +1152,11 @@ export default function AppliedEnglish({
           </b>
           <p>
             {step === 7
-              ? 'চারটি স্বমূল্যায়ন দিয়ে দিনটি সম্পন্ন করুন।'
+              ? 'স্টুডিওর পাঁচটি কাজ শেষ করে দিনটি সম্পন্ন করুন।'
               : step === 0
                 ? 'তিনটি পরিস্থিতি সম্পন্ন। মূল পাঠের দশটি বাক্যে টিক থাকলে এখন সেভ করে এগিয়ে যান।'
                 : step === 2
-                  ? 'মূল শ্যাডোয়িং সম্পন্ন। বাকি প্যাটার্ন ও Vocabulary চর্চা শেষ হলে নিচে সেভ করে এগিয়ে যান।'
+                  ? 'মূল শ্যাডোয়িং সম্পন্ন। আজকের শেখা প্যাটার্নের চর্চা খুলবে।'
                   : 'মূল কাজগুলো শেষ করে জমা দিন।'}
           </p>
           {exam != null && (
@@ -1224,8 +1225,8 @@ export default function AppliedEnglish({
           </>
         )
       )}
-      {showTabs && practice && <Review day={day} speed={speed} request={practice} />}
-      {showTabs && <Credits />}
+      {showTabs && practice && (!current || state.preview) && <Review day={day} speed={speed} request={practice} />}
+      {showTabs && (!current || state.preview) && <Credits />}
     </section>
   );
 }

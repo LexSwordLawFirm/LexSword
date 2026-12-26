@@ -307,6 +307,9 @@ export default function EnglishSpeaking({ onBack }) {
   return user ? <Academy key={user.id} user={user} onBack={onBack} /> : <Landing onBack={onBack} />;
 }
 const firstOpen = (info) => LESSONS.find((l) => info.days[l.day]?.n !== 8)?.day ?? 181;
+// Special access is per learner and per day, never a completion marker.
+const hasDayGrant = (info, day) => (info.adminUnlockedDays || []).includes(day);
+const manuallyLocked = (info, day) => (info.profile.locks || []).includes(day);
 const hydrate = (l, info) => {
   const edit = info.catalog['lesson' + l.day];
   return edit
@@ -372,7 +375,15 @@ function Academy({ user, onBack }) {
   async function mastery(scope, step, action = null) {
     if (action?.dailyMaterial === true) {
       const {data,error}=await supabase.rpc('lexspeak_daily_material_v1',{p_day:Number(scope)});
-      if(error)throw error;
+      if(error){
+        // The only exception is the immediately preceding teaching-only
+        // warm-up for an explicitly granted day; the RPC verifies this.
+        if(/Open the lesson first/i.test(error.message||'')){
+          const warm=await supabase.rpc('lexspeak_admin_warmup_v1',{p_day:Number(scope)});
+          if(!warm.error)return warm.data;
+        }
+        throw error;
+      }
       return data;
     }
     const { data, error } = action && Object.prototype.hasOwnProperty.call(action, 'studioReplay')
@@ -446,13 +457,26 @@ function Academy({ user, onBack }) {
       if (generation !== loading.current) return;
       const data = await rpc('init');
       if (generation !== loading.current) return;
-      const first = firstOpen(data),
-        day = requested ?? Math.min(180, first);
+      const first = firstOpen(data);
+      let day = requested ?? Math.min(180, first);
       let scope;
       if (dest === 'learn' || dest === 'practice') {
-        if (data.due.length && (day >= first || (first === 181 && !requested))) {
+        // An explicitly unlocked day remains accessible even if the regular
+        // path is blocked by a review or a manual lock on a different day.
+        if (requested == null && !hasDayGrant(data, day) &&
+            (manuallyLocked(data, day) || (data.due.length && (day >= first || first === 181)))) {
+          const granted = LESSONS.filter(l => hasDayGrant(data, l.day) && !manuallyLocked(data, l.day));
+          const next = granted.find(l => data.days[l.day]?.n !== 8) || granted[0];
+          if (next) day = next.day;
+        }
+        if (manuallyLocked(data, day)) {
+          dest = 'learn';
+          setNotice('পাঠটি লক করা আছে।');
+        } else if (hasDayGrant(data, day)) {
+          scope = String(day);
+        } else if (data.due.length && (day >= first || (first === 181 && requested == null))) {
           dest = 'review';
-        } else if (data.profile.locks.includes(day) || day > first) {
+        } else if (day > first) {
           dest = 'learn';
           setNotice('পাঠটি লক করা আছে।');
         } else scope = String(day);
@@ -525,7 +549,7 @@ function Academy({ user, onBack }) {
       setNotice(
         tab === 'review'
           ? 'রিভিউ পাস করেছেন।'
-          : day === 180
+          : day === 180 && LESSONS.every(l => l.day === day || info.days[l.day]?.n === 8)
             ? 'অভিনন্দন! ১৮০ দিনের পাঠ শেষ। রিভিউ ট্যাবে বাকি কাজ দেখুন।'
             : 'অভিনন্দন! দিন ' + bn(day) + ' শেষ হয়েছে।',
       );
@@ -550,7 +574,8 @@ function Academy({ user, onBack }) {
               const id = l.day,
                 passed = info.days[id]?.n === 8,
                 locked =
-                  id > firstOpen(info) || info.profile.locks.includes(id) || (!passed && info.due.length > 0);
+                  manuallyLocked(info, id) || (!hasDayGrant(info, id) &&
+                    (id > firstOpen(info) || (!passed && info.due.length > 0)));
               return (
                 <button
                   className={
@@ -678,7 +703,7 @@ function Academy({ user, onBack }) {
                           {bn(new Set(lesson.rows.map(row => row.word)).size)}টি মূল শব্দ · {bn(practicePatterns(day).length)}টি মূল কোর্সের প্যাটার্ন · ধাপ {bn(entry.n)}/৮ · পাস ৮০%
                         </p>
                       </section>
-                      <LearningGuide title="আজকের পাঠ শুরু করার আগে" steps={["দিনের উদ্দেশ্য পড়ুন এবং বর্তমান আনলক হওয়া ধাপ বেছে নিন।","প্রথম ধাপে রঙিন অনুচ্ছেদ ও দশটি শব্দের উদাহরণ পড়ে পাঠ ঢেকে ২০টি বাংলা↔ইংরেজি লিখিত উত্তর দিন। ভুল প্রশ্নের পুনঃপরীক্ষা বাধ্যতামূলক।","পরবর্তী সাত ধাপেও একই দিনের শব্দ রিকল, অডিও, শূন্যস্থান, অর্থ নির্বাচন, লিখিত উত্তর ও মুখে বলার মাধ্যমে চর্চা করুন।","সব বাধ্যতামূলক উদাহরণ শুনুন, নিজের রেকর্ড করুন ও পুরো রেকর্ড শুনুন। নির্ধারিত লেখার শব্দসংখ্যা ও বাক্য পূরণ করুন।","শেষে স্টুডিওর বক্তব্য, স্বমূল্যায়ন ও তিনটি রোল-প্লে শেষ করুন।"]} unlock="সব বাধ্যতামূলক ধাপ পাস করে দিন সম্পন্ন করলে কোর্সের নিয়ম অনুযায়ী পরের দিন খুলবে।" benefit="ধাপে ধাপে শেখা, মনে রাখা এবং বাস্তবে বলার দক্ষতা তৈরি হবে।"/>
+                      <details className="lf-extra"><summary>আজকের পাঠ কীভাবে করবেন</summary><LearningGuide compact title="দিনের পাঠের নিয়ম" steps={["একবারে শুধু চলমান ধাপ ও তার বর্তমান অনুশীলন খুলবে।","কাজ সম্পন্ন হলে সেটি বন্ধ হয়ে সম্পন্ন তালিকায় যাবে; পরের কাজ নিজে খুলবে।","সব বাধ্যতামূলক শর্ত পূরণ করে সেভ বা জমা দিন। সম্পন্ন অংশ চাইলে আবার খুলে দেখুন।"]} unlock="দিনের আটটি ধাপ পাস হলে পরের দিন খুলবে।" benefit="একটি কাজে মনোযোগ দিয়ে নিয়মিত চর্চা করা সহজ হয়।"/></details>
                       <LessonStepFlow
                         key={serial}
                         {...{ entry, lesson, save, speak, refresh, coach, practice, speed, mastery }} uid={user.id}

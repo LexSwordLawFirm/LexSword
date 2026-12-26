@@ -1,145 +1,102 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {Check,CheckCircle2,ChevronRight,Headphones,Lock,Pause,RotateCcw,Volume2} from 'lucide-react';
-import { englishSupabase as supabase } from '../englishSupabaseClient';
-import { stopAudio } from './audioSession';
-import { audioEvidence } from './recording';
+import {englishSupabase as supabase} from '../englishSupabaseClient';
+import {stopAudio} from './audioSession';
+import {audioEvidence} from './recording';
 import VoiceAnswer from './VoiceAnswer';
+import {practicePatterns} from './patternPractice';
+import {FocusBlock} from './FocusedLesson';
 import './patternShadowing.css';
 
 const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
-const countDone=(group,stages)=>group.examples.filter(r=>stages[r.id]===3).length;
-const errorText=e=>{
+const countDone=(g,stages)=>g.examples.filter(r=>stages[r.id]===3).length;
+function errorText(e){
  const m=String(e?.message||e||'');
- if(/schema cache|Could not find|lexspeak_pattern_shadow_v1/i.test(m))return 'নতুন শ্যাডোয়িংয়ের SQL ০১–০৭ সম্পন্ন হয়েছে কি না যাচাই করুন।';
- if(/too short|too long|quiet|silent|length|Invalid recording/i.test(m))return 'রেকর্ডটি খুব ছোট, দীর্ঘ অথবা অস্পষ্ট। বাক্যটি স্বাভাবিক কণ্ঠে আবার বলে সম্পূর্ণ রেকর্ড শুনুন।';
- if(/New recording required/i.test(m))return 'এই রেকর্ড আগে ব্যবহৃত হয়েছে। নতুন করে নিজের কণ্ঠে বলুন।';
- if(/Listen/i.test(m))return 'আগের শোনার অনুশীলনটি সম্পূর্ণ করে আবার চেষ্টা করুন।';
- return 'চর্চার অগ্রগতি সেভ হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।'+(m?' ('+m+')':'');
-};
+ if(/catalog mismatch|schema cache|Could not find|lexspeak_pattern_shadow_v1/i.test(m))return 'আজকের প্যাটার্ন SQL (০২) সফলভাবে চালিয়ে আবার লোড করুন।';
+ if(/too short|too long|quiet|silent|length|Invalid recording/i.test(m))return 'রেকর্ডটি সম্পূর্ণ হয়নি বা শব্দ যথেষ্ট স্পষ্ট নয়। আবার রেকর্ড করে পুরোটা শুনুন।';
+ if(/New recording required/i.test(m))return 'এই রেকর্ড আগে ব্যবহৃত হয়েছে। নতুন করে বলুন।';
+ if(/Listen/i.test(m))return 'আগের শোনার চর্চা সম্পন্ন করুন।';
+ return 'চর্চা সেভ বা লোড হয়নি। আবার চেষ্টা করুন।'+(m?' ('+m+')':'');
+}
 function valid(data,day){
- if(data?.day!==day||!Array.isArray(data.groups)||!data.groups.length||!data.stages)return false;
- const items=data.groups.flatMap(g=>Array.isArray(g.examples)?g.examples:[]);
- if(data.groups.some(g=>!g.id||!g.title||g.examples?.length!==3))return false;
- if(items.some(r=>!r.id||!r.text||![0,1,2,3].includes(data.stages[r.id])))return false;
+ const expected=practicePatterns(day);
+ if(data?.day!==day||!Array.isArray(data.groups)||!data.stages||data.groups.length!==expected.length)return false;
+ if(data.groups.some((g,i)=>g.kind!=='pattern'||g.id!==expected[i].id||!g.title||g.examples?.length!==3||
+   g.examples.some((r,j)=>r.id!==g.id+':'+j||r.text!==expected[i].examples[j].example||![0,1,2,3].includes(data.stages[r.id]))))return false;
+ const items=data.groups.flatMap(g=>g.examples);
  return new Set(items.map(r=>r.id)).size===items.length&&items.length===data.total&&
    items.filter(r=>data.stages[r.id]===3).length===data.done&&data.ready===(data.done===data.total);
-}
-function firstPending(data){
- const group=data.groups.find(g=>countDone(g,data.stages)<3)||data.groups[0];
- return {group:group.id,item:group.examples.find(r=>data.stages[r.id]!==3)?.id||group.examples[0].id};
 }
 function Stage({num,label,done,active}){
  return <span className={'sps-stage '+(done?'done':active?'active':'')}><span>{done?<Check size={13}/>:bn(num)}</span>{label}</span>;
 }
-export default function PatternShadowing({day,speak,sceneSpeak,onStatus,current=true}){
- const [snapshot,setSnapshot]=useState(null),[selected,select]=useState(null),[playing,setPlaying]=useState(null);
- const [busy,setBusy]=useState(false),[issue,setIssue]=useState(''),[reviewed,setReviewed]=useState(null);
- const generation=useRef(0),requestLock=useRef(false),audioToken=useRef(0),status=useRef(onStatus);
- status.current=onStatus;
+export default function PatternShadowing({day,speak,onStatus,current=true}){
+ const [snapshot,setSnapshot]=useState(null),[playing,setPlaying]=useState(null),[busy,setBusy]=useState(false),[issue,setIssue]=useState(''),[reviewed,setReviewed]=useState(null);
+ const generation=useRef(0),lock=useRef(false),audioToken=useRef(0),status=useRef(onStatus);status.current=onStatus;
  const request=async(item=null,action=null)=>{
-   if(requestLock.current)return;
-   const gen=generation.current;requestLock.current=true;setBusy(true);setIssue('');
-   try{
-     const {data,error}=await supabase.rpc('lexspeak_pattern_shadow_v1',{p_day:day,p_item:item,p_action:action});
-     if(gen!==generation.current)return;
-     if(error)throw error;
-     if(!valid(data,day))throw Error('Invalid shadowing progress');
-     setSnapshot(data);
-     select(old=>old&&data.groups.some(g=>g.id===old.group&&g.examples.some(r=>r.id===old.item))?old:firstPending(data));
-     if(action?.op==='replay')setReviewed(null);
-     status.current?.({day,ready:data.ready,total:data.total,done:data.done,coreReady:data.coreReady});
-     return data;
-   }catch(e){if(gen===generation.current)setIssue(errorText(e));}
-   finally{if(gen===generation.current){requestLock.current=false;setBusy(false);}}
+  if(lock.current)return;const gen=generation.current;lock.current=true;setBusy(true);setIssue('');
+  try{
+   const {data,error}=await supabase.rpc('lexspeak_pattern_shadow_v1',{p_day:day,p_item:item,p_action:action});
+   if(gen!==generation.current)return;if(error)throw error;
+   if(!valid(data,day))throw Error('catalog mismatch');
+   setSnapshot(data);if(action?.op==='replay')setReviewed(null);
+   status.current?.({day,ready:data.ready,total:data.total,done:data.done,coreReady:data.coreReady});
+   return data;
+  }catch(e){if(gen===generation.current){setIssue(errorText(e));if(!snapshot)status.current?.({day,ready:false});}}
+  finally{if(gen===generation.current){lock.current=false;setBusy(false);}}
  };
- useEffect(()=>{
-   generation.current++;requestLock.current=false;status.current?.({day,ready:false});request();
-   return()=>{generation.current++;audioToken.current++;requestLock.current=false;stopAudio();};
- },[day]);
- const choose=(group,item)=>{
-   if(busy||requestLock.current)return;
-   audioToken.current++;stopAudio();setPlaying(null);setReviewed(null);setIssue('');
-   select({group:group.id,item:(item||group.examples.find(r=>snapshot.stages[r.id]!==3)||group.examples[0]).id});
+ useEffect(()=>{generation.current++;lock.current=false;status.current?.({day,ready:false});request();return()=>{generation.current++;audioToken.current++;lock.current=false;stopAudio();};},[day]);
+ if(!snapshot)return <section className="sps-panel" aria-label="আজকের প্যাটার্ন শ্যাডোয়িং"><div className="sps-heading"><Headphones size={23}/><h3>আজকের প্যাটার্ন শ্যাডোয়িং</h3></div><p role="status">{issue||'অগ্রগতি লোড হচ্ছে…'}</p>{issue&&<button type="button" className="sps-secondary" disabled={busy} onClick={()=>request()}><RotateCcw size={17}/> আবার লোড করুন</button>}</section>;
+ const pendingGroup=snapshot.groups.find(g=>countDone(g,snapshot.stages)<3);
+ const pendingRow=pendingGroup?.examples.find(r=>snapshot.stages[r.id]!==3);
+ const audio=(r,advance)=>{
+  if(busy||lock.current)return;
+  if(playing===r.id){audioToken.current++;stopAudio();setPlaying(null);return;}
+  audioToken.current++;stopAudio();const token=++audioToken.current;
+  const st=snapshot.stages[r.id],op=advance&&current&&r.id===pendingRow?.id&&st<2?(st===0?'slow':'natural'):null;
+  setPlaying(r.id);setIssue('');
+  speak(r.text,()=>{if(token!==audioToken.current)return;setPlaying(null);if(op)request(r.id,{op});},()=>{if(token===audioToken.current){setPlaying(null);setIssue('অডিও পুরো শোনা যায়নি। আবার শুনুন।');}},op==='slow'?.8:1);
  };
- if(!snapshot)return <section className="sps-panel" aria-label="প্যাটার্ন শ্যাডোয়িং">
-   <div className="sps-heading"><Headphones size={23}/><h3>প্রতিটি প্যাটার্নে শ্যাডোয়িং</h3></div>
-   <p role="status">{issue||'শ্যাডোয়িংয়ের অগ্রগতি লোড হচ্ছে…'}</p>
-   {issue&&<button type="button" className="sps-secondary" disabled={busy} onClick={()=>request()}><RotateCcw size={17}/> আবার লোড করুন</button>}
- </section>;
- const group=snapshot.groups.find(g=>g.id===selected?.group)||snapshot.groups[0];
- const row=group.examples.find(r=>r.id===selected?.item)||group.examples[0];
- const stage=snapshot.stages[row.id];
- const audio=(g,r,preview=false)=>{
-   if(busy||requestLock.current)return;
-   if(playing?.id===r.id){audioToken.current++;stopAudio();setPlaying(null);return;}
-   if(selected?.item!==r.id)choose(g,r);else {audioToken.current++;stopAudio();}
-   const token=++audioToken.current;
-   const state=snapshot.stages[r.id]||0;
-   const op=current&&!preview&&state<2?(state===0?'slow':'natural'):null;
-   const rate=op==='slow'?.8:1;
-   setIssue('');setPlaying({id:r.id,op});
-   const finish=()=>{
-      if(token!==audioToken.current)return;
-      setPlaying(null);
-      if(op)request(r.id,{op});
-   };
-   const fail=()=>{if(token!==audioToken.current)return;setPlaying(null);setIssue('অডিও সম্পূর্ণ চালানো যায়নি। আবার শুনুন।');};
-   (g.kind==='scene'?sceneSpeak||speak:speak)(r.text,finish,fail,rate);
+ const saveRecording=async(r)=>{
+  if(!reviewed||busy||lock.current||playing||reviewed.id!==r.id||r.id!==pendingRow?.id||snapshot.stages[r.id]!==2)return;
+  const gen=generation.current;lock.current=true;setBusy(true);setIssue('');
+  try{const pcm=await audioEvidence(reviewed.clip.blob);if(gen!==generation.current)return;lock.current=false;await request(r.id,{op:'replay',played:true,pcm});}
+  catch(e){if(gen===generation.current)setIssue(errorText(e));}
+  finally{if(gen===generation.current){lock.current=false;setBusy(false);}}
  };
- const saveRecording=async()=>{
-   if(!reviewed||busy||requestLock.current||playing||reviewed.id!==row.id||stage!==2)return;
-   const gen=generation.current;
-   requestLock.current=true;setBusy(true);setIssue('');
-   try{
-     const pcm=await audioEvidence(reviewed.clip.blob);
-     if(gen!==generation.current)return;
-     requestLock.current=false;
-     await request(row.id,{op:'replay',played:true,pcm});
-   }catch(e){if(gen===generation.current)setIssue(errorText(e));}
-   finally{if(gen===generation.current){requestLock.current=false;setBusy(false);}}
+ const rowModel=(r,advance)=><div className="sps-example-head"><div className="lf-shadow-text"><strong lang="en">{r.text}</strong>{r.bn&&<p>{r.bn}</p>}</div><button type="button" className={'sps-audio '+(playing===r.id?'playing':'')} aria-label={'শুনুন: '+r.text} disabled={busy} onClick={()=>audio(r,advance)}>{playing===r.id?<Pause size={22}/>:<Volume2 size={22}/>}<span>{playing===r.id?'বন্ধ':'শুনুন'}</span></button></div>;
+ const renderActive=r=>{
+  const st=snapshot.stages[r.id],now=playing===r.id;
+  return <article className="sps-example active">
+    {rowModel(r,true)}
+    <div className="sps-guided">
+      <div className="sps-stages"><Stage num={1} label="ধীরে শুনুন" done={st>=1} active={st===0}/><Stage num={2} label="ছন্দে বলুন" done={st>=2} active={st===1}/><Stage num={3} label="নিজে যাচাই" done={st===3} active={st===2}/></div>
+      {st<2?<><p>{st===0?'অর্থ বুঝে শব্দের জোর ও বিরতিতে মন দিন।':'স্বাভাবিক গতিতে অডিওর সামান্য পেছন থেকে একই ছন্দে বলুন।'}</p><button type="button" className="sps-primary" disabled={busy} onClick={()=>audio(r,true)}>{now?<Pause size={17}/>:<Volume2 size={17}/>} {now?'অডিও বন্ধ করুন':st===0?'ধীরে শুনুন · ০.৮×':'স্বাভাবিক গতিতে শুনুন ও বলুন · ১×'}</button></>:<>
+       <p>নিজের কণ্ঠে বাক্যটি বলুন। সম্পূর্ণ রেকর্ড শুনে শব্দ, জোর ও ছন্দ মিলিয়ে নিন।</p>
+       <small className="sps-help">রেকর্ডের দৈর্ঘ্য ও শব্দের উপস্থিতি যাচাইয়ের জন্য সংক্ষিপ্ত অডিও সার্ভারে পাঠানো হয়; অডিও ফাইল সেখানে রাখা হয় না।</small>
+       <fieldset disabled={busy||!!playing}><VoiceAnswer key={r.id} recordOnly value={{}} onChange={()=>{}} shadowReplay onRecordStart={()=>{setReviewed(null);setIssue('');}} onReviewed={clip=>setReviewed({id:r.id,clip})}/></fieldset>
+       <button type="button" className="sps-primary" disabled={!reviewed||reviewed.id!==r.id||busy||!!playing} onClick={()=>saveRecording(r)}><Check size={17}/> শুনে মিলিয়েছি · সেভ করুন</button>
+      </>}
+    </div>
+  </article>;
  };
- const next=()=>{
-   const pending=snapshot.groups.flatMap(g=>g.examples.map(r=>({g,r}))).find(({r})=>snapshot.stages[r.id]!==3);
-   if(pending)choose(pending.g,pending.r);
- };
- return <section className="sps-panel" aria-label="প্যাটার্ন শ্যাডোয়িং">
-   <header className="sps-head">
-     <div className="sps-heading"><span className="sps-icon"><Headphones size={23}/></span><div><h3>প্রতিটি প্যাটার্নে শ্যাডোয়িং</h3><p>{bn(snapshot.groups.length)}টি প্যাটার্ন · প্রতিটিতে ৩টি বাক্য</p></div></div>
-     <span className={'sps-status '+(snapshot.ready?'done':'')}>{snapshot.ready?<CheckCircle2 size={16}/>:<Lock size={14}/>} {snapshot.ready?'সম্পন্ন':'বাধ্যতামূলক'}</span>
-   </header>
-   <div className="sps-progress"><span>সম্পন্ন বাক্য</span><strong>{bn(snapshot.done)}/{bn(snapshot.total)}</strong><progress value={snapshot.done} max={snapshot.total}/></div>
-   <p className="sps-help">প্রথমে ধীরে শুনুন, তারপর স্বাভাবিক ছন্দে অডিওর একটু পেছন থেকে মুখে বলুন। শেষে নিজে রেকর্ড করে শুনে মিলিয়ে নিন।</p>
-   <div className="sps-groups" aria-label="প্যাটার্ন তালিকা">
-     {snapshot.groups.map((g,i)=><button type="button" key={g.id} className={'sps-group '+(g.id===group.id?'active':'')} aria-pressed={g.id===group.id} disabled={busy} onClick={()=>choose(g)}>
-       <span><small>{g.kind==='scene'?['দৈনন্দিন','ভ্রমণ','কর্মক্ষেত্র'][g.sceneIndex]||'পরিস্থিতি':g.kind==='topic'?'বাস্তব বিষয়':'প্যাটার্ন '+bn(i+1)}</small><strong>{g.title}</strong></span><span className={'sps-group-count '+(countDone(g,snapshot.stages)===3?'done':'')}>{countDone(g,snapshot.stages)===3?<Check size={15}/>:null}{bn(countDone(g,snapshot.stages))}/৩</span>
-     </button>)}
-   </div>
-   <div className="sps-example-list">
-     {group.examples.map((r,i)=>{
-       const st=snapshot.stages[r.id],active=row.id===r.id,now=playing?.id===r.id;
-       return <article key={r.id} className={'sps-example '+(active?'active':'')}>
-         <div className="sps-example-head">
-           <button type="button" className="sps-sentence" aria-pressed={active} disabled={busy} onClick={()=>choose(group,r)}><small>বাক্য {bn(i+1)} · {st===3?'সম্পন্ন':st===2?'রেকর্ড বাকি':st===1?'স্বাভাবিক গতিতে শুনুন':'ধীরে শোনা বাকি'}</small><strong lang="en">{r.text}</strong>{r.bn&&<span lang="bn">{r.bn}</span>}</button>
-           <button type="button" className={'sps-audio '+(now?'playing':'')} aria-label={now?'অডিও বন্ধ করুন':'শুনুন: '+r.text} title={now?'বন্ধ করুন':'অডিও শুনুন'} disabled={busy} onClick={()=>audio(group,r)}>
-             {now?<Pause size={22}/>:<Volume2 size={22}/>}<span>{now?'বন্ধ':'শুনুন'}</span>
-           </button>
-         </div>
-         {active&&<div className="sps-guided">
-           <div className="sps-stages">
-             <Stage num={1} label="ধীরে শুনুন" done={st>=1} active={st===0}/><Stage num={2} label="ছন্দে বলুন" done={st>=2} active={st===1}/><Stage num={3} label="নিজে যাচাই" done={st===3} active={st===2}/>
-           </div>
-           {st<2&&<><p>{st===0?'অর্থ বুঝে শব্দের জোর ও বিরতিতে মন দিন।':'স্বাভাবিক গতিতে শুনে বক্তার একটু পরপর একই ছন্দে বলুন।'}</p>
-             <button type="button" className="sps-primary" disabled={busy} onClick={()=>audio(group,r)}>{now?<Pause size={17}/>:<Volume2 size={17}/>} {now?'অডিও বন্ধ করুন':st===0?'ধীরে শুনুন · ০.৮×':'স্বাভাবিক গতিতে শুনুন ও বলুন · ১×'}</button></>}
-           {st===2&&<><p>এবার অডিও বন্ধ হলে নিজের কণ্ঠে স্বাভাবিক গতিতে বলুন। রেকর্ডটি পুরো শুনে ছন্দ, জোর ও শব্দের ক্রম মিলিয়ে নিন।</p><small className="sps-help">রেকর্ডের দৈর্ঘ্য ও শব্দের উপস্থিতি যাচাইয়ের জন্য সংক্ষিপ্ত অডিও সার্ভারে পাঠানো হয়; অডিও ফাইলটি সেখানে রাখা হয় না।</small>
-             <fieldset disabled={busy||!!playing}><VoiceAnswer key={r.id} recordOnly value={{}} onChange={()=>{}} shadowReplay onRecordStart={()=>{setReviewed(null);setIssue('');}} onReviewed={clip=>setReviewed({id:r.id,clip})}/></fieldset>
-             <button type="button" className="sps-primary" disabled={!reviewed||reviewed.id!==r.id||busy||!!playing} onClick={saveRecording}><Check size={17}/> শুনে মিলিয়েছি · সেভ করুন</button></>}
-           {st===3&&<div className="sps-success"><CheckCircle2 size={18}/> এই বাক্যের শোনা, অনুকরণ ও নিজের রেকর্ড যাচাই সম্পন্ন।</div>}
-         </div>}
-       </article>;
-     })}
-   </div>
-   {issue&&<div className="sps-error" role="alert">{issue} <button type="button" className="sps-secondary" disabled={busy} onClick={()=>request()}>অগ্রগতি আবার লোড করুন</button></div>}
-   {snapshot.ready?<div className="sps-success"><CheckCircle2 size={20}/> সব প্যাটার্নের তিনটি করে বাক্য সম্পন্ন। আপনার অগ্রগতি সেভ হয়েছে।</div>:<button type="button" className="sps-secondary" disabled={busy} onClick={next}>বাকি বাক্যে যান <ChevronRight size={17}/></button>}
+ return <section className="sps-panel" aria-label="আজকের প্যাটার্ন শ্যাডোয়িং">
+  <header className="sps-head"><div className="sps-heading"><span className="sps-icon"><Headphones size={23}/></span><div><h3>আজকের প্যাটার্ন শ্যাডোয়িং</h3><p>দিন {bn(day)} · {bn(snapshot.groups.length)}টি প্যাটার্ন · প্রতিটিতে ৩টি বাক্য</p></div></div><span className={'sps-status '+(snapshot.ready?'done':'')}>{snapshot.ready?<CheckCircle2 size={16}/>:<Lock size={14}/>} {current?(snapshot.ready?'সম্পন্ন':'বাধ্যতামূলক'):'পুনরালোচনা'}</span></header>
+  {current&&<><div className="sps-progress"><span>সম্পন্ন বাক্য</span><strong>{bn(snapshot.done)}/{bn(snapshot.total)}</strong><progress value={snapshot.done} max={snapshot.total}/></div><p className="sps-help">আজকের প্রথম ধাপে শেখা প্যাটার্নগুলোই এখানে আছে। একটি বাক্য শেষ হলে পরেরটি নিজে খুলবে।</p></>}
+  {snapshot.groups.map((g,i)=>{
+   const gd=countDone(g,snapshot.stages)===3;
+   if(!current)return <details className="lf-extra" key={g.id}><summary>{g.title}</summary>{g.examples.map(r=><div className="sps-example" key={r.id}>{rowModel(r,false)}</div>)}</details>;
+   if(!gd&&g.id!==pendingGroup?.id)return null;
+   return <FocusBlock key={g.id} id={'shadow-'+g.id} title={g.title} done={gd} active={!gd&&g.id===pendingGroup?.id} detail={'প্যাটার্ন '+bn(i+1)+' · '+bn(countDone(g,snapshot.stages))+'/৩'}>
+    {g.examples.map((r,j)=>{
+     const rd=snapshot.stages[r.id]===3;
+     if(!rd&&r.id!==pendingRow?.id)return null;
+     return <FocusBlock key={r.id} id={'shadow-'+r.id} title={'বাক্য '+bn(j+1)} done={rd} active={!rd&&r.id===pendingRow?.id}>{rd?rowModel(r,false):renderActive(r)}</FocusBlock>;
+    })}
+   </FocusBlock>;
+  })}
+  {issue&&<div className="sps-error" role="alert">{issue} <button type="button" className="sps-secondary" disabled={busy} onClick={()=>request()}>অগ্রগতি আবার লোড করুন</button></div>}
+  {current&&snapshot.ready&&<div className="sps-success"><CheckCircle2 size={20}/> আজকের সব প্যাটার্নের তিনটি করে বাক্য সম্পন্ন।</div>}
  </section>;
 }
 

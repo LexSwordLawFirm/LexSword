@@ -14,6 +14,7 @@ import {
 import { englishSupabase as supabase } from '../englishSupabaseClient';
 import { LESSONS } from './lexspeakCurriculum';
 import MasteryReport from './MasteryReport';
+import AdminDayAccess from './AdminDayAccess';
 import { contexts, Credits } from './AppliedEnglish';
 
 const num = (n) => Number(n).toLocaleString('bn-BD');
@@ -110,6 +111,7 @@ function Learner({ rpc, m, own, back, update }) {
     [confirm, ask] = useState(false),
     [msg, say] = useState(''),
     [tick, retry] = useState(0);
+  const [accessBusy,setAccessBusy]=useState(false);
   const locked = (m.locks || []).includes(day);
   useEffect(() => {
     let active = true;
@@ -132,6 +134,7 @@ function Learner({ rpc, m, own, back, update }) {
     };
   }, [day, m.uid, tick]);
   async function change() {
+    if(accessBusy)return;
     wait(true);
     say('');
     try {
@@ -147,7 +150,7 @@ function Learner({ rpc, m, own, back, update }) {
   }
   return (
     <section className="am-panel ap-stack">
-      <button className="am-alt" onClick={back} disabled={busy}>
+      <button className="am-alt" onClick={back} disabled={busy||accessBusy}>
         <ArrowLeft size={16} /> তালিকায় ফিরুন
       </button>
       <div>
@@ -164,15 +167,17 @@ function Learner({ rpc, m, own, back, update }) {
           ask(false);
           setDay(d);
         }}
-        disabled={busy}
+        disabled={busy||accessBusy}
       />
+      <AdminDayAccess key={m.uid} uid={m.uid} own={own} day={day} locks={m.locks}
+        disabled={busy} onBusy={setAccessBusy} onUpdated={locks=>update({...m,locks})}/>
       {m.locks?.length > 0 && (
         <div className="fp-actions">
           <small>লক করা দিন</small>
           {m.locks.map((d) => (
             <button
               className="am-alt"
-              disabled={busy}
+              disabled={busy||accessBusy}
               key={d}
               onClick={() => {
                 ask(false);
@@ -192,10 +197,10 @@ function Learner({ rpc, m, own, back, update }) {
             এই শিক্ষার্থীর দিন {num(day)} {locked ? 'খুলবেন' : 'লক করবেন'}?
           </p>
           <div className="fp-actions">
-            <button className="am-main" onClick={change} disabled={busy}>
+            <button className="am-main" onClick={change} disabled={busy||accessBusy}>
               নিশ্চিত করুন
             </button>
-            <button className="am-alt" disabled={busy} onClick={() => ask(false)}>
+            <button className="am-alt" disabled={busy||accessBusy} onClick={() => ask(false)}>
               বাতিল
             </button>
           </div>
@@ -203,7 +208,7 @@ function Learner({ rpc, m, own, back, update }) {
       ) : (
         <div className="am-line">
           <strong>{locked ? 'লক আছে' : 'অ্যাডমিন লক নেই'}</strong>
-          <button className="am-alt" onClick={() => ask(true)} disabled={busy || (!locked && own)}>
+          <button className="am-alt" onClick={() => ask(true)} disabled={busy||accessBusy||(!locked && own)}>
             {locked ? <Unlock size={16} /> : <Lock size={16} />}
             {locked ? 'লক খুলুন' : 'দিনটি লক করুন'}
           </button>
