@@ -327,6 +327,8 @@ function Academy({ user, onBack }) {
       : await supabase.rpc('lexspeak_v3', { p_op, p });
     if (error) {
       const reason = error.message;
+      if (/Context vocabulary pending/i.test(reason))
+        throw new Error('এই ধাপের Vocabulary পরীক্ষায় সবগুলো উত্তর সঠিক করে আবার সেভ করুন।');
       if (/Mastery tasks pending|Reload recorded work/.test(reason))
         throw new Error('বাধ্যতামূলক চর্চা শেষ করুন। অন্য ট্যাবে শেষ করলে পেজ রিফ্রেশ করুন।');
       if (listening && /lexspeak_learn10|schema cache/i.test(reason))
@@ -652,7 +654,7 @@ function Academy({ user, onBack }) {
                           {bn(new Set(lesson.rows.map(row => row.word)).size)}টি মূল শব্দ · {bn(practicePatterns(day).length)}টি মূল কোর্সের প্যাটার্ন · ধাপ {bn(entry.n)}/৮ · পাস ৮০%
                         </p>
                       </section>
-                      <LearningGuide title="আজকের পাঠ শুরু করার আগে" steps={["দিনের উদ্দেশ্য পড়ুন এবং বর্তমান আনলক হওয়া ধাপ বেছে নিন।","প্রতিটি ধাপের নির্দেশনা মেনে কাজ শেষ করে সেভ করুন।","শেষে স্টুডিওর বক্তব্য, স্বমূল্যায়ন ও তিনটি রোল-প্লে শেষ করুন।"]} unlock="সব বাধ্যতামূলক ধাপ পাস করে দিন সম্পন্ন করলে কোর্সের নিয়ম অনুযায়ী পরের দিন খুলবে।" benefit="ধাপে ধাপে শেখা, মনে রাখা এবং বাস্তবে বলার দক্ষতা তৈরি হবে।"/>
+                      <LearningGuide title="আজকের পাঠ শুরু করার আগে" steps={["দিনের উদ্দেশ্য পড়ুন এবং বর্তমান আনলক হওয়া ধাপ বেছে নিন।","প্রথম ধাপে রঙিন অনুচ্ছেদ ও দশটি শব্দের উদাহরণ পড়ে পাঠ ঢেকে ২০টি বাংলা↔ইংরেজি লিখিত উত্তর দিন। ভুল প্রশ্নের পুনঃপরীক্ষা বাধ্যতামূলক।","পরবর্তী সাত ধাপেও একই দিনের শব্দ রিকল, অডিও, শূন্যস্থান, অর্থ নির্বাচন, লিখিত উত্তর ও মুখে বলার মাধ্যমে চর্চা করুন।","সব বাধ্যতামূলক উদাহরণ শুনুন, নিজের রেকর্ড করুন ও পুরো রেকর্ড শুনুন। নির্ধারিত লেখার শব্দসংখ্যা ও বাক্য পূরণ করুন।","শেষে স্টুডিওর বক্তব্য, স্বমূল্যায়ন ও তিনটি রোল-প্লে শেষ করুন।"]} unlock="সব বাধ্যতামূলক ধাপ পাস করে দিন সম্পন্ন করলে কোর্সের নিয়ম অনুযায়ী পরের দিন খুলবে।" benefit="ধাপে ধাপে শেখা, মনে রাখা এবং বাস্তবে বলার দক্ষতা তৈরি হবে।"/>
                       <LessonStepFlow
                         key={serial}
                         {...{ entry, lesson, save, speak, refresh, coach, practice, speed, mastery }} uid={user.id}
