@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, Volume2, CheckCircle2, ArrowRight, ChevronLeft, RotateCcw } from 'lucide-react';
 import { englishSupabase as supabase } from '../englishSupabaseClient';
 import { stopAudio } from './audioSession';
@@ -120,7 +120,7 @@ function SentenceBuilder({day,uid,onStatus,optional=false}) {
       setLoading(true);setError('');
       try{
         const {data,error:e}=await supabase.from('lexspeak_vocab_sentence_practice').select('item_index,sentence_one,sentence_two,recorded').eq('user_id',uid).eq('day',day);
-        if(e)throw e;if(live){setRows(data||[]);onStatus?.({day,step:0,ready:(data||[]).filter(r=>r.recorded).length===(lesson?.items?.length||30),done:(data||[]).filter(r=>r.recorded).length,total:lesson?.items?.length||30,phase:'sentence-practice'});}
+        if(e)throw e;if(live){setRows(data||[]);onStatus?.({day,step:5,ready:(data||[]).filter(r=>r.recorded).length===(lesson?.items?.length||30),done:(data||[]).filter(r=>r.recorded).length,total:lesson?.items?.length||30,phase:'sentence-practice'});}
       }catch(e){if(live)setError('অনুশীলনের অগ্রগতি লোড হয়নি। SQL সেটআপ সম্পন্ন হয়েছে কি না দেখুন। '+(e?.message||''));}
       finally{if(live)setLoading(false);}
     })();
@@ -148,7 +148,7 @@ function SentenceBuilder({day,uid,onStatus,optional=false}) {
       const {error:e}=await supabase.from('lexspeak_vocab_sentence_practice').upsert({user_id:uid,day,item_index:current.index,target_word:current.item.word,sentence_one:one.trim(),sentence_two:two.trim(),recorded:true,updated_at:new Date().toISOString()},{onConflict:'user_id,day,item_index'});
       if(e)throw e;
       const next=[...rows.filter(r=>Number(r.item_index)!==current.index),{item_index:current.index,sentence_one:one.trim(),sentence_two:two.trim(),recorded:true}];setRows(next);setOne('');setTwo('');setRevealed(false);setRecorded(false);cleanupAudio();
-      const done=next.filter(r=>r.recorded).length;onStatus?.({day,step:0,ready:done===lesson.items.length,done,total:lesson.items.length,phase:done===lesson.items.length?'done':'sentence-practice'});
+      const done=next.filter(r=>r.recorded).length;onStatus?.({day,step:5,ready:done===lesson.items.length,done,total:lesson.items.length,phase:done===lesson.items.length?'done':'sentence-practice'});
     }catch(e){setError('এই শব্দের অনুশীলন সেভ হয়নি। আবার চেষ্টা করুন। '+(e?.message||''));}
     finally{setSaving(false);}
   };
@@ -303,8 +303,8 @@ function ActiveVocabulary({day,step,uid,speak,onStatus,optional=false,catchup=fa
   </section>;
 }
 function CurrentVocabulary(props) {
-  if(props.step===0)return <SentenceBuilder key={'sentence-builder-'+props.day+'-'+props.uid} day={props.day} uid={props.uid} onStatus={props.onStatus}/>;
   const [introDone,setIntroDone]=useState(props.step===0);
+  if(props.step===5)return <SentenceBuilder key={'sentence-builder-'+props.day+'-'+props.uid} day={props.day} uid={props.uid} onStatus={props.onStatus}/>;
   // A learner who began the day before this upgrade must study the article
   // once before the vocabulary in a later current step is tested.
   if(!introDone&&props.step>0)return <ActiveVocabulary key="intro" {...props} step={0}
