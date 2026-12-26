@@ -92,6 +92,59 @@ export function inspectGrammar(input) {
  replace(/\b(i)\b/g,'I','নিজেকে বোঝানো I সবসময় বড় হাতের অক্ষরে লিখুন।','capitalization');
  // Typographic corrections only when completed punctuation/word boundary is present.
  replace(/\b(?:dont|doesnt|didnt|cant|wont|shouldnt|couldnt|wouldnt|isnt|arent|wasnt|werent|havent|hasnt|hadnt)\b/gi,m=>m[0].slice(0,-1)+"'"+m[0].slice(-1),'সংক্ষিপ্ত রূপে apostrophe ব্যবহার করুন।','punctuation');
+  // Expanded practical rules: interrogative subjects and noun-phrase agreement.
+  // "What" used as the subject is normally singular in this construction:
+  // What makes you happy? / What makes getting along easier?
+  scan(/\bwhat\s+(make|do|have|go|come|work|help|cause|happen|matter|seem|look|sound|feel|mean|bring|keep|give|take|lead|change|improve|create|provide|offer|require|allow|need|want|cause|affect|influence|support|explain|show|teach| motivate)\b/gi,(m,i)=>{
+    const verb=m[1].toLowerCase();
+    const next=text.slice(i+m[0].length).match(/^\s+(?:getting|being|doing|making|working|living|learning|studying|you|me|us|them|people|someone|something|this|that|these|those|a|an|the|your|our|their|his|her|my)\b/i);
+    if(!next)return;
+    const at=i+m[0].lastIndexOf(m[1]);
+    add(at,at+m[1].length,third(verb),'এখানে What বাক্যের subject; সাধারণত একবচন হিসেবে verb-এর সঙ্গে s/es হবে: “What makes …?”','agreement','context');
+  });
+  // Which + singular determiner/noun phrase + base verb.
+  scan(/\bwhich\s+(?:one|person|student|teacher|book|idea|option|method|way|rule|word|sentence|pattern|city|company|team|member|document|case|party|court|lawyer|client)\s+([a-z]+)\b/gi,(m,i)=>{
+    const b=m[1].toLowerCase(); if(!baseVerbs.includes(b)||['be','have','do'].includes(b))return;
+    const at=i+m[0].lastIndexOf(m[1]);
+    add(at,at+m[1].length,third(b),'Which-এর পরে একবচন subject থাকলে Present Simple verb-এ s/es লাগে।','agreement','context');
+  });
+  // Singular noun subjects at the beginning of a clause.
+  const singularNouns='man woman child person student teacher lawyer client judge doctor mother father brother sister friend neighbour neighbor parent manager company government court judge witness applicant employee employer driver passenger customer member partner officer police officer judge witness applicant'.split(' ');
+  const pluralNouns='people children men women students teachers lawyers clients judges doctors mothers fathers brothers sisters friends neighbours neighbors parents managers companies witnesses applicants employees employers drivers passengers customers members partners officers'.split(' ');
+  const verbAlternation=baseVerbs.filter(v=>!['be','have','do'].includes(v)).map(v=>v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|');
+  scan(new RegExp('(?:^|[.!?]\\s+)(?:the|a|an|this|that|my|your|his|her|our|their|each|every)\\s+('+singularNouns.join('|')+')\\s+('+verbAlternation+')\\b','gi'),(m,i)=>{
+    const v=m[2].toLowerCase(); const at=i+m[0].lastIndexOf(m[2]);
+    add(at,at+m[2].length,third(v),'একবচন noun subject-এর সঙ্গে সাধারণ বর্তমান কালে verb-এ s/es যোগ হয়।','agreement','context');
+  });
+  scan(new RegExp('(?:^|[.!?]\\s+)(?:my|your|his|her|our|their|the|these|those)\\s+('+pluralNouns.join('|')+')\\s+('+verbAlternation+')s?\\b','gi'),(m,i)=>{
+    const v=m[2].toLowerCase();
+    // Only flag a clearly inflected third-person form after an explicitly plural noun.
+    if(!thirdForms.has(v))return;
+    const base=thirdForms.get(v); const at=i+m[0].lastIndexOf(m[2]);
+    add(at,at+m[2].length,base,'বহুবচন subject-এর সঙ্গে Present Simple-এ verb-এর মূল রূপ ব্যবহার করুন।','agreement','context');
+  });
+  // Common spelling errors (local dictionary; deliberately conservative).
+  const spellingFixes={
+    'becuase':'because','recieved':'received','recieving':'receiving','reciever':'receiver','beleive':'believe','definately':'definitely',' definately':' definitely','seperate':'separate','seperately':'separately','definately':'definitely','occured':'occurred','untill':'until','wich':'which','thier':'their','freind':'friend','enviroment':'environment',' goverment':' government','goverment':'government','recieve':'receive',' acheive':' achieve','acheive':'achieve','adress':'address','begining':'beginning','comming':'coming','tomorow':'tomorrow','tommorow':'tomorrow',' imediately':' immediately','immediatly':'immediately','succesful':'successful','sucessful':'successful','responsibile':'responsible','langauge':'language','grammer':'grammar','speach':'speech','knowlege':'knowledge','experiance':'experience','occassion':'occasion',' recomend':' recommend','recomend':'recommend','wich':'which','thier':'their','writting':'writing','studing':'studying','beleaved':'believed','untill':'until','adress':'address','acheivement':'achievement','acheivment':'achievement','independant':'independent','pronounciation':'pronunciation','pronounciate':'pronounce','usefull':'useful','beautifull':'beautiful','suprise':'surprise','governer':'governor','buisness':'business','businesss':'business','adresss':'address','busness':'business','calender':'calendar',' Febuary':' February','febuary':'February','wierd':'weird','happend':'happened','wich':'which','alot':'a lot'
+  };
+  for(const [wrong,right] of Object.entries(spellingFixes)){
+    const w=wrong.trim();
+    replace(rx('\\b'+w.replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\$&')+'\\b'),right,'এটি প্রচলিত বানানভুল। সঠিক বানান: '+right+'।','spelling');
+  }
+  // Common word-form and sentence-structure errors.
+  replace(/\bwhat\s+make\s+(?=(?:getting|being|doing|making|you|me|us|them|people|someone|something|this|that|a|an|the)\b)/gi,'what makes','What subject হিসেবে ব্যবহৃত হলে এই বাক্যগঠনে makes হবে।','agreement','context');
+  replace(/\b(he|she|it|this|that)\s+(?:doesn't|does not)\s+(makes|goes|works|likes|wants|needs|lives|plays|studies|tries|watches|teaches|washes|fixes)\b/gi,m=>m[1]+' '+m[0].split(/\s+/)[1]+' '+(forms.get(m[3].toLowerCase())||m[3]),'does/doesn’t-এর পরে verb-এর মূল রূপ বসে।','verb');
+  replace(/\b(I|you|we|they|he|she|it)\s+(?:very)\s+(like|love|want|need|prefer|enjoy)\b/gi,m=>m[1]+' really '+m[2],'এই verb-গুলোর আগে very না দিয়ে really ব্যবহার করুন; “very much” verb-এর পরে বসতে পারে।','word choice','context');
+  replace(/\b(people|children|men|women|students|teachers|lawyers|clients|friends|parents)\s+is\b/gi,m=>m[1]+' are','বহুবচন subject-এর সঙ্গে are ব্যবহার করুন।','agreement');
+  replace(/\b(people|children|men|women|students|teachers|lawyers|clients|friends|parents)\s+has\b/gi,m=>m[1]+' have','বহুবচন subject-এর সঙ্গে have ব্যবহার করুন।','agreement');
+  replace(/\b(people|children|men|women|students|teachers|lawyers|clients|friends|parents)\s+does\b/gi,m=>m[1]+' do','বহুবচন subject-এর সঙ্গে do ব্যবহার করুন।','agreement');
+  replace(/\b(he|she|it|this|that)\s+are\b/gi,m=>m[1]+' is','একবচন subject-এর সঙ্গে is ব্যবহার করুন।','agreement');
+  replace(/\b(he|she|it|this|that)\s+have\b/gi,m=>m[1]+' has','একবচন subject-এর সঙ্গে has ব্যবহার করুন।','agreement');
+  // Spelling/capitalization at sentence starts, and common contractions.
+  scan(/(^|[.!?]\s+)([a-z])/g,(m,i)=>{
+    const at=i+m[1].length; add(at,at+1,m[2].toUpperCase(),'বাক্যের প্রথম অক্ষর বড় হাতের হবে।','capitalization');
+  });
+
  return out.sort((a,b)=>a.start-b.start).slice(0,24);
 }
 export function applyGrammarSuggestion(text,issue){
