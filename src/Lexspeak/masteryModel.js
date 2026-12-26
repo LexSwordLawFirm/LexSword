@@ -47,7 +47,7 @@ export const errors = {
   length: 'রেকর্ডটি যথেষ্ট লম্বা হয়নি। সময়ের লক্ষ্য দেখে আবার রেকর্ড করুন।',
   silent: 'যথেষ্ট শব্দ পাওয়া যায়নি। মাইকের কাছে স্বাভাবিক কণ্ঠে আবার বলুন।',
   short: 'নিজের উত্তরে আরও কিছু ভিন্ন ইংরেজি শব্দ ব্যবহার করুন।',
-  echo: 'যা বলেছেন তা নমুনার সঙ্গে মেলেনি। ধীরে শুনে শব্দের ক্রম যাচাই করুন।',
+  echo: 'লিখিত বাক্যটি সার্ভারের নমুনার সঙ্গে মেলেনি। রেকর্ড আবার করার আগে লেখা ও শব্দের ক্রম মিলিয়ে নিন। এটি উচ্চারণের স্বয়ংক্রিয় মূল্যায়ন নয়।',
   vocabulary: 'আজকের নির্ধারিত শব্দ বাকি আছে। শব্দের বানান ও রূপ মিলিয়ে আরেকবার বলুন।',
   structure: 'মূল পাঠের অন্তত একটি গঠন ব্যবহার করুন। প্রথম কয়েকটি শব্দ নমুনার সঙ্গে মেলান।',
   frame: 'প্রথম বাক্যে দেখানো গঠনটি ব্যবহার করুন। ফাঁকা জায়গায় নিজের কথা বসান।',
@@ -144,6 +144,8 @@ export function makeTask(state, ctx) {
     sound = '',
     duration = d <= 30 ? 0.8 : d <= 90 ? 1.5 : 2.3;
   let min = writingTarget(d).minWords;
+  let expectedText = '';
+  let expectedPrefix = '';
   const mainWords = l.rows.map((r) => r.word);
   const checkClip = review?.scenes[seed % 3].lines[seed % 4];
   const spoken = !['hear', 'recall', 'back', 'past', 'dialog', 'gap', 'pick', 'checkWord', 'checkGap'].includes(
@@ -178,8 +180,10 @@ export function makeTask(state, ctx) {
     case 'echo':
       prompt = l.rows[s].en;
       duration = 0.45;
-      // Echo is a fixed-sentence task; the UI must compare the complete target sentence.
-      min = 0;
+      // The server checks the full transcript on the sixth repetition (j=5).
+      // Earlier repetitions remain record + playback only.
+      expectedText = i === 5 ? l.rows[s].en : '';
+      min = expectedText ? wordCount(expectedText) : 0;
       break;
     case 'shadow':
       prompt = 'লেখা না দেখে শুনুন। একই ছন্দে বাক্যটি বলুন।';
@@ -274,6 +278,7 @@ export function makeTask(state, ctx) {
     case 'checkListen':
       prompt = 'প্রথমে হুবহু বলুন। তারপর নিজের উত্তর বা আরেকটি তথ্য যোগ করুন।';
       sound = checkClip;
+      expectedPrefix = checkClip || '';
       break;
     case 'final':
       duration = s === 7 ? 60 : 4;
@@ -289,7 +294,7 @@ export function makeTask(state, ctx) {
               'প্রমাণ, বিপক্ষের যুক্তি, জবাব ও উপসংহার নিয়ে বলুন। একটি প্রশ্নের উত্তর দিয়ে শেষ করুন।',
             ][s - 3];
       if (s === 3) sound = surprise;
-      if (s === 4) sound = checkClip;
+      if (s === 4) { sound = checkClip; expectedPrefix = checkClip || ''; }
       if (s === 5) sound = g.lines[2];
       break;
   }
@@ -318,6 +323,8 @@ export function makeTask(state, ctx) {
     example,
     mainWords,
     min,
+    expectedText,
+    expectedPrefix,
     duration,
     spoken,
     graded,

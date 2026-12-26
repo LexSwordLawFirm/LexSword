@@ -15,7 +15,6 @@ import {
   errors,
   makeTask,
   errorText,
-  wordCount,
   reasonFor,
 } from './masteryModel';
 import { useSituationAudio } from './situationAudio';
@@ -26,7 +25,7 @@ import SituationPatternLesson from './SituationPatternLesson';
 import { practicePatterns } from './patternPractice';
 import { sceneInstruction } from './sceneGuidance';
 import './mastery.css';
-import { analyzeWriting, writingTarget } from './writingRules';
+import { masteryWritingCheck, writingTarget } from './writingRules';
 
 export { contexts } from './masteryModel';
 const tasks = [
@@ -484,16 +483,16 @@ function Record({ task: t, ctx, uid, state, send, heard, draft, keep, choose, lo
   const finish = t.type === 'surprise';
   const [captured, setCaptured] = useState(false);
   const must = t.graded;
-  const count = wordCount(text);
-  const writingCheck = analyzeWriting(text, ctx.day, t.type === 'write' ? t.mainWords : []);
-  const exactTask = Boolean(t.expectedText);
-  const writingRequired = t.type === 'write' || finish || (t.min > 0 && t.type !== 'write' && Boolean(t.sound));
+  const writingCheck = masteryWritingCheck(text, t, ctx.day);
+  const exactTask = writingCheck.kind === 'exact';
+  const vocabularyTask = writingCheck.kind === 'vocabulary';
+  const writingRequired = writingCheck.required;
   const allowed = Boolean(
     sound &&
     !pending &&
+    (!t.needPlay || heard) &&
     (!must || rates.every(Boolean)) &&
-    (!writingRequired || (exactTask ? normal(text) === normal(t.expectedText) : writingCheck.passed)) &&
-    (!finish || (text.trim() && /[a-z]/i.test(text))),
+    writingCheck.passed,
   );
   const remember = async () => {
     if (!allowed) return;
@@ -501,6 +500,7 @@ function Record({ task: t, ctx, uid, state, send, heard, draft, keep, choose, lo
     const payload = { text, played: true, pcm: sound, via: 'recorded', heard, rates: must ? rates : undefined };
     const result = await send(payload);
     if (result?.attemptMs) ctx.onClip?.({ seconds: Math.round(result.attemptMs / 1000) });
+    if (result?.error === 'echo' && exactTask) warn('লিখিত বাক্যটি সার্ভারের প্রত্যাশিত বাক্যের সঙ্গে মেলেনি। লেখা সংশোধন করে আবার যাচাই করুন। সঠিক লেখা বারবার বাতিল হলে সহায়তার জন্য স্ক্রিনশট পাঠান।');
     if (result?.passed && keep) {
       localClips(uid, 'keep', { day: ctx.day, name: t.title, date: Date.now(), blob: clip.blob }).catch(
         localFailure,
@@ -508,21 +508,7 @@ function Record({ task: t, ctx, uid, state, send, heard, draft, keep, choose, lo
     }
     if (
       result?.error &&
-      [
-        'rephrase',
-        'condition',
-        'silent',
-        'length',
-        'rubric',
-        'original',
-        'reason',
-        'ask',
-        'structure',
-        'frame',
-        'repeat',
-        'short',
-        'vocabulary',
-      ].includes(result.error)
+      ['silent', 'length', 'rubric'].includes(result.error)
     ) {
       reset();
       replace((i) => i + 1);
@@ -532,28 +518,41 @@ function Record({ task: t, ctx, uid, state, send, heard, draft, keep, choose, lo
     }
   };
   const transcript = (
-    <label className="ap-stack">
+    <label className="ap-stack m4-panel">
       <b>
-        {t.type === 'write'
-          ? 'আগে নিজের উত্তর লিখুন, তারপর একই কথাটি রেকর্ড করুন।'
-          : 'রেকর্ডে যা বলেছেন তা ইংরেজিতে লিখুন।'}
+        {exactTask
+          ? 'রেকর্ডে বলা সম্পূর্ণ বাক্যটি লিখুন'
+          : vocabularyTask
+            ? 'রেকর্ডে বলা আজকের দশটি ইংরেজি শব্দ লিখুন'
+            : t.type === 'write'
+              ? 'আগে নিজের উত্তর লিখুন, তারপর একই কথাটি রেকর্ড করুন।'
+              : 'রেকর্ডে যা বলেছেন তা ইংরেজিতে লিখুন।'}
       </b>
+      {exactTask && <small>নিজের রেকর্ড শুনে সব শব্দ একই ক্রমে লিখুন। বড়-ছোট অক্ষর ও সাধারণ বিরামচিহ্নের পার্থক্য গণনা করা হয় না।</small>}
       <textarea
         className="ls-textarea"
         lang="en"
-        aria-label="বক্তব্যের লেখা"
-        rows={t.type === 'echo' ? 2 : 4}
+        aria-label={exactTask ? 'সম্পূর্ণ ইংরেজি বাক্য' : 'বক্তব্যের লেখা'}
+        rows={exactTask || vocabularyTask ? 2 : 4}
         maxLength={3000}
         value={text}
-        placeholder="ইংরেজিতে লিখুন…"
+        placeholder={exactTask ? 'সম্পূর্ণ বাক্য লিখুন…' : 'ইংরেজিতে লিখুন…'}
+        autoComplete="off"
         onChange={(e) => write(e.target.value)}
       />
-      <small>
-        {exactTask ? (normal(text) === normal(t.expectedText) ? '✓ সম্পূর্ণ বাক্য মিলেছে' : 'সম্পূর্ণ বাক্য হুবহু লিখুন') : bn(count) + ' / ' + bn(writingCheck.minWords) + ' শব্দ'}{' '}
-        {!exactTask && '· ' + bn(writingCheck.uniqueWords) + '/' + bn(writingCheck.minUnique) + ' ভিন্ন শব্দ · ' + bn(writingCheck.sentences) + '/' + bn(writingCheck.minSentences) + ' বাক্য'}
-        {t.type === 'write' ? ' · মূল শব্দ ' + bn(writingCheck.usedRequired.length) + '/২' : ''}
+      <small aria-live="polite">
+        {exactTask ? (
+          <>{bn(writingCheck.words)}/{bn(writingCheck.minWords)} শব্দ · {writingCheck.passed ? '✓ সম্পূর্ণ লিখিত বাক্য মিলেছে' : 'সব শব্দ সঠিক ক্রমে লিখুন'}</>
+        ) : vocabularyTask ? (
+          <>{bn(writingCheck.usedRequired.length)}/{bn(writingCheck.requiredWords.length)} নির্ধারিত শব্দ · {writingCheck.passed ? '✓ সম্পূর্ণ' : 'সব দশটি শব্দ লিখুন'}</>
+        ) : (
+          <>{bn(writingCheck.words)}/{bn(writingCheck.minWords)} শব্দ · {bn(writingCheck.uniqueWords)}/{bn(writingCheck.minUnique)} ভিন্ন শব্দ · {bn(writingCheck.sentences)}/{bn(writingCheck.minSentences)} বাক্য
+          {t.type === 'write' && ' · মূল শব্দ ' + bn(writingCheck.usedRequired.length) + '/২'}</>
+        )}
       </small>
-      {!exactTask && <small>শুধু একটি শব্দ লিখলে হবে না। স্বাভাবিক বক্তব্যের জন্য অন্তত ৩টি পূর্ণ বাক্য, যথেষ্ট ভিন্ন শব্দ এবং দিনের প্রয়োজনীয় শব্দ ব্যবহার করুন।</small>}
+      {writingCheck.kind === 'free' && <small>স্বাভাবিক বক্তব্যের জন্য পূর্ণ বাক্য, পর্যাপ্ত ভিন্ন শব্দ এবং নির্ধারিত লেখার লক্ষ্য পূরণ করুন।</small>}
+      {writingCheck.prefixRequired && <small>{writingCheck.prefixPassed ? '✓ শোনা বাক্য দিয়ে শুরু করেছেন' : 'প্রথমে শোনা বাক্যটি হুবহু লিখুন, এরপর নিজের বক্তব্য যোগ করুন।'}</small>}
+      <small>এটি লেখার মিল যাচাই করে, উচ্চারণ নয়। লেখাটি রেকর্ডে বলা কথার সঙ্গে মিলিয়ে নিন; অন্য কথা বলে থাকলে নতুন করে রেকর্ড করুন।</small>
     </label>
   );
   return (
@@ -576,7 +575,7 @@ function Record({ task: t, ctx, uid, state, send, heard, draft, keep, choose, lo
           <Mic size={16} /> রেকর্ড ও পুনরায় শোনা
         </b>
         <small>
-          অন্তত {bn(t.duration)} সেকেন্ড{t.min ? ' · ' + bn(t.min) + 'টি ইংরেজি শব্দ' : ''}। রেকর্ড শেষে নিজের পুরো
+          অন্তত {bn(t.duration)} সেকেন্ড{writingRequired ? ' · ' + bn(writingCheck.minWords) + 'টি ইংরেজি শব্দ' : ''}। রেকর্ড শেষে নিজের পুরো
           উত্তর শুনুন।
         </small>
         <VoiceAnswer
@@ -603,7 +602,7 @@ function Record({ task: t, ctx, uid, state, send, heard, draft, keep, choose, lo
           </p>
         )}
       </div>
-      {!!t.min && t.type !== 'write' && !finish && sound && transcript}
+      {writingRequired && t.type !== 'write' && sound && transcript}
       {must && sound && <Ratings rates={rates} set={grade} minimum={t.type === 'final' && t.s < 3 ? 70 : 80} />}
       {must && t.type === 'final' && t.s === 5 && <small>এই অংশের নম্বর শুধু উচ্চারণের স্বমূল্যায়ন থেকে আসবে।</small>}
       <small>
@@ -614,7 +613,6 @@ function Record({ task: t, ctx, uid, state, send, heard, draft, keep, choose, lo
         <input type="checkbox" checked={keep} onChange={(e) => choose(e.target.checked)} />
         এই ডিভাইসে সর্বশেষ ১২টি রেকর্ড রাখুন
       </label>
-      {finish && captured && transcript}
       {finish && (
         <small role="status">
           {!captured
@@ -623,13 +621,18 @@ function Record({ task: t, ctx, uid, state, send, heard, draft, keep, choose, lo
               ? 'রেকর্ডটি শেষ পর্যন্ত শুনুন।'
               : !text.trim()
                 ? 'লেখা খালি রাখা যাবে না।'
-                : !/[a-z]/i.test(text)
-                  ? 'ইংরেজিতে আপনার উত্তর লিখুন।'
+                : !writingCheck.passed
+                  ? 'লেখার উপরের সব শর্ত পূরণ করুন।'
                   : t.section === 2
                     ? 'লেখা সেভ হলে আজকের তিনটি পরিস্থিতি সম্পন্ন হবে।'
                     : 'লেখা সেভ হলেই ' + contexts[t.section + 1] + ' খুলবে।'}
         </small>
       )}
+      {!finish && writingRequired && <small role="status">
+        {!sound ? 'রেকর্ড করে পুরোটা শুনলে লেখার যাচাই সম্পন্ন করতে পারবেন।'
+          : !writingCheck.passed ? 'লেখার উপরের শর্তগুলো পূরণ করলে যাচাই বাটন সক্রিয় হবে।'
+          : '✓ লেখার শর্ত পূরণ হয়েছে।'}
+      </small>}
       <button type="button" className="fp-pill m4-next" disabled={!allowed} onClick={remember}>
         {finish ? 'লেখা সম্পন্ন করুন' : 'যাচাই করে এগিয়ে যান'} <ArrowRight size={16} />
       </button>
@@ -780,7 +783,7 @@ function Task({ state, ctx, send, task: t, ...props }) {
                 <Volume2 size={16} />
                 নমুনা শুনুন · {rate}× {heard && '✓'}
               </button>
-              {echo && i === 5 && <small>এইবার রেকর্ডের পাশাপাশি লেখাও মিলতে হবে।</small>}
+              {echo && i === 5 && <small>রেকর্ডটি পুরো শুনলে নিচে লেখার ঘর খুলবে। সেখানে সম্পূর্ণ বাক্য লিখে যাচাই করুন।</small>}
               {failure && <p role="alert">{failure}</p>}
             </>
           )}
