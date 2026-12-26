@@ -63,7 +63,7 @@ function Prompt({question:q,step}) {
     <h3 lang="bn">{q.item.meaning}</h3>
   </>;
   if(q.kind==='e2b'||q.kind==='choice') return <>
-    <small>{q.kind==='choice'?'প্রসঙ্গ অনুযায়ী সঠিক বাংলা অর্থ বাছুন':'আজকের প্রাসঙ্গিক বাংলা অর্থ লিখুন'}</small>
+    <small>{q.kind==='choice'?'তিনটি বাংলা অর্থের মধ্যে সঠিকটি বেছে নিন':'আজকের প্রাসঙ্গিক বাংলা অর্থ লিখুন'}</small>
     <h3 lang="en">{q.item.word}</h3>
     <HighlightedExample item={q.item}/>
   </>;
@@ -178,7 +178,7 @@ function ActiveVocabulary({day,step,uid,speak,onStatus,optional=false,catchup=fa
     {error&&<div role="alert" className="lscv-error">{error} <button className="lscv-link" type="button" disabled={busy} onClick={()=>request('get')}>আবার লোড করুন</button></div>}
     {!snapshot&&<div className="lscv-loading" role="status">{busy?'চর্চা লোড হচ্ছে…':'চর্চা চালু করতে আবার লোড করুন।'}</div>}
     {snapshot?.phase==='study'&&<>
-      <p className="lscv-instruction">গল্পের প্রতিটি বাক্যের রঙিন শব্দ বা কথ্য চাংক ও বাংলা অর্থ পড়ুন। ৩০টি উদাহরণ দেখুন, অডিও শুনুন ও মুখে বলুন। পরীক্ষা শুরু করলে এই অনুচ্ছেদ ও উত্তরগুলো আড়াল হবে।</p>
+      <p className="lscv-instruction">গল্পের প্রতিটি বাক্যের রঙিন শব্দ বা কথ্য চাংক ও বাংলা অর্থ পড়ুন। ৩০টি উদাহরণ দেখুন, অডিও শুনুন ও মুখে বলুন। পরীক্ষায় বাংলা অর্থ দেখে ইংরেজি লিখবেন; ইংরেজি শব্দ দেখে তিনটি বাংলা অর্থের মধ্যে সঠিকটি বেছে নেবেন। পরীক্ষা শুরু করলে অনুচ্ছেদ ও উত্তরগুলো আড়াল হবে।</p>
       <Article lesson={lesson} speak={speak}/>
       {snapshot.mastered>0&&<p className="lscv-muted">আগের পরীক্ষায় আয়ত্ত করা {bn(snapshot.mastered)}টি উত্তর সংরক্ষিত আছে। এখন বাকি {bn(snapshot.pending.length)}টি উত্তর দিন।</p>}
       <label className="lscv-confirm"><input type="checkbox" checked={checked} onChange={e=>setChecked(e.target.checked)}/> আমি সম্পূর্ণ গল্প ও {bn(lesson.items.length)}টি উদাহরণ পড়েছি।</label>

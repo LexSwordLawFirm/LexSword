@@ -1,7 +1,7 @@
 import days from './contextVocabularyData.json';
 
 export const CV_STEP_LABELS = [
-  'পড়ে দুই দিকের লিখিত পরীক্ষা',
+  'বাংলা দেখে ইংরেজি লিখুন এবং অর্থ বাছুন',
   'বাংলা থেকে ইংরেজি রিকল',
   'শুনে অনুকরণ ও শব্দ লেখা',
   'বাক্যের শূন্যস্থান',
@@ -22,9 +22,25 @@ export function vocabularyQuestion(lesson, id, round) {
   if (!item || !['b2e','e2b','gap','listen','choice'].includes(kind)) return null;
   let options=[];
   if(kind==='choice'){
-    const others=[...new Set(lesson.items.filter((_,i)=>i!==index).map(r=>r.meaning.trim()))].filter(m=>m!==item.meaning.trim());
-    const offset=(lesson.day+round+index*3)%others.length;
-    options=[item.meaning,...others.slice(offset).concat(others.slice(0,offset)).slice(0,3)];
+    // Exactly three Bengali meanings: one verified correct meaning and two
+    // distinct distractors drawn from this same day's taught vocabulary.
+    const correct=String(item.meaning||'').trim();
+    const seen=new Set([correct]);
+    const distractors=[];
+    const pool=lesson.items
+      .filter((r,i)=>i!==index)
+      .map(r=>String(r.meaning||'').trim())
+      .filter(Boolean);
+    const offset=(lesson.day*7+round*11+index*3)%Math.max(1,pool.length);
+    const rotated=pool.slice(offset).concat(pool.slice(0,offset));
+    for(const meaning of rotated){
+      if(!seen.has(meaning)){
+        seen.add(meaning);
+        distractors.push(meaning);
+        if(distractors.length===2)break;
+      }
+    }
+    options=[correct,...distractors];
     const rotate=(lesson.day+index+round)%options.length;
     options=options.slice(rotate).concat(options.slice(0,rotate));
   }
