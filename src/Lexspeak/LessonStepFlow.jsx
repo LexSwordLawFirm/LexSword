@@ -19,6 +19,7 @@ import { DailyPatternPanel, DailyPatternPractice } from './DailyPatternPractice'
 import { assess } from './fluencyProgress';
 import AppliedEnglish from './AppliedEnglish';
 import VoiceAnswer from './VoiceAnswer';
+import ContextVocabulary from './ContextVocabulary';
 import { stopAudio } from './audioSession';
 import { normal, recallFor, reviewFor } from './lexspeakCurriculum';
 import { inspectStudioClip } from './studioRules';
@@ -242,6 +243,7 @@ export default function LessonStepFlow({
     n = entry.n;
   const [step, go] = useState(review ? 0 : (initialStep ?? (n === 8 ? 0 : n)));
   const [gate, status] = useState(null);
+  const [vocabGate, setVocabGate] = useState(null);
   const [studio, setStudio] = useState(null);
   const anchor = useRef(null);
   const [forms, update] = useState(entry.forms || {}),
@@ -344,14 +346,17 @@ export default function LessonStepFlow({
     };
   }, []);
   function navigate(j) {
-    if (j !== step) { status(null); setStudio(null); }
+    if (j !== step) { status(null); setStudio(null); setVocabGate(null); }
     stopAudio();
     go(j);
     notify('');
     result(null);
     panel.current?.scrollIntoView({ block: 'start' });
   }
-  const complete = !current || (gate?.step === step && gate.ready);
+  // Show the closed-book vocabulary round before the old material/answer bank.
+  // Review scopes and already-completed steps retain their original behaviour.
+  const vocabReady = !!review || !current || (vocabGate?.day === day && vocabGate?.step === step && vocabGate.ready === true);
+  const complete = vocabReady && (!current || (gate?.step === step && gate.ready));
   const recallWarmupDone = step !== 1 || day <= 1 || f.priorDayReviewed === true;
   const ready = questions
     ? recallWarmupDone && questions.every((q, i) => a[i] != null && (!q.audioText || f['heard' + i] === true))
@@ -487,7 +492,7 @@ export default function LessonStepFlow({
           ))}
         </nav>
       )}
-      {!review && step !== 7 && <Profile ctx={ctx} />}
+      {!review && step !== 7 && vocabReady && <Profile ctx={ctx} />}
       <section className="ls-step-panel space-y-4" key={step}>
         <h2 className="ls-step-title">{review ? reviewName + ' রিভিউ · ' + (review.beforeDay ? 'দিন ' + review.beforeDay + ' শুরুর আগে' : review.deadline) : labels[step]}</h2>
         {!review && step === 6 && day % 60 === 0 && (
@@ -505,8 +510,9 @@ export default function LessonStepFlow({
             {!upgraded && edition === EDITION ? ' · আগের প্রশ্নে শুরু করা সেট' : ''}
           </p>
         )}
+        {!review && <ContextVocabulary key={uid + ':' + scope + ':' + step} {...{day,step,uid,speak,current}} onStatus={setVocabGate}/>}
         {bar}
-        <fieldset disabled={busy || !!score?.passed} className="space-y-4 min-w-0">
+        {vocabReady && <fieldset disabled={busy || !!score?.passed} className="space-y-4 min-w-0">
           {!review && !current && step === 3 && <ExtraGap ctx={ctx} f={f} change={change} />}
           {!review && !current && step === 5 && <Writing ctx={ctx} f={f} change={change} />}
           {!review && step > 0 && step < 7 && (step !== 1 || day === 1 || f.priorDayReviewed) && <ReadListenBoundary key={scope+'-patterns-'+step}><DailyPatternPractice day={day} step={step} speak={speak} material={material} sceneSpeak={sceneSpeak}/></ReadListenBoundary>}
@@ -847,8 +853,9 @@ export default function LessonStepFlow({
           {!review && step === 0 && <ReadListenBoundary key={scope + "-teaching"}><TeachingLesson ctx={ctx} /></ReadListenBoundary>}
           {!review && step === 0 && <ReadListenBoundary key={scope + "-practice"}>{appliedPractice}</ReadListenBoundary>}
           {(review || step === 6) && <SpokenTest ctx={ctx} f={f} change={change} review={review} />}
-        </fieldset>
-        {current && !score?.passed && (
+        </fieldset>}
+        {current && !review && !vocabReady && <p className="ls3-note" role="status">Vocabulary চর্চার সব প্রশ্ন সঠিক হলে এই ধাপের বাকি পাঠ খুলবে।</p>}
+        {current && vocabReady && !score?.passed && (
           <div className="m4-gate" data-ready={!!complete}>
             <span role="status">{gate?.step === step ? gate.label : 'বাধ্যতামূলক চর্চা লোড হচ্ছে…'}</span>
             {!complete && (
