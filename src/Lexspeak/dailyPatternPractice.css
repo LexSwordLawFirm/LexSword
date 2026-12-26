@@ -52,3 +52,15 @@
 .dpp-recall-pattern>summary strong{flex:1 1 12rem;color:#174b63}
 .dpp-recall-pattern .recall-reveal-body{display:grid;gap:.6rem}
 .dpp-recall-pattern .dpp-exercise{margin:.25rem 0}
+
+
+/* Mandatory listen-record-self-playback card for every assigned pattern example. */
+.dpp-verified-example{display:grid;gap:12px;align-items:start}
+.dpp-example-copy{min-width:0}
+.dpp-verified-actions{display:grid;gap:10px;width:100%}
+.dpp-verified-actions>.ls-secondary{display:flex;align-items:center;justify-content:center;gap:9px;min-height:46px;border-radius:14px;font-weight:700}
+.dpp-record-step{padding:12px;border:1px solid rgba(35,77,110,.16);border-radius:14px;background:rgba(255,255,255,.72)}
+.dpp-record-step>p{margin:0 0 10px;color:#27445f;font-size:.94rem;line-height:1.65}
+.dpp-verified-example .ls-correct-box,.dpp-verified-example .ls-error-box{margin:0;padding:10px 12px;border-radius:12px;font-size:.92rem;line-height:1.55}
+.dpp-verified-example button:disabled{opacity:.58;cursor:not-allowed}
+@media(min-width:720px){.dpp-verified-example{grid-template-columns:minmax(0,1fr) minmax(240px,.8fr);gap:18px}.dpp-verified-actions{align-content:start}}
