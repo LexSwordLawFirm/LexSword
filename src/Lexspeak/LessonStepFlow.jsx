@@ -372,7 +372,9 @@ export default function LessonStepFlow({
       ? studio?.stage === 5
       : step === 2
         ? patternGate?.day === day && patternGate.ready === true
-        : rows.every((r, i) =>
+        : step === 5
+          ? vocabGate?.day === day && vocabGate?.step === step && vocabGate.ready === true
+          : rows.every((r, i) =>
           step === 0
             ? a[i] === true && (!focused||teachingDone)
             : step === 3
@@ -501,9 +503,11 @@ export default function LessonStepFlow({
     checks.push({id:'main',title:'মূল প্রশ্নের উত্তর',done:ready===true,detail:bn(answeredCount)+'/'+bn(questions.length)+'টি উত্তর ও প্রয়োজনীয় অডিও সম্পন্ন।',go:jump(mainAnchor)});
   }else if(step===7){
     checks.push({id:'studio',title:'স্টুডিওর পাঁচটি কাজ',done:ready===true,detail:bn(studio?.stage??0)+'/৫ · বক্তব্য, স্বমূল্যায়ন ও তিনটি রোল-প্লে চর্চা।',go:jump(studioAnchor)});
+  }else if(step===5){
+    checks.push({id:'main',title:'৩০টি শব্দ/চাংক দিয়ে বাক্য তৈরি ও রেকর্ড',done:vocabReady,detail:bn(vocabGate?.done??0)+'/'+bn(vocabGate?.total??30)+'টি সম্পন্ন · প্রতিটি শব্দে দুটি বাক্য ও রেকর্ডিং আবশ্যক।',go:jump(vocabAnchor)});
   }else{
-    const doneCount=rows.filter((r,i)=>step===0?a[i]===true:step===3?normal(a[i])===l.fills[i].answer&&(!focused||f['check'+i]===true):step===5&&a[i]?.seen&&heard(a[i].text,r.en)).length;
-    checks.push({id:'main',title:step===0?'আজকের প্যাটার্ন ও মূল বাক্য':step===3?'শূন্যস্থান পূরণ':'দশটি মূল বাক্য লিখুন',done:ready===true,detail:step===0?bn(practicePatterns(day).filter(p=>f.patternStudy?.[p.id]===true).length)+'/'+bn(practicePatterns(day).length)+'টি প্যাটার্ন · '+bn(doneCount)+'/'+bn(rows.length)+'টি মূল বাক্য':bn(doneCount)+'/'+bn(rows.length)+'টি সম্পন্ন।',go:jump(mainAnchor)});
+    const doneCount=rows.filter((r,i)=>step===0?a[i]===true:step===3?normal(a[i])===l.fills[i].answer&&(!focused||f['check'+i]===true)).length;
+    checks.push({id:'main',title:step===0?'আজকের প্যাটার্ন ও মূল বাক্য':'শূন্যস্থান পূরণ',done:ready===true,detail:step===0?bn(practicePatterns(day).filter(p=>f.patternStudy?.[p.id]===true).length)+'/'+bn(practicePatterns(day).length)+'টি প্যাটার্ন · '+bn(doneCount)+'/'+bn(rows.length)+'টি মূল বাক্য':bn(doneCount)+'/'+bn(rows.length)+'টি সম্পন্ন।',go:jump(mainAnchor)});
   }
   const renderRequiredRow=({row:r,index:i})=>(
                       <div className="ls3-line" key={i}>
@@ -624,47 +628,6 @@ export default function LessonStepFlow({
                 )}
               </article>
             )}/>
-          ) : step === 5 ? (
-            <FocusItems items={rows} namespace="write" review={!focused} done={(r,i)=>!!a[i]?.seen&&heard(a[i].text,r.en)} label={(_,i)=>'লিখুন '+(i+1).toLocaleString('bn-BD')} render={(r, i) => {
-              const val = a[i] || {},
-                match = heard(val.text, r.en);
-              return (
-                <article key={i} className="ls-exercise-card">
-                  <small>
-                    Pattern {r.p + 1} · {r.j + 1}
-                  </small>
-                  <label>
-                    <p>
-                      <b>{r.bn}</b>
-                    </p>
-                    <textarea
-                      className="ls-textarea"
-                      value={val.text || ''}
-                      maxLength={400}
-                      onChange={(e) => put(i, { ...val, text: e.target.value })}
-                    />
-                  </label>
-                  {!val.seen ? (
-                    <button
-                      className="ls-secondary mt-2"
-                      disabled={count(val.text) < Math.max(1, Math.ceil(count(r.en) * 0.7))}
-                      onClick={() => put(i, { ...val, seen: true, first: val.text })}
-                    >
-                      <Lock size={15} /> উত্তর দেখুন
-                    </button>
-                  ) : (
-                    <div className={match ? 'ls-correct-box' : 'ls-error-box'}>
-                      <b>
-                        {match ? 'চমৎকার! ' : 'নমুনা — '}
-                        {r.en}
-                      </b>
-                      {!match && <WordDiff text={val.text} model={r.en} />}
-                      <p>{r.hint}</p>
-                    </div>
-                  )}
-                </article>
-              );
-            }}/>
           ) : null}
   </>;
   const vocabBody=<ContextVocabulary key={uid+':'+scope+':'+step} {...{day,step,uid,speak,current}} onStatus={setVocabGate}/>;
@@ -672,13 +635,13 @@ export default function LessonStepFlow({
   const warmupBody=<PreviousDayWarmup day={day} speak={speak} material={previousMaterial} materialReady={previousMaterialReady} materialError={previousMaterialError} onComplete={()=>change({priorDayReviewed:true})}/>;
   const patternBody=<PatternShadowing key={scope+':shadow'} day={day} speak={speak} sceneSpeak={sceneSpeak} onStatus={setPatternGate}/>;
   const studioBody=gate?.step===7&&(gate.ready||!current)?<FinalStudio key={scope} {...{ctx,scope,mastery,speed,current}} scenes={gate.scenes} book={gate.book} onStatus={setStudio}/>:null;
-  const stages=[{id:'vocab',title:'আজকের Vocabulary',done:vocabReady,ref:vocabAnchor,body:vocabBody}];
+  const stages=[{id:'vocab',title:step===5?'বাংলা অর্থ থেকে বাক্য তৈরি':'আজকের Vocabulary',done:vocabReady,ref:vocabAnchor,body:vocabBody}];
   if(step===0)stages.push({id:'main',title:'আজকের প্যাটার্ন · পড়ুন, শুনুন ও বলুন',done:ready===true,ref:mainAnchor,body:mainBody});
   if(step===1&&day>1)stages.push({id:'warmup',title:'আগের দিনের পাঠ মনে করুন',done:recallWarmupDone,ref:mainAnchor,body:warmupBody});
   stages.push({id:'core',title:step===0?'আজকের তিনটি পরিস্থিতির বাধ্যতামূলক চর্চা':step===2?'মূল বাক্যের শ্যাডোয়িং':'এই ধাপের মূল চর্চা',done:coreReady,ref:anchor,body:coreBody});
   if(step===2)stages.push({id:'patterns',title:'আজ শেখা প্যাটার্নের তিনটি বাক্য',done:ready===true,ref:patternAnchor,body:patternBody});
   else if(step===7)stages.push({id:'studio',title:'স্টুডিও · পাঁচটি কাজ',done:ready===true,ref:studioAnchor,body:studioBody});
-  else if(step!==0)stages.push({id:'main',title:step===1?'রিকল প্রশ্ন':step===3?'শূন্যস্থান পূরণ':step===4?'সঠিক বাক্য নির্বাচন':step===5?'বাংলা থেকে ইংরেজি লিখুন':'কুইজ প্রশ্ন',done:ready===true,ref:mainAnchor,body:mainBody});
+  else if(step!==0&&step!==5)stages.push({id:'main',title:step===1?'রিকল প্রশ্ন':step===3?'শূন্যস্থান পূরণ':step===4?'সঠিক বাক্য নির্বাচন':'কুইজ প্রশ্ন',done:ready===true,ref:mainAnchor,body:mainBody});
   let available=true;
   const focusedBlocks=stages.map(item=>{
     const active=available&&!item.done;
