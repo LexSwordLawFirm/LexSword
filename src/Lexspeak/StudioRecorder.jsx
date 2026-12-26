@@ -1,3 +1,5 @@
+import RecordControls from "./RecordControls";
+import {GrammarField} from "./GrammarField";
 import React, {useEffect,useRef,useState} from 'react';
 import {Check,Mic,Square,RotateCcw} from 'lucide-react';
 import {startAudio} from './audioSession';
@@ -92,12 +94,11 @@ export default function StudioRecorder({minimum,maximum,requireText=false,core=[
     <div className="st-time-row"><span>রেকর্ডিং সময়</span><strong>{studioClock(elapsed)} / {studioClock(minimum)}</strong></div>
     <progress value={Math.min(elapsed,minimum)} max={minimum} aria-label="রেকর্ডিংয়ের সময়"/>
     <p className="st-note">{elapsed>=minimum?'ন্যূনতম সময় পূর্ণ হয়েছে।':'স্বাভাবিকভাবে ইংরেজিতে বলতে থাকুন।'}</p>
-    {active?<button type="button" className="st-stop" disabled={mode==='finishing'} onClick={()=>jobRef.current?.stop()}><Square size={17}/> {mode==='requesting'?'অনুমতি অপেক্ষা · বাতিল':mode==='finishing'?'রেকর্ড প্রস্তুত হচ্ছে…':'রেকর্ড বন্ধ করুন'}</button>:
-      !clip?<button type="button" className="st-primary" disabled={busy||checking} onClick={start}><Mic size={19}/> রেকর্ড শুরু করুন</button>:null}
+    {(active||!clip)&&<RecordControls active={active} recording={mode==='recording'} finishing={mode==='finishing'} disabled={busy||checking} onStart={start} onStop={()=>jobRef.current?.stop()} seconds={elapsed}/>}
     {clip&&!active&&<>
       <label>শুরু থেকে শেষ পর্যন্ত নিজের রেকর্ড শুনুন</label>
       <audio controls preload="metadata" src={clip.url} onPlay={e=>{const p=e.currentTarget;replay.current=startAudio(()=>p.pause());}} onPause={()=>replay.current?.()} onEnded={e=>{replay.current?.();reviewed(e.currentTarget);}}/>
-      <button type="button" className="st-secondary" disabled={busy||checking} onClick={reset}><RotateCcw size={16}/> আবার রেকর্ড করুন</button>
+      <button type="button" className="st-secondary" disabled={busy||checking} onClick={reset}><RotateCcw size={16}/> আবার রেকর্ড</button>
     </>}
     {checking&&<p role="status">রেকর্ডের সময় ও শব্দ যাচাই হচ্ছে…</p>}
     {error&&<p className="m4-warning" role="alert">{error}</p>}
@@ -105,10 +106,10 @@ export default function StudioRecorder({minimum,maximum,requireText=false,core=[
       <p className="st-success"><Check size={18}/> সম্পূর্ণ রেকর্ড শোনা হয়েছে; সময়ের শর্ত পূরণ।</p>
       {requireText&&<details open={!textReady} className="st-transcript"><summary>নিজের বলা কথার সংক্ষিপ্ত নোট</summary>
         <p>নিজের রেকর্ডে যা বলেছেন তার অন্তত ২০ সেকেন্ডের বক্তব্যের সমপরিমাণ ইংরেজি লিখুন। এটি স্বয়ংক্রিয় Speech Recognition নয় এবং কথার সত্যতা প্রমাণ করে না। {core.length?'দিনের মূল শব্দগুলো ব্যবহার করার চেষ্টা করুন।':''}</p>
-        <textarea aria-label="নিজের বলা কথার লেখা" value={transcript} maxLength={3000} onChange={e=>setTranscript(e.target.value)} rows={4}/>
+        <GrammarField as="textarea"  aria-label="নিজের বলা কথার লেখা" value={transcript} maxLength={3000} onChange={e=>setTranscript(e.target.value)} rows={4}/>
         <p className="st-note">{tokens.length}/{minWords} শব্দ · {textCheck.uniqueWords}/{Math.max(12,Math.ceil(minWords*.4))} ভিন্ন শব্দ · {textCheck.sentences}/৩ বাক্য · {usedCore.length}/৩ মূল শব্দ</p>
       </details>}
-      <button type="button" className="st-primary" disabled={busy||!textReady} onClick={()=>onPass({...evidence,reviewed:true,...(requireText?{text:transcript.trim()}:{})})}>{busy?'সেভ হচ্ছে…':'রেকর্ড সেভ করে এগিয়ে যান'}</button>
+      <button type="button" className="st-primary" disabled={busy||!textReady} onClick={()=>onPass({...evidence,reviewed:true,...(requireText?{text:transcript.trim()}:{})})}>{busy?'সেভ হচ্ছে…':'সেভ ও পরবর্তী'}</button>
     </>}
   </div>;
 }

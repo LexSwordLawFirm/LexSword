@@ -51,7 +51,7 @@ function TimedRolePlay({lines,role,audio,onComplete,busy}) {
     if(index>=lines.length&&lines.length)onCompleteRef.current?.(spokenMs);
   },[index,lines.length,spokenMs]);
   if(!lines.length)return <p className="st-note">এই দিনের সংলাপ পাওয়া যায়নি।</p>;
-  if(!started)return <div className="st-role-ready"><div className="st-role-ready-icon"><Play size={25} fill="currentColor"/></div><div className="st-role-ready-copy"><strong>আপনি প্রস্তুত হলে শুরু করুন</strong><span>শুরু করার আগে নিজের ভূমিকা বুঝে নিন। আপনার প্রতিটি উত্তরে নতুন রেকর্ড করতে হবে এবং সম্পূর্ণ রেকর্ড শুনে তারপর এগোনো যাবে। অন্য পক্ষের অডিও নিজে থেকে বাজবে।</span></div><button type="button" className="st-role-start" disabled={busy} onClick={()=>setStarted(true)}><Play size={17} fill="currentColor"/> রোল-প্লে শুরু করুন</button></div>;
+  if(!started)return <div className="st-role-ready"><div className="st-role-ready-icon"><Play size={25} fill="currentColor"/></div><div className="st-role-ready-copy"><strong>আপনি প্রস্তুত হলে শুরু করুন</strong><span>শুরু করার আগে নিজের ভূমিকা বুঝে নিন। আপনার প্রতিটি উত্তরে নতুন রেকর্ড করতে হবে এবং সম্পূর্ণ রেকর্ড শুনে তারপর এগোনো যাবে। অন্য পক্ষের অডিও নিজে থেকে বাজবে।</span></div><button type="button" className="st-role-start" disabled={busy} onClick={()=>setStarted(true)}><Play size={17} fill="currentColor"/> রোল-প্লে শুরু</button></div>;
   if(index>=lines.length)return <p className="st-success"><Check size={18}/> ভূমিকা {role} সম্পন্ন হয়েছে।</p>;
   return <div className="st-role-live" aria-live="polite">
     <p><b>সংলাপ {index+1}/{lines.length}</b> · আপনার ভূমিকা {role}</p>
@@ -66,10 +66,10 @@ function TimedRolePlay({lines,role,audio,onComplete,busy}) {
           setTurnSeconds(seconds);setReviewed(true);setError('');
         }}/>
         {error&&<p className="m4-warning" role="alert">{error}</p>}
-        <button type="button" className="st-primary" disabled={!reviewed||busy} onClick={()=>{setSpokenMs(v=>v+turnSeconds*1000);setReviewed(false);setTurnSeconds(0);setIndex(v=>v+1);}}><Check size={17}/> রেকর্ড শুনেছি · পরের সংলাপ</button>
+        <button type="button" className="st-primary" disabled={!reviewed||busy} onClick={()=>{setSpokenMs(v=>v+turnSeconds*1000);setReviewed(false);setTurnSeconds(0);setIndex(v=>v+1);}}><Check size={17}/> পরের সংলাপ</button>
       </div>:
       <div className="st-role-prompt st-role-listen"><small>অন্য পক্ষের কথা শুনুন</small><strong>অডিও বাজছে…</strong>{error&&<p role="status">{error}</p>}</div>}
-    {error&&audio?.error&&<p className="m4-warning" role="alert">{audio.error} <button type="button" className="fp-link" onClick={audio.reload}>অডিও আবার লোড করুন</button></p>}
+    {error&&audio?.error&&<p className="m4-warning" role="alert">{audio.error} <button type="button" className="fp-link" onClick={audio.reload}>অডিও রিলোড</button></p>}
     <p className="st-note">প্রতিটি নিজের উত্তরের জন্য নতুন রেকর্ড ও সম্পূর্ণ Playback বাধ্যতামূলক।</p>
   </div>;
 }
@@ -150,8 +150,8 @@ function StudioFlow({ctx,scope,mastery,scenes,book,speed,current,onStatus}) {
     <ol className="st-steps">{stageNames.map((name,i)=><li key={name} data-done={stage>i} data-active={stage===i}><span>{stage>i?<Check size={16}/>:i+1}</span>{name}</li>)}</ol>
     <div className="st-revision-head"><div><h3><BookOpen size={21}/> দিনের পূর্ণ রিভিশন</h3>{hidden&&<p>রিভিশনের সব লেখা লুকানো আছে।</p>}</div><button type="button" className="st-secondary" disabled={active||busy} aria-expanded={!hidden} onClick={()=>{stopAudio();setHidden(h=>!h);}}>{hidden?<Eye size={18}/>:<EyeOff size={18}/>} {hidden?'সব দেখুন':'সব লুকান'}</button></div>
     {!hidden&&<><Revision ctx={ctx} scenes={state?.scenes||scenes||[]} book={state?.book||book} play={play}/><button type="button" className="st-primary" disabled={active||busy} onClick={()=>{stopAudio();setHidden(true);}}><EyeOff size={18}/> পড়া শেষ · সব লুকান</button></>}
-    {error&&<div className="m4-warning" role="alert">{error} <button type="button" className="st-secondary" onClick={()=>send()} disabled={busy||active}>অগ্রগতি আবার লোড করুন</button></div>}
-    {audio.error&&!hidden&&<p className="st-note">{audio.error} <button type="button" className="fp-link" onClick={audio.reload}>অডিও আবার লোড করুন</button></p>}
+    {error&&<div className="m4-warning" role="alert">{error} <button type="button" className="st-secondary" onClick={()=>send()} disabled={busy||active}>আবার লোড</button></div>}
+    {audio.error&&!hidden&&<p className="st-note">{audio.error} <button type="button" className="fp-link" onClick={audio.reload}>অডিও রিলোড</button></p>}
     {busy&&<p role="status" className="st-note">স্টুডিওর অগ্রগতি সেভ / লোড হচ্ছে…</p>}
     {state&&stage===0&&<article className="st-card st-action"><h3>নিজের বক্তব্য রেকর্ড করুন</h3><p>মুখস্থ পড়ার পরিবর্তে নোট ছাড়া নিজের নতুন বাক্য তৈরি করুন।</p>
       {!hidden&&<p className="st-note">প্রথমে রিভিশন পড়ে ‘সব লুকান’ চাপুন। তারপর রেকর্ড শুরু হবে।</p>}<div hidden={!hidden}><StudioRecorder minimum={minimum} maximum={minimum+60} requireText core={l.rows.map(r=>r.word)} minWords={speechWords} busy={busy} onActivity={setActive} onPass={ev=>send({task:'speech',notesHidden:true,...ev})}/></div>
@@ -173,11 +173,11 @@ function StudioFlow({ctx,scope,mastery,scenes,book,speed,current,onStatus}) {
     {state&&stage===4&&<article className="st-card st-action">
       <h3>সম্পূর্ণ সংলাপ · মুখস্থ বলুন</h3>
       <p>এবার A ও B—দুই পক্ষের পুরো সংলাপ নিজে বলুন। সংলাপটি লুকানো থাকবে। রেকর্ড করে শুরু থেকে শেষ পর্যন্ত শুনলে ধাপ সম্পন্ন হবে।</p>
-      <button type="button" className="st-secondary" disabled={active||busy} onClick={()=>setDialogHidden(v=>!v)}>{dialogHidden?'প্রস্তুতির জন্য সংলাপ দেখুন':'সংলাপ আবার লুকান'}</button>
+      <button type="button" className="st-secondary" disabled={active||busy} onClick={()=>setDialogHidden(v=>!v)}>{dialogHidden?'সংলাপ দেখুন':'সংলাপ লুকান'}</button>
       {!dialogHidden&&<><Dialog lines={lines} play={play}/><p className="st-note">রেকর্ড শুরু করার আগে সংলাপটি আবার লুকিয়ে নিন।</p></>}
       {dialogHidden&&<StudioRecorder minimum={roleMin} maximum={180} requireText={false} busy={busy} onActivity={setActive} onPass={ev=>send({task:'both',dialogHidden:true,...ev})}/>}
     </article>}
     {state&&stage===5&&<div className="st-complete"><Check size={26}/><div><h3>{current?'আজকের স্টুডিও সম্পন্ন':'স্টুডিও পুনর্চর্চা সম্পন্ন'}</h3><p>{current?'বক্তব্য, স্বমূল্যায়ন এবং তিনটি রোল-প্লে সেভ হয়েছে। নিচে ‘দিন সম্পন্ন করুন’ চাপুন।':'বক্তব্য, স্বমূল্যায়ন ও তিনটি রোল-প্লে আলাদা করে সেভ হয়েছে। আগের অর্জিত ফলাফল অক্ষুণ্ণ আছে।'}</p></div></div>}
-    {!current&&state&&stage===5&&<button type="button" className="st-primary" disabled={busy||active} onClick={()=>{stopAudio();send({task:'restart'});}}><RotateCcw size={18}/> আবার স্টুডিও শুরু করুন</button>}
+    {!current&&state&&stage===5&&<button type="button" className="st-primary" disabled={busy||active} onClick={()=>{stopAudio();send({task:'restart'});}}><RotateCcw size={18}/> স্টুডিও আবার শুরু</button>}
   </section>;
 }

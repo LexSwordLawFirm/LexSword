@@ -66,7 +66,7 @@ export function FocusedPatternStudy({day,rows,flags,form,change,renderRequiredRo
      </div>)}
      {required.filter(x=>!shown.has(x.index)).map(x=><div className="lf-study-row" key={x.index}>{renderRequiredRow(x)}</div>)}
      {p.drillWords?.length>0&&<details className="lf-extra"><summary>আরও বলার ইঙ্গিত</summary>{p.drillWords.map((r,j)=><div className="lf-study-row" key={j}><div><b lang="en">{r.chunk}</b><p>{r.translationBn}</p></div><button type="button" className="ls-secondary" onClick={()=>speak(r.example)}><Volume2 size={16}/> শুনুন</button></div>)}</details>}
-     {!done(p)&&<button type="button" className="ls-primary" disabled={!okay} onClick={()=>{stopAudio();setPlaying(null);change({patternStudy:{...studied,[p.id]:true}});}}>পড়েছি, শুনেছি ও বলেছি <Check size={17}/></button>}
+     {!done(p)&&<button type="button" className="ls-primary" disabled={!okay} onClick={()=>{stopAudio();setPlaying(null);change({patternStudy:{...studied,[p.id]:true}});}}>সম্পন্ন <Check size={17}/></button>}
    </FocusBlock>;
   })}
   {first<0&&<p className="ls-correct-box">আজকের সব মূল প্যাটার্নের তিনটি উদাহরণ সম্পন্ন।</p>}

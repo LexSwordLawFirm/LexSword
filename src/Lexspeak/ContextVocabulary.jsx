@@ -1,3 +1,5 @@
+import RecordControls from "./RecordControls";
+import {GrammarField} from "./GrammarField";
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, Volume2, CheckCircle2, ArrowRight, ChevronLeft, RotateCcw, Lock, Unlock, ChevronDown } from 'lucide-react';
 import { englishSupabase as supabase } from '../englishSupabaseClient';
@@ -130,7 +132,8 @@ function SentenceBuilder({day,uid,onStatus,optional=false}) {
   const [loaded,setLoaded]=useState(false),[retry,setRetry]=useState(0);
   const [revealed,setRevealed]=useState({}),[draft,setDraft]=useState({one:'',two:''});
   const [recording,setRecording]=useState(false),[starting,setStarting]=useState(false),[audioUrl,setAudioUrl]=useState(''),[played,setPlayed]=useState(false);
-  const recorder=useRef(null),streamRef=useRef(null),clip=useRef(''),generation=useRef(0),alive=useRef(false),savingRef=useRef(false),startingRef=useRef(false),coverage=useRef(0);
+  const [elapsed,setElapsed]=useState(0);const startedAt=useRef(0),endedAt=useRef(0);
+  const recorder=useRef(null),streamRef=useRef(null),clip=useRef(''),generation=useRef(0),alive=useRef(false),savingRef=useRef(false),startingRef=useRef(null),coverage=useRef(0);
   const status=useRef(onStatus);status.current=onStatus;
   const patterns=useMemo(()=>practicePatterns(day),[day]);
   const completed=completedSentenceIndices(items,rows);
@@ -151,7 +154,7 @@ function SentenceBuilder({day,uid,onStatus,optional=false}) {
     if(clip.current)URL.revokeObjectURL(clip.current);
     clip.current='';coverage.current=0;
   };
-  const invalidateClip=()=>{generation.current++;releaseClip();setAudioUrl('');setPlayed(false);};
+  const invalidateClip=()=>{generation.current++;releaseClip();setAudioUrl('');setPlayed(false);setElapsed(0);};
   useEffect(()=>{
     alive.current=true;let live=true;
     setLoading(true);setLoaded(false);setError('');
@@ -170,6 +173,7 @@ function SentenceBuilder({day,uid,onStatus,optional=false}) {
       streamRef.current?.getTracks?.().forEach(t=>t.stop());releaseClip();
     };
   },[day,uid,retry]);
+  useEffect(()=>{if(!recording)return;const timer=setInterval(()=>setElapsed(Math.floor(((endedAt.current||performance.now())-startedAt.current)/1000)),200);return()=>clearInterval(timer);},[recording]);
   const updateDraft=(key,value)=>{
     if(blocked||!loaded)return;
     invalidateClip();setDraft(prev=>({...prev,[key]:value}));
@@ -177,7 +181,7 @@ function SentenceBuilder({day,uid,onStatus,optional=false}) {
   };
   const startRecording=async()=>{
     if(!pairValid||blocked||startingRef.current||!loaded)return;
-    startingRef.current=true;setStarting(true);invalidateClip();setError('');
+    const request={};startingRef.current=request;setStarting(true);invalidateClip();setError('');endedAt.current=0;
     const g=generation.current;let stream;
     try{
       if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw Error('এই ব্রাউজারে অডিও রেকর্ডিং সমর্থিত নয়।');
@@ -191,17 +195,18 @@ function SentenceBuilder({day,uid,onStatus,optional=false}) {
       mr.onstop=()=>{
         stream.getTracks().forEach(t=>t.stop());
         if(!alive.current||g!==generation.current)return;
-        setRecording(false);
+        setRecording(false);setElapsed(Math.max(0,Math.floor(((endedAt.current||performance.now())-startedAt.current)/1000)));
         const blob=new Blob(chunks,{type:mr.mimeType||'audio/webm'});
         if(!blob.size){setError('রেকর্ডিং পাওয়া যায়নি। আবার রেকর্ড করুন।');return;}
         releaseClip();clip.current=URL.createObjectURL(blob);setAudioUrl(clip.current);setPlayed(false);
       };
       mr.onerror=()=>{stream.getTracks().forEach(t=>t.stop());if(alive.current&&g===generation.current){invalidateClip();setRecording(false);setError('রেকর্ডিং ব্যর্থ হয়েছে। আবার চেষ্টা করুন।');}};
-      mr.start();setRecording(true);
+      startedAt.current=performance.now();mr.start();setRecording(true);
+      stream.getAudioTracks?.()[0]?.addEventListener('ended',()=>{if(mr.state==='recording')mr.stop();},{once:true});
     }catch(e){stream?.getTracks().forEach(t=>t.stop());if(alive.current&&g===generation.current)setError(e?.message||'মাইক্রোফোন চালু করা যায়নি।');}
-    finally{if(alive.current){startingRef.current=false;setStarting(false);}}
+    finally{if(alive.current&&startingRef.current===request){startingRef.current=null;setStarting(false);}}
   };
-  const stopRecording=()=>{if(recorder.current?.state==='recording')recorder.current.stop();};
+  const stopRecording=()=>{if(startingRef.current){startingRef.current=null;generation.current++;setStarting(false);return;}if(recorder.current?.state==='recording'){endedAt.current=performance.now();recorder.current.stop();}};
   const trackPlayback=e=>{
     const t=e.currentTarget.currentTime;
     if(t<=coverage.current+1.5)coverage.current=Math.max(coverage.current,t);
@@ -274,18 +279,18 @@ function SentenceBuilder({day,uid,onStatus,optional=false}) {
       </details>
       <div className="lscv-editor">
         {[['one',one,'১',firstMatches],['two',two,'২',secondMatches]].map(([key,value,num,found])=><div className="lscv-sentence-field" key={key}>
-          <label className="lscv-input-label">বাক্য {num} লিখুন<input value={value} disabled={blocked} onChange={e=>updateDraft(key,e.target.value)} placeholder="Write your own English sentence…" lang="en" autoComplete="off" maxLength={500}/></label>
+          <div className="lscv-input-label">বাক্য {num} লিখুন<GrammarField aria-label={'বাক্য '+num+' লিখুন'} value={value} disabled={blocked} onChange={e=>updateDraft(key,e.target.value)} placeholder="Write your own English sentence…" lang="en" autoComplete="off" maxLength={500}/></div>
           <small className={found.length?'lscv-success-text':'lscv-muted'}>{found.length?'✓ '+bn(found.length)+'টি শব্দ/চাংক শনাক্ত হয়েছে · '+bn(sentenceTokens(value).length)+'টি ইংরেজি শব্দ':'কমপক্ষে ৩টি ইংরেজি শব্দ এবং অবশিষ্ট তালিকার অন্তত একটি শব্দ/চাংক ব্যবহার করুন।'}</small>
           {found.length>0&&<div className="lscv-detected-chips" aria-label={'বাক্য '+num+'-এ শনাক্ত শব্দ'}>{found.map(({item,index})=><span key={index} lang="en"><CheckCircle2 size={14} aria-hidden="true"/>{item.word}</span>)}</div>}
         </div>)}
         <div className="lscv-match-summary" role="status"><CheckCircle2 size={19} aria-hidden="true"/><div><strong>{bn(matches.length)}টি অনন্য শব্দ/চাংক শনাক্ত</strong><small>{matches.length?'রেকর্ড করে সম্পূর্ণ শুনে সেভ করলে এই শব্দগুলো তালিকা থেকে সরে যাবে।':'বাক্য লেখার সঙ্গে সঙ্গে মিল এখানে দেখা যাবে।'}</small></div></div>
         {!!one&&!!two&&sentenceTokens(one).join(' ')===sentenceTokens(two).join(' ')&&<p role="alert" className="lscv-error">দুটি বাক্য আলাদা হতে হবে।</p>}
         <div className="lscv-record-panel"><b>নিজের কণ্ঠে দুটি বাক্য রেকর্ড করুন</b><p>{pairValid?'দুটি বাক্য জোরে বলুন। রেকর্ড শেষ করে সম্পূর্ণ শুনুন।':'প্রথমে দুটি বাক্যের লেখার যাচাই সম্পন্ন করুন।'}</p>
-          <div className="lscv-record-actions"><button type="button" className="lscv-primary" disabled={!pairValid||starting||saving} onClick={recording?stopRecording:startRecording}>{starting?'মাইক্রোফোন প্রস্তুত হচ্ছে…':recording?'রেকর্ডিং বন্ধ করুন':audioUrl?'আবার রেকর্ড করুন':'রেকর্ড শুরু করুন'}</button>
+          <div className="lscv-record-actions"><RecordControls active={starting||recording} recording={recording} disabled={!pairValid||saving} onStart={startRecording} onStop={stopRecording} seconds={elapsed}/>
           {audioUrl&&<audio key={audioUrl} controls preload="metadata" src={audioUrl} onTimeUpdate={trackPlayback} onSeeking={seekPlayback} onEnded={finishPlayback} onError={()=>{setPlayed(false);setError('রেকর্ডিং শোনা যাচ্ছে না। আবার রেকর্ড করুন।');}}/>}</div>
           {audioUrl&&<small className={played?'lscv-success-text':'lscv-muted'}>{played?'✓ সম্পূর্ণ রেকর্ডিং শোনা হয়েছে।':'সম্পূর্ণ রেকর্ডিং শুনে নিন।'}</small>}
         </div>
-        <button type="button" className="lscv-primary lscv-submit" disabled={blocked||!pairValid||!played||!audioUrl} onClick={saveItem}>{saving?'সেভ হচ্ছে…':matches.length?bn(matches.length)+'টি শনাক্ত শব্দের অনুশীলন সম্পন্ন করুন':'অনুশীলন সম্পন্ন করুন'} <CheckCircle2 size={18}/></button>
+        <button type="button" className="lscv-primary lscv-submit" disabled={blocked||!pairValid||!played||!audioUrl} onClick={saveItem}>{saving?'সেভ হচ্ছে…':matches.length?bn(matches.length)+'টি সেভ করুন':'সম্পন্ন করুন'} <CheckCircle2 size={18}/></button>
         </div>
     </>}
     {loaded&&!remaining.length&&<div className="lscv-result-top lscv-success"><div><strong>দিন {bn(day)}-এর ৩০টি শব্দ/চাংক সম্পন্ন!</strong><p>সব ৩০টি শব্দের বাক্য ও রেকর্ডিং অনুশীলন সম্পন্ন হয়েছে।</p></div><CheckCircle2 size={28}/></div>}
@@ -374,7 +379,7 @@ function ActiveVocabulary({day,step,uid,speak,onStatus,optional=false,catchup=fa
       {snapshot.mastered>0&&<p className="lscv-muted">আগের পরীক্ষায় আয়ত্ত করা {bn(snapshot.mastered)}টি উত্তর সংরক্ষিত আছে। এখন বাকি {bn(snapshot.pending.length)}টি উত্তর দিন।</p>}
       <label className="lscv-confirm"><input type="checkbox" checked={checked} onChange={e=>setChecked(e.target.checked)}/> আমি সম্পূর্ণ গল্প ও {bn(lesson.items.length)}টি উদাহরণ পড়েছি।</label>
       <button type="button" className="lscv-primary" disabled={busy||!checked||wait>0} onClick={()=>request('start',{read:true})}>
-        {busy?'অপেক্ষা করুন…':wait>0?'পড়ার সময় · '+bn(wait)+' সেকেন্ড':'না দেখে '+bn(snapshot.pending.length)+' প্রশ্নের পরীক্ষা শুরু করুন'} <ArrowRight size={18}/>
+        {busy?'অপেক্ষা করুন…':wait>0?'পড়ার সময় · '+bn(wait)+' সেকেন্ড':'পরীক্ষা শুরু · '+bn(snapshot.pending.length)+'টি'} <ArrowRight size={18}/>
       </button>
     </>}
     {snapshot?.phase==='test'&&q&&<>
@@ -384,7 +389,7 @@ function ActiveVocabulary({day,step,uid,speak,onStatus,optional=false,catchup=fa
         <div className="lscv-q-number">প্রশ্ন {bn(index+1)}/{bn(pending.length)}</div>
         <Prompt question={q} step={step}/>
         {q.kind==='listen'&&<>
-          <button type="button" className="lscv-secondary" disabled={busy} onClick={play}><Volume2 size={18}/> {heard[currentId]?'✓ সম্পূর্ণ শোনা হয়েছে · আবার শুনুন':'নমুনা শুনুন'}</button>
+          <button type="button" className="lscv-secondary" disabled={busy} onClick={play}><Volume2 size={18}/> {heard[currentId]?'✓ আবার শুনুন':'নমুনা শুনুন'}</button>
           {audioError&&<p className="lscv-error" role="alert">{audioError}</p>}
         </>}
         {q.kind==='choice'?<div className="lscv-options" role="group" aria-label="বাংলা অর্থ">
@@ -404,19 +409,19 @@ function ActiveVocabulary({day,step,uid,speak,onStatus,optional=false,catchup=fa
       <div className="lscv-question-dots" aria-label="প্রশ্নের তালিকা">
         {pending.map((id,i)=><button type="button" key={id} aria-label={'প্রশ্ন '+bn(i+1)+(answered(id)?', উত্তর হয়েছে':'')} className={(i===index?'current ':'')+(answered(id)?'answered':'')} disabled={busy} onClick={()=>changeIndex(i)}>{bn(i+1)}</button>)}
       </div>
-      <button type="button" className="lscv-primary lscv-submit" disabled={busy||!allAnswered} onClick={submit}>{busy?'যাচাই হচ্ছে…':'সব উত্তর যাচাই করুন'} <CheckCircle2 size={19}/></button>
+      <button type="button" className="lscv-primary lscv-submit" disabled={busy||!allAnswered} onClick={submit}>{busy?'যাচাই হচ্ছে…':'উত্তর যাচাই'} <CheckCircle2 size={19}/></button>
       {!allAnswered&&<small className="lscv-muted">সব প্রশ্নের উত্তর না দিলে জমা দেওয়া যাবে না।</small>}
     </>}
     {snapshot?.phase==='review'&&<>
       <RoundResults lesson={lesson} snapshot={snapshot} step={step}/>
       <p className="lscv-instruction">ভুল উত্তরগুলো এখন ভালো করে পড়ুন। পুনঃপরীক্ষায় এগুলো আড়াল হবে এবং শুধু ভুল প্রশ্নগুলো আবার আসবে।</p>
-      <button type="button" className="lscv-primary" disabled={busy} onClick={()=>request('retry',{round:snapshot.round})}><RotateCcw size={18}/> ভুল {bn(snapshot.pending.length)}টি প্রশ্নের পুনঃপরীক্ষা</button>
+      <button type="button" className="lscv-primary" disabled={busy} onClick={()=>request('retry',{round:snapshot.round})}><RotateCcw size={18}/> পুনঃপরীক্ষা · {bn(snapshot.pending.length)}টি</button>
     </>}
     {snapshot?.phase==='done'&&<>
       <div className="lscv-result-top lscv-success"><div><strong>✓ {bn(snapshot.total)}/{bn(snapshot.total)} সঠিক · Vocabulary সম্পন্ন</strong><p>প্রথম রাউন্ড শেষে {bn(snapshot.firstCorrect??snapshot.total)}/{bn(snapshot.total)} সঠিক · মোট চেষ্টা {bn(snapshot.round)}।</p></div><CheckCircle2 size={28}/></div>
       <details className="lscv-details"><summary>সর্বশেষ ফলাফল দেখুন</summary><RoundResults lesson={lesson} snapshot={snapshot} step={step}/></details>
       {step===0&&<details className="lscv-details"><summary>অনুচ্ছেদ ও উদাহরণ আবার পড়ুন</summary><Article lesson={lesson} speak={speak}/></details>}
-      {catchup?<button type="button" className="lscv-primary" onClick={onContinue}>বর্তমান ধাপের Vocabulary চর্চায় যান <ArrowRight size={18}/></button>:!optional&&<p className="lscv-muted">এবার নিচের পুরোনো বাধ্যতামূলক চর্চাগুলো শেষ করুন।</p>}
+      {catchup?<button type="button" className="lscv-primary" onClick={onContinue}>Vocabulary চর্চা <ArrowRight size={18}/></button>:!optional&&<p className="lscv-muted">এবার নিচের পুরোনো বাধ্যতামূলক চর্চাগুলো শেষ করুন।</p>}
     </>}
   </section>;
 }
@@ -437,7 +442,7 @@ export default function ContextVocabulary({current,...props}) {
   if(props.step===5)return <SentenceBuilder key={'optional-'+props.day+'-'+props.uid} day={props.day} uid={props.uid} optional/>;
   // Keep every other completed step's revision disclosure unchanged.
   return <section className="lscv-optional">
-    {!open?<button type="button" className="lscv-secondary" onClick={()=>setOpen(true)}><BookOpen size={18}/> এই সম্পন্ন ধাপের Vocabulary রিভিশন খুলুন</button>
+    {!open?<button type="button" className="lscv-secondary" onClick={()=>setOpen(true)}><BookOpen size={18}/> Vocabulary রিভিশন</button>
       :<ActiveVocabulary {...props} optional/>}
   </section>;
 }

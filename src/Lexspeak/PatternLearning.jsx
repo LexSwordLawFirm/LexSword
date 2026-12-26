@@ -1,3 +1,4 @@
+import {GrammarField} from "./GrammarField";
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Lock, Mic, Volume2, ArrowRight } from 'lucide-react';
 import { patternLesson, patternTaskState } from './patternLearning';
@@ -169,7 +170,7 @@ function RecapItem({row:r,step,speak,examples,i}) {
     {step===2?<><Hear text={r.en} speak={speak}/><p>{r.bn}</p><VoiceAnswer recordOnly value={{}} onChange={()=>{}} minPlaybackRatio={0.995} onReviewed={()=>setChecked(true)}/>{checked&&<p className="ls-correct-box">✓ রেকর্ড সম্পূর্ণ শুনেছেন।</p>}</>:
       <><p><b>{step===1?r.meaning:step===3?gap:r.bn}</b></p>{step===3&&<p>{r.bn}</p>}
       {choice?<div className="pl-options">{options.map(t=><button type="button" key={t} className={'ls-option '+(value===t?'is-selected':'')} onClick={()=>{setValue(t);setChecked(true);}}>{t}</button>)}</div>:<>
-        <input className="ls-input" aria-label="ইংরেজি উত্তর" value={value} lang="en" onChange={e=>{setValue(e.target.value);setChecked(false);}}/>
+        <GrammarField className="ls-input" aria-label="ইংরেজি উত্তর" grammarEnabled={step!==1&&step!==3&&!correct} value={value} lang="en" onChange={e=>{setValue(e.target.value);setChecked(false);}}/>
         <button type="button" className="ls-secondary" disabled={!value.trim()} onClick={()=>setChecked(true)}>মিলিয়ে দেখুন</button></>}
       {checked&&<p className={correct?'ls-correct-box':'ls-error-box'}>{correct?'✓ সঠিক':'নমুনা: '+answer}</p>}</>}
   </div>;

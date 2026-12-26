@@ -1,3 +1,4 @@
+import {GrammarField} from "./GrammarField";
 import React,{useMemo,useState} from 'react';
 import {Volume2} from 'lucide-react';
 import {practicePatterns} from './patternPractice';
@@ -158,7 +159,7 @@ function Recall({r,speak}) {
 function Shadow({r,speak}) {
   const [open,setOpen]=useState(false),[reviewed,setReviewed]=useState(false);
   return <div className="dpp-exercise"><Example row={r} speak={speak}/>
-    <button type="button" className="ls-secondary" onClick={()=>setOpen(v=>!v)}>{reviewed?'✓ অনুশীলন হয়েছে · ':''}{open?'রেকর্ডার বন্ধ করুন':'নিজে রেকর্ড করুন'}</button>
+    <button type="button" className="ls-secondary" onClick={()=>setOpen(v=>!v)}>{reviewed?'✓ অনুশীলন হয়েছে · ':''}{open?'বন্ধ করুন':'নিজে রেকর্ড করুন'}</button>
     {open&&<VoiceAnswer recordOnly value={{}} onChange={()=>{}} onRecordStart={()=>setReviewed(false)} onReviewed={()=>setReviewed(true)}/>}
   </div>;
 }
@@ -195,8 +196,8 @@ function Write({r,speak,prompt}) {
   const [value,put]=useState({}),[recorded,setRecorded]=useState(false),[open,setOpen]=useState(false);
   return <div className="dpp-exercise"><b lang="en">{r.chunk}</b>
     {prompt&&<p>{prompt}</p>}<PatternHear text={r.chunk} speak={speak}/>
-    <textarea rows={2} lang="en" className="ls-input dpp-text" aria-label={'নিজের বাক্য — '+r.chunk} value={value.text||''} onChange={e=>{put({text:e.target.value});setRecorded(false);}} placeholder="নিজের ইংরেজি বাক্য লিখুন…"/>
-    <button type="button" className="ls-secondary" disabled={!String(value.text||'').trim()} onClick={()=>setOpen(v=>!v)}>{recorded?'✓ রেকর্ড শুনেছেন · ':''}{open?'রেকর্ডার বন্ধ করুন':'একই বাক্য বলুন'}</button>
+    <GrammarField as="textarea"  rows={2} lang="en" className="ls-input dpp-text" aria-label={'নিজের বাক্য — '+r.chunk} value={value.text||''} onChange={e=>{put({text:e.target.value});setRecorded(false);}} placeholder="নিজের ইংরেজি বাক্য লিখুন…"/>
+    <button type="button" className="ls-secondary" disabled={!String(value.text||'').trim()} onClick={()=>setOpen(v=>!v)}>{recorded?'✓ ':''}{open?'বন্ধ করুন':'বাক্য বলুন'}</button>
     {open&&<VoiceAnswer recordOnly value={{}} onChange={()=>{}} onRecordStart={()=>setRecorded(false)} onReviewed={()=>setRecorded(true)}/>}
     <details><summary>নমুনা বাক্য</summary><Example row={r} speak={speak}/></details>
   </div>;

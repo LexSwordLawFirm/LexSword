@@ -1,3 +1,4 @@
+import {GrammarField} from "./GrammarField";
 import LearningGuide from "./LearningGuide";
 import React, { useMemo, useState } from 'react';
 import { Mic, Shuffle } from 'lucide-react';
@@ -25,7 +26,7 @@ export function Writing({ ctx, f, change }) {
         <p>{prompt}</p>
         <b>{l.cue}</b>
         <p>প্রসঙ্গ · {course.scene.gist}</p>
-        <textarea
+        <GrammarField as="textarea" 
           className="ls-textarea"
           rows="5"
           aria-label={label}

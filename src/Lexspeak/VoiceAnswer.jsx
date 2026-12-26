@@ -1,3 +1,4 @@
+import {GrammarField} from "./GrammarField";
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Circle, Download, Keyboard, Mic, Square } from 'lucide-react';
 import { scoreTranscript } from './lexspeakOfflineEngine';
@@ -411,7 +412,7 @@ export default function VoiceAnswer({
               </button>
             )}
           </div>
-          <textarea
+          <GrammarField as="textarea" grammarEnabled={!target||!matches}
             id={id}
             className="ls-textarea"
             value={text}

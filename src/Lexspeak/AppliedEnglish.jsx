@@ -1,3 +1,4 @@
+import {GrammarField} from "./GrammarField";
 import { TaskGuide } from "./LearningGuide";
 import React, { useState, useRef, useEffect } from 'react';
 import { Check, Volume2, Lock, ArrowRight, Play, Square, Mic, RotateCcw } from 'lucide-react';
@@ -352,7 +353,7 @@ function Recall({ task: t, state, audio, send }) {
             </div>
           ) : (
             <>
-              <input
+              <GrammarField
                 aria-label="ইংরেজি উত্তর"
                 spellCheck={false}
                 autoComplete="off"
@@ -375,7 +376,7 @@ function Recall({ task: t, state, audio, send }) {
                 disabled={!value.trim()}
                 onClick={() => send({ text: value })}
               >
-                উত্তর যাচাই করুন <ArrowRight size={16} />
+                উত্তর যাচাই <ArrowRight size={16} />
               </button>
             </>
           )}
@@ -518,7 +519,7 @@ function Record({ task: t, ctx, uid, state, send, heard, draft, keep, choose, lo
     }
   };
   const transcript = (
-    <label className="ap-stack m4-panel">
+    <div className="ap-stack m4-panel">
       <b>
         {exactTask
           ? 'রেকর্ডে বলা সম্পূর্ণ বাক্যটি লিখুন'
@@ -529,7 +530,7 @@ function Record({ task: t, ctx, uid, state, send, heard, draft, keep, choose, lo
               : 'রেকর্ডে যা বলেছেন তা ইংরেজিতে লিখুন।'}
       </b>
       {exactTask && <small>নিজের রেকর্ড শুনে সব শব্দ একই ক্রমে লিখুন। বড়-ছোট অক্ষর ও সাধারণ বিরামচিহ্নের পার্থক্য গণনা করা হয় না।</small>}
-      <textarea
+      <GrammarField as="textarea" grammarEnabled={!vocabularyTask&&(!exactTask||!writingCheck.passed)}
         className="ls-textarea"
         lang="en"
         aria-label={exactTask ? 'সম্পূর্ণ ইংরেজি বাক্য' : 'বক্তব্যের লেখা'}
@@ -553,7 +554,7 @@ function Record({ task: t, ctx, uid, state, send, heard, draft, keep, choose, lo
       {writingCheck.kind === 'free' && <small>স্বাভাবিক বক্তব্যের জন্য পূর্ণ বাক্য, পর্যাপ্ত ভিন্ন শব্দ এবং নির্ধারিত লেখার লক্ষ্য পূরণ করুন।</small>}
       {writingCheck.prefixRequired && <small>{writingCheck.prefixPassed ? '✓ শোনা বাক্য দিয়ে শুরু করেছেন' : 'প্রথমে শোনা বাক্যটি হুবহু লিখুন, এরপর নিজের বক্তব্য যোগ করুন।'}</small>}
       <small>এটি লেখার মিল যাচাই করে, উচ্চারণ নয়। লেখাটি রেকর্ডে বলা কথার সঙ্গে মিলিয়ে নিন; অন্য কথা বলে থাকলে নতুন করে রেকর্ড করুন।</small>
-    </label>
+    </div>
   );
   return (
     <div className="ap-stack">
@@ -567,7 +568,7 @@ function Record({ task: t, ctx, uid, state, send, heard, draft, keep, choose, lo
         <details>
           <summary>প্রস্তুতি · আজকের মূল শব্দ</summary>
           <p>{t.mainWords.join(' · ')}</p>
-          <p>{practicePatterns(day).map(p => p.displayPattern).join(' / ')}</p>
+          <p>{practicePatterns(ctx.day).map(p => p.displayPattern).join(' / ')}</p>
         </details>
       )}
       <div className="m4-panel ap-stack">
@@ -634,7 +635,7 @@ function Record({ task: t, ctx, uid, state, send, heard, draft, keep, choose, lo
           : '✓ লেখার শর্ত পূরণ হয়েছে।'}
       </small>}
       <button type="button" className="fp-pill m4-next" disabled={!allowed} onClick={remember}>
-        {finish ? 'লেখা সম্পন্ন করুন' : 'যাচাই করে এগিয়ে যান'} <ArrowRight size={16} />
+        {finish ? 'লেখা সম্পন্ন করুন' : 'যাচাই ও পরবর্তী'} <ArrowRight size={16} />
       </button>
     </div>
   );
@@ -650,8 +651,8 @@ function ProgressRecall({ task, send, speak }) {
     {!pattern && <button type="button" className="fp-hear" onClick={() => speak(task.answer)}><Volume2 size={16}/> ইংরেজি শুনুন</button>}
     <button type="button" className="fp-link" onClick={() => {setRevealed(!revealed); if(revealed)setValue('');}}>{revealed?'নমুনা ঢেকে চেষ্টা করুন':'নমুনা দেখুন'}</button>
     {revealed ? <p className="m4-panel" lang="en">{task.answer}</p> : <>
-      <input className="ls-input" lang="en" aria-label="ইংরেজি উত্তর" value={value} maxLength={400} onChange={e=>setValue(e.target.value)} onKeyDown={e=>{if(e.key==='Enter' && value.trim() && !e.nativeEvent.isComposing){e.preventDefault();send({text:value});}}}/>
-      <button type="button" className="fp-pill m4-next" disabled={!value.trim()} onClick={()=>send({text:value})}>উত্তর যাচাই করুন <ArrowRight size={16}/></button>
+      <GrammarField className="ls-input" lang="en" aria-label="ইংরেজি উত্তর" value={value} maxLength={400} onChange={e=>setValue(e.target.value)} onKeyDown={e=>{if(e.key==='Enter' && value.trim() && !e.nativeEvent.isComposing){e.preventDefault();send({text:value});}}}/>
+      <button type="button" className="fp-pill m4-next" disabled={!value.trim()} onClick={()=>send({text:value})}>উত্তর যাচাই <ArrowRight size={16}/></button>
     </>}
   </div>;
 }

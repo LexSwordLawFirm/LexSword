@@ -75,7 +75,7 @@ export default function PatternShadowing({day,speak,onStatus,current=true}){
        <p>নিজের কণ্ঠে বাক্যটি বলুন। সম্পূর্ণ রেকর্ড শুনে শব্দ, জোর ও ছন্দ মিলিয়ে নিন।</p>
        <small className="sps-help">রেকর্ডের দৈর্ঘ্য ও শব্দের উপস্থিতি যাচাইয়ের জন্য সংক্ষিপ্ত অডিও সার্ভারে পাঠানো হয়; অডিও ফাইল সেখানে রাখা হয় না।</small>
        <fieldset disabled={busy||!!playing}><VoiceAnswer key={r.id} recordOnly value={{}} onChange={()=>{}} shadowReplay onRecordStart={()=>{setReviewed(null);setIssue('');}} onReviewed={clip=>setReviewed({id:r.id,clip})}/></fieldset>
-       <button type="button" className="sps-primary" disabled={!reviewed||reviewed.id!==r.id||busy||!!playing} onClick={()=>saveRecording(r)}><Check size={17}/> শুনে মিলিয়েছি · সেভ করুন</button>
+       <button type="button" className="sps-primary" disabled={!reviewed||reviewed.id!==r.id||busy||!!playing} onClick={()=>saveRecording(r)}><Check size={17}/> সেভ করুন</button>
       </>}
     </div>
   </article>;
@@ -95,7 +95,7 @@ export default function PatternShadowing({day,speak,onStatus,current=true}){
     })}
    </FocusBlock>;
   })}
-  {issue&&<div className="sps-error" role="alert">{issue} <button type="button" className="sps-secondary" disabled={busy} onClick={()=>request()}>অগ্রগতি আবার লোড করুন</button></div>}
+  {issue&&<div className="sps-error" role="alert">{issue} <button type="button" className="sps-secondary" disabled={busy} onClick={()=>request()}>আবার লোড</button></div>}
   {current&&snapshot.ready&&<div className="sps-success"><CheckCircle2 size={20}/> আজকের সব প্যাটার্নের তিনটি করে বাক্য সম্পন্ন।</div>}
  </section>;
 }

@@ -1,3 +1,4 @@
+import {GrammarField} from "./GrammarField";
 import { dailyMaterial } from './dailyMaterial';
 import { useSituationAudio } from './situationAudio';
 import { LessonGuide } from "./LearningGuide";
@@ -589,12 +590,12 @@ export default function LessonStepFlow({
           ) : step === 3 ? (
             <FocusItems items={rows} namespace="gap" review={!focused} done={(_,i)=>normal(a[i]||'')===l.fills[i].answer&&f['check'+i]===true} label={(_,i)=>'শূন্যস্থান '+(i+1).toLocaleString('bn-BD')} render={(r, i) => (
               <article key={i} className="ls-exercise-card">
-                <label>
+                <div>
                   <b>
                     {i + 1}. {l.fills[i].prompt}
                   </b>
                   <p>{r.bn}</p>
-                  <input
+                  <GrammarField aria-label={l.fills[i].prompt}
                     className="ls-input"
                     maxLength={120}
                     value={a[i] || ''}
@@ -603,7 +604,7 @@ export default function LessonStepFlow({
                       change({ ['check' + i]: false });
                     }}
                   />
-                </label>
+                </div>
                 <button
                   className="ls-secondary mt-2"
                   disabled={!a[i]}
@@ -726,7 +727,7 @@ export default function LessonStepFlow({
                     ? 'জমা দিন'
                     : step === 7
                       ? 'দিন সম্পন্ন করুন'
-                      : 'সেভ করে এগিয়ে যান'}
+                      : 'সেভ ও পরবর্তী'}
               <ChevronRight size={16} />
             </button>
           ))}
