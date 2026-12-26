@@ -8,7 +8,7 @@ import './contextVocabulary.css';
 const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 function errorMessage(error) {
   const m=String(error?.message||'');
-  if(/schema cache|Could not find the function|cv_catalog|query returned no rows|lexspeak_context_vocab_v1/i.test(m))
+  if(/schema cache|Could not find the function|cv30_catalog|query returned no rows|lexspeak_context_vocab_v2/i.test(m))
     return 'Vocabulary আপডেটের SQL ০১–০৭ সম্পূর্ণ হয়েছে কি না দেখুন। তারপর আবার লোড করুন।';
   if(/Context vocabulary introduction pending/i.test(m))return 'প্রথম ধাপের রঙিন অনুচ্ছেদ ও দুই দিকের লিখিত পরীক্ষা আগে শেষ করুন।';
   if(/Read the whole article/i.test(m))return 'পুরো অনুচ্ছেদ ও উদাহরণ পড়ে তারপর পরীক্ষা শুরু করুন।';
@@ -34,12 +34,12 @@ function Article({lesson,speak}) {
   return <div className="lscv-article">
     <div className="lscv-reading">
       <div className="lscv-article-heading"><BookOpen size={20} aria-hidden="true"/><h3>{lesson.title}</h3></div>
-      <p className="lscv-paragraph" lang="bn">
-        {articleParts(lesson).map((part,i)=>part.item?
+      {lesson.paragraph.split(/\n\s*\n/).map((paragraph,sectionIndex)=><p key={sectionIndex} className="lscv-paragraph" lang="bn" style={sectionIndex?{marginTop:"1.15em"}:undefined}>
+        {articleParts({...lesson,paragraph}).map((part,i)=>part.item?
           <span key={i} className={'lscv-inline lscv-color-'+(part.index%5)}>
             <strong lang="en">{part.item.word}</strong> <span>({part.item.meaning})</span>
           </span>:<React.Fragment key={i}>{part.text}</React.Fragment>)}
-      </p>
+      </p>)}
     </div>
     <h4 className="lscv-subheading">শব্দগুলো বাস্তব বাক্যে</h4>
     <div className="lscv-examples">
@@ -82,7 +82,7 @@ function RoundResults({lesson,snapshot}) {
       {snapshot.passed?<CheckCircle2 size={29}/>:<RotateCcw size={25}/>}
     </div>
     <div className="lscv-stat-grid">
-      <div><small>প্রথম চেষ্টা</small><strong>{snapshot.firstCorrect==null?'—':bn(snapshot.firstCorrect)}/{bn(snapshot.total)}</strong></div>
+      <div><small>প্রথম রাউন্ডে মোট সঠিক</small><strong>{snapshot.firstCorrect==null?'—':bn(snapshot.firstCorrect)}/{bn(snapshot.total)}</strong></div>
       <div><small>এ পর্যন্ত সঠিক</small><strong>{bn(snapshot.mastered)}/{bn(snapshot.total)}</strong></div>
       <div><small>ভুল বাকি</small><strong>{bn(snapshot.pending.length)}</strong></div>
     </div>
@@ -116,13 +116,13 @@ function ActiveVocabulary({day,step,uid,speak,onStatus,optional=false,catchup=fa
     inFlight.current=true;setBusy(true);setError('');
     if(action!=='get')stopAudio();
     try{
-      const {data,error:err}=await supabase.rpc('lexspeak_context_vocab_v1',{
+      const {data,error:err}=await supabase.rpc('lexspeak_context_vocab_v2',{
         p_day:day,p_step:step,p_action:action,p_payload:payload,
       });
       if(g!==generation.current)return;
       if(err)throw err;
       if(!validVocabularyState(data,day,step))throw Error('Invalid vocabulary response');
-      setSnapshot(data);setWait(Math.max(0,Math.min(15,Number(data.waitSeconds)||0)));
+      setSnapshot(data);setWait(Math.max(0,Math.min(90,Number(data.waitSeconds)||0)));
       if(action==='get'||action==='start'||action==='retry'){
         setAnswers({});setHeard({});setIndex(0);setAudioError('');
       }
@@ -174,15 +174,16 @@ function ActiveVocabulary({day,step,uid,speak,onStatus,optional=false,catchup=fa
       <h3>{step===0?'গল্প ও প্রসঙ্গে শব্দ শিখুন':CV_STEP_LABELS[step]}</h3></div>
       <span className="lscv-tag">{snapshot?.passed?'সম্পন্ন':optional?'ঐচ্ছিক রিভিশন':'বাধ্যতামূলক'}</span>
     </header>
-    {catchup&&<p className="lscv-instruction">আগেই এই দিনের কয়েকটি ধাপ শেষ করেছেন। নতুন অনুচ্ছেদের প্রথম পরীক্ষা বাকি থাকলে সেটি শেষ করুন; আগের অগ্রগতি অপরিবর্তিত থাকবে।</p>}
+    {catchup&&<p className="lscv-instruction">আগেই এই দিনের কয়েকটি ধাপ শেষ করেছেন। সম্প্রসারিত ৩০ শব্দের পাঠ ও বাকি পরীক্ষা শেষ করুন; আগের সম্পন্ন ধাপ এবং সঠিক উত্তর সংরক্ষিত থাকবে।</p>}
     {error&&<div role="alert" className="lscv-error">{error} <button className="lscv-link" type="button" disabled={busy} onClick={()=>request('get')}>আবার লোড করুন</button></div>}
     {!snapshot&&<div className="lscv-loading" role="status">{busy?'চর্চা লোড হচ্ছে…':'চর্চা চালু করতে আবার লোড করুন।'}</div>}
     {snapshot?.phase==='study'&&<>
-      <p className="lscv-instruction">রঙিন ইংরেজি শব্দ ও পাশে বাংলা অর্থ পড়ুন। প্রতিটি নমুনা বাক্য দেখে শব্দটি মুখে বলুন। পরীক্ষা শুরু করলে এই অনুচ্ছেদ ও উত্তরগুলো আড়াল হবে।</p>
+      <p className="lscv-instruction">গল্পের প্রতিটি বাক্যের রঙিন শব্দ বা কথ্য চাংক ও বাংলা অর্থ পড়ুন। ৩০টি উদাহরণ দেখুন, অডিও শুনুন ও মুখে বলুন। পরীক্ষা শুরু করলে এই অনুচ্ছেদ ও উত্তরগুলো আড়াল হবে।</p>
       <Article lesson={lesson} speak={speak}/>
-      <label className="lscv-confirm"><input type="checkbox" checked={checked} onChange={e=>setChecked(e.target.checked)}/> আমি সম্পূর্ণ অনুচ্ছেদ ও দশটি উদাহরণ পড়েছি।</label>
+      {snapshot.mastered>0&&<p className="lscv-muted">আগের পরীক্ষায় আয়ত্ত করা {bn(snapshot.mastered)}টি উত্তর সংরক্ষিত আছে। এখন বাকি {bn(snapshot.pending.length)}টি উত্তর দিন।</p>}
+      <label className="lscv-confirm"><input type="checkbox" checked={checked} onChange={e=>setChecked(e.target.checked)}/> আমি সম্পূর্ণ গল্প ও {bn(lesson.items.length)}টি উদাহরণ পড়েছি।</label>
       <button type="button" className="lscv-primary" disabled={busy||!checked||wait>0} onClick={()=>request('start',{read:true})}>
-        {busy?'অপেক্ষা করুন…':wait>0?'পড়ার সময় · '+bn(wait)+' সেকেন্ড':'না দেখে ২০ প্রশ্নের পরীক্ষা শুরু করুন'} <ArrowRight size={18}/>
+        {busy?'অপেক্ষা করুন…':wait>0?'পড়ার সময় · '+bn(wait)+' সেকেন্ড':'না দেখে '+bn(snapshot.pending.length)+' প্রশ্নের পরীক্ষা শুরু করুন'} <ArrowRight size={18}/>
       </button>
     </>}
     {snapshot?.phase==='test'&&q&&<>
@@ -221,7 +222,7 @@ function ActiveVocabulary({day,step,uid,speak,onStatus,optional=false,catchup=fa
       <button type="button" className="lscv-primary" disabled={busy} onClick={()=>request('retry',{round:snapshot.round})}><RotateCcw size={18}/> ভুল {bn(snapshot.pending.length)}টি প্রশ্নের পুনঃপরীক্ষা</button>
     </>}
     {snapshot?.phase==='done'&&<>
-      <div className="lscv-result-top lscv-success"><div><strong>✓ {bn(snapshot.total)}/{bn(snapshot.total)} সঠিক · Vocabulary সম্পন্ন</strong><p>প্রথম চেষ্টায় {bn(snapshot.firstCorrect??snapshot.total)}/{bn(snapshot.total)} সঠিক · মোট চেষ্টা {bn(snapshot.round)}।</p></div><CheckCircle2 size={28}/></div>
+      <div className="lscv-result-top lscv-success"><div><strong>✓ {bn(snapshot.total)}/{bn(snapshot.total)} সঠিক · Vocabulary সম্পন্ন</strong><p>প্রথম রাউন্ড শেষে {bn(snapshot.firstCorrect??snapshot.total)}/{bn(snapshot.total)} সঠিক · মোট চেষ্টা {bn(snapshot.round)}।</p></div><CheckCircle2 size={28}/></div>
       <details className="lscv-details"><summary>সর্বশেষ ফলাফল দেখুন</summary><RoundResults lesson={lesson} snapshot={snapshot} step={step}/></details>
       {step===0&&<details className="lscv-details"><summary>অনুচ্ছেদ ও উদাহরণ আবার পড়ুন</summary><Article lesson={lesson} speak={speak}/></details>}
       {catchup?<button type="button" className="lscv-primary" onClick={onContinue}>বর্তমান ধাপের Vocabulary চর্চায় যান <ArrowRight size={18}/></button>:!optional&&<p className="lscv-muted">এবার নিচের পুরোনো বাধ্যতামূলক চর্চাগুলো শেষ করুন।</p>}

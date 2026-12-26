@@ -22,7 +22,7 @@ export function vocabularyQuestion(lesson, id, round) {
   if (!item || !['b2e','e2b','gap','listen','choice'].includes(kind)) return null;
   let options=[];
   if(kind==='choice'){
-    const others=lesson.items.filter((_,i)=>i!==index).map(r=>r.meaning);
+    const others=[...new Set(lesson.items.filter((_,i)=>i!==index).map(r=>r.meaning.trim()))].filter(m=>m!==item.meaning.trim());
     const offset=(lesson.day+round+index*3)%others.length;
     options=[item.meaning,...others.slice(offset).concat(others.slice(0,offset)).slice(0,3)];
     const rotate=(lesson.day+index+round)%options.length;
@@ -31,9 +31,9 @@ export function vocabularyQuestion(lesson, id, round) {
   return {id,index,kind,item,options,english:kind!=='e2b'&&kind!=='choice'};
 }
 export function validVocabularyState(data, day, step) {
-  if(!data || data.version!==1 || data.day!==day || data.step!==step ||
+  if(!data || data.version!==2 || data.day!==day || data.step!==step ||
       !['study','test','review','done'].includes(data.phase) || !Array.isArray(data.pending) ||
-      !Array.isArray(data.results) || data.total !== (step===0?20:10)) return false;
+      !Array.isArray(data.results) || data.total !== (step===0?60:30)) return false;
   const lesson=vocabularyDay(day);
   if (!lesson || data.pending.some(id=>!vocabularyQuestion(lesson,id,Number(data.round)||0))) return false;
   if (new Set(data.pending).size!==data.pending.length || data.pending.length>data.total) return false;
