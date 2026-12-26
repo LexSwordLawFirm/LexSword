@@ -226,16 +226,32 @@ function SentenceBuilder({day,uid,onStatus,optional=false}) {
   };
   if(total!==30)return <p role="alert" className="lscv-error">এই দিনের ৩০টি Vocabulary শব্দের তালিকা সম্পূর্ণ পাওয়া যায়নি।</p>;
   return <section className="lscv-shell lscv-builder" aria-label="বাংলা অর্থ থেকে বাক্য তৈরি">
-    <header className="lscv-header"><span className="lscv-header-icon"><BookOpen size={23}/></span><div><span className="lscv-kicker">দিন {bn(day)} · Active Sentence Building</span><h3>নিজের মতো করে ইংরেজি বাক্য তৈরি করুন</h3></div><span className="lscv-tag">{optional?'ঐচ্ছিক রিভিশন':'বাধ্যতামূলক'}</span></header>
-    <p className="lscv-instruction">প্রথমে আজকের প্রথম ধাপে শেখানো প্যাটার্নগুলো দেখুন। নিচের বাংলা অর্থ দেখে আপনার পছন্দের যেকোনো শব্দ/চাংক বেছে দুটি আলাদা ইংরেজি বাক্য লিখুন। প্যাটার্ন ব্যবহার করতে পারেন অথবা নিজের মতো লিখতে পারেন। প্রতিটি বাক্যে অন্তত ৩টি ইংরেজি শব্দ এবং নির্বাচিত শব্দ/চাংকটি থাকতে হবে। এরপর বাক্য দুটি নিজের কণ্ঠে রেকর্ড করে পুরোটা শুনুন ও সেভ করুন। সম্পন্ন শব্দ তালিকা থেকে সরে যাবে।</p>
-    <div className="lscv-pattern-bank"><h4>প্রথম ধাপে শেখা সব প্যাটার্ন</h4>{patterns.map((p,i)=><div key={p.id}><b lang="en">{bn(i+1)}. {p.displayPattern||p.pattern}</b><small>{p.smartTip||p.meaningBn||p.trigger}</small></div>)}</div>
-    <div className="lscv-builder-progress"><b>{bn(completed.size)}/{bn(total)}টি শব্দ/চাংক সম্পন্ন</b><progress value={completed.size} max={total}/><small>বাকি {bn(remaining.length)}টি · প্রতিটি শব্দে ২টি বাক্য ও রেকর্ডিং</small></div>
+    <header className="lscv-header lscv-builder-header">
+      <span className="lscv-header-icon"><BookOpen size={25} aria-hidden="true"/></span>
+      <div><span className="lscv-kicker">দিন {bn(day)} · ধাপ ৬</span><h3>নিজের মতো করে ইংরেজি বাক্য তৈরি করুন</h3></div>
+      <span className="lscv-tag">{optional?'পুনরায় চর্চা':'বাধ্যতামূলক'}</span>
+    </header>
+    <div className="lscv-builder-instructions">
+      <p className="lscv-instruction">আজকের শেখানো প্যাটার্ন ব্যবহার করতে পারেন, অথবা নিজের মতো লিখতে পারেন। প্রতিটি বাক্যে অন্তত ৩টি ইংরেজি শব্দ ও নির্বাচিত শব্দ/চাংকটি থাকতে হবে।</p>
+      <ol className="lscv-builder-flow" aria-label="অনুশীলনের নিয়ম">
+        <li><span>১</span> শব্দ বেছে নিন</li><li><span>২</span> দুটি আলাদা বাক্য লিখুন</li><li><span>৩</span> রেকর্ড করে শুনুন</li><li><span>৪</span> সেভ করে পরের শব্দ বাছুন</li>
+      </ol>
+    </div>
+    <div className="lscv-pattern-bank">
+      <h4>প্রথম ধাপে শেখা সব প্যাটার্ন</h4>
+      <div className="lscv-pattern-grid">{patterns.map((p)=><article key={p.id} className="lscv-pattern-card"><b lang="en">{p.displayPattern||p.pattern}</b><small>{p.smartTip||p.meaningBn||p.trigger}</small></article>)}</div>
+    </div>
+    <div className="lscv-builder-progress" aria-live="polite">
+      <div className="lscv-progress-heading"><div><small>শব্দ/চাংক সম্পন্ন</small><b>{bn(completed.size)}<span>/{bn(total)}</span></b></div><div className="lscv-progress-count"><small>বাক্য সম্পন্ন</small><b>{bn(completed.size*2)}<span>/{bn(total*2)}</span></b></div></div>
+      <progress aria-label="সম্পন্ন শব্দের অগ্রগতি" value={completed.size} max={total}/>
+      <small>বাকি {bn(remaining.length)}টি · প্রতিটি শব্দে ২টি বাক্য ও রেকর্ডিং</small>
+    </div>
     {loading&&<p className="lscv-loading">আপনার আগের অগ্রগতি লোড হচ্ছে…</p>}
     {error&&<p role="alert" className="lscv-error">{error}{!loaded&&!loading&&<button type="button" className="lscv-link" onClick={()=>setRetry(x=>x+1)}>আবার লোড করুন</button>}</p>}
     {loaded&&remaining.length>0&&<>
       <div className="lscv-wordbank">
-        <h4>যেকোনো বাংলা অর্থ নির্বাচন করুন</h4>
-        <p className="lscv-muted">ইংরেজি মনে না পড়লে সংশ্লিষ্ট তালার আইকনে চাপুন।</p>
+        <div className="lscv-wordbank-heading"><h4>যেকোনো বাংলা অর্থ নির্বাচন করুন</h4><span>{bn(remaining.length)}টি বাকি</span></div>
+        <p className="lscv-muted">ইংরেজি মনে না পড়লে সংশ্লিষ্ট তালার আইকনে চাপুন। সম্পন্ন শব্দ তালিকা থেকে সরে যাবে।</p>
         <div className="lscv-wordbank-grid">
           {remaining.map(({item,index})=><div key={index} className={'lscv-wordcard'+(index===selected?' is-selected':'')}>
             <button type="button" className="lscv-wordpick" aria-pressed={index===selected} disabled={blocked} onClick={()=>choose(index)}>{index===selected&&<CheckCircle2 size={16} aria-hidden="true"/>}<span>{item.meaning}</span></button>
@@ -246,7 +262,8 @@ function SentenceBuilder({day,uid,onStatus,optional=false}) {
       </div>
       {!current&&<p className="lscv-pick-hint" role="status">উপরের তালিকা থেকে যেকোনো বাংলা অর্থ বেছে নিলে বাক্য লেখার জায়গা খুলবে।</p>}
       {current&&<>
-        <div className="lscv-builder-meaning"><small>নির্বাচিত বাংলা অর্থ</small><h3>{current.item.meaning}</h3>{revealed[selected]&&<strong lang="en">{current.item.word}</strong>}</div>
+        <div className="lscv-editor">
+        <div className="lscv-builder-meaning"><div><small>নির্বাচিত বাংলা অর্থ</small><h3>{current.item.meaning}</h3></div><button type="button" className="lscv-secondary lscv-target-reveal" aria-expanded={!!revealed[selected]} disabled={blocked} onClick={()=>setRevealed(prev=>({...prev,[selected]:!prev[selected]}))}>{revealed[selected]?<Unlock size={16}/>:<Lock size={16}/>} {revealed[selected]?'লুকান':'ইংরেজি দেখুন'}</button>{revealed[selected]&&<strong lang="en">{current.item.word}</strong>}</div>
         {[['one',one,'১'],['two',two,'২']].map(([key,value,num])=><div className="lscv-sentence-field" key={key}>
           <label className="lscv-input-label">বাক্য {num} লিখুন<input value={value} disabled={blocked} onChange={e=>updateDraft(key,e.target.value)} placeholder="Write your own English sentence…" lang="en" autoComplete="off" maxLength={500}/></label>
           <small className={value?(validTargetSentence(value,current.item.word)?'lscv-success-text':'lscv-muted'):'lscv-muted'}>{value&&validTargetSentence(value,current.item.word)?'✓ নির্বাচিত শব্দ/চাংক আছে · '+bn(sentenceTokens(value).length)+'টি শব্দ':'কমপক্ষে ৩টি ইংরেজি শব্দ এবং নির্বাচিত শব্দ/চাংক ব্যবহার করুন।'}</small>
@@ -258,6 +275,7 @@ function SentenceBuilder({day,uid,onStatus,optional=false}) {
           {audioUrl&&<small className={played?'lscv-success-text':'lscv-muted'}>{played?'✓ সম্পূর্ণ রেকর্ডিং শোনা হয়েছে।':'সম্পূর্ণ রেকর্ডিং শুনে নিন।'}</small>}
         </div>
         <button type="button" className="lscv-primary lscv-submit" disabled={blocked||!pairValid||!played||!audioUrl} onClick={saveItem}>{saving?'সেভ হচ্ছে…':'এই শব্দের অনুশীলন সম্পন্ন করুন'} <CheckCircle2 size={18}/></button>
+        </div>
       </>}
     </>}
     {loaded&&!remaining.length&&<div className="lscv-result-top lscv-success"><div><strong>দিন {bn(day)}-এর ৩০টি শব্দ/চাংক সম্পন্ন!</strong><p>৬০টি নিজস্ব বাক্য ও রেকর্ডিং অনুশীলন সম্পন্ন হয়েছে।</p></div><CheckCircle2 size={28}/></div>}
@@ -404,9 +422,12 @@ function CurrentVocabulary(props) {
 export default function ContextVocabulary({current,...props}) {
   const [open,setOpen]=useState(false);
   if(current)return <CurrentVocabulary {...props}/>;
-  // Already-completed steps are grandfathered; learners may voluntarily practise.
+  // Writing is shown directly on every completed day's sixth step, too.
+  // Existing completion is preserved; re-practice does not gate an already-passed day.
+  if(props.step===5)return <SentenceBuilder key={'optional-'+props.day+'-'+props.uid} day={props.day} uid={props.uid} optional/>;
+  // Keep every other completed step's revision disclosure unchanged.
   return <section className="lscv-optional">
     {!open?<button type="button" className="lscv-secondary" onClick={()=>setOpen(true)}><BookOpen size={18}/> এই সম্পন্ন ধাপের Vocabulary রিভিশন খুলুন</button>
-      :props.step===5?<SentenceBuilder key={'optional-'+props.day+'-'+props.uid} day={props.day} uid={props.uid} optional/>:<ActiveVocabulary {...props} optional/>}
+      :<ActiveVocabulary {...props} optional/>}
   </section>;
 }
