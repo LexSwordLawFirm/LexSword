@@ -506,7 +506,7 @@ export default function LessonStepFlow({
   }else if(step===5){
     checks.push({id:'main',title:'৩০টি শব্দ/চাংক দিয়ে বাক্য তৈরি ও রেকর্ড',done:vocabReady,detail:bn(vocabGate?.done??0)+'/'+bn(vocabGate?.total??30)+'টি সম্পন্ন · প্রতিটি শব্দে দুটি বাক্য ও রেকর্ডিং আবশ্যক।',go:jump(vocabAnchor)});
   }else{
-    const doneCount=rows.filter((r,i)=>step===0?a[i]===true:step===3?normal(a[i])===l.fills[i].answer&&(!focused||f['check'+i]===true)).length;
+    const doneCount=rows.filter((r,i)=>step===0 ? a[i]===true : step===3 ? normal(a[i]||'')===l.fills[i].answer&&(!focused||f['check'+i]===true) : step===5 && a[i]?.seen && heard(a[i].text,r.en)).length;
     checks.push({id:'main',title:step===0?'আজকের প্যাটার্ন ও মূল বাক্য':'শূন্যস্থান পূরণ',done:ready===true,detail:step===0?bn(practicePatterns(day).filter(p=>f.patternStudy?.[p.id]===true).length)+'/'+bn(practicePatterns(day).length)+'টি প্যাটার্ন · '+bn(doneCount)+'/'+bn(rows.length)+'টি মূল বাক্য':bn(doneCount)+'/'+bn(rows.length)+'টি সম্পন্ন।',go:jump(mainAnchor)});
   }
   const renderRequiredRow=({row:r,index:i})=>(
