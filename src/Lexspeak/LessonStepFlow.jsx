@@ -432,15 +432,6 @@ export default function LessonStepFlow({
         } else notify('দিন সম্পন্ন হয়নি। সার্ভারের যাচাই আবার পরীক্ষা করুন।');
       } else {
         if (!res.passed) { notify('সার্ভারের যাচাই সম্পন্ন হয়নি। নিচের বাকি কাজগুলো পরীক্ষা করে আবার সেভ করুন।'); return; }
-        if (step === 5)
-          track({
-            items: rows.map((r, i) => ({
-              skill: 'grammar',
-              source: day,
-              row: i,
-              ok: heard(a[i].first || a[i].text, r.en),
-            })),
-          });
         await refresh(false, res);
         navigate(res.n);
       }
@@ -491,8 +482,8 @@ export default function LessonStepFlow({
     ? (gate.totalCount!=null?bn(gate.doneCount??0)+'/'+bn(gate.totalCount)+'টি চর্চা · ':'')+(gate.ready?'সার্ভারে সেভ হয়েছে।':gate.label)
     : 'চর্চা লোড করুন বা Vocabulary শেষ করে মূল চর্চা খুলুন।';
   const checks=[];
-  if (!review) checks.push({id:'vocab',title:vocabGate?.catchup?'দিনের প্রথম Vocabulary চর্চা':'Vocabulary পরীক্ষা',done:vocabReady,
-    detail:vocabReady?'পরীক্ষার সব উত্তর সঠিক।':vocabGate?.catchup&&vocabGate?.phase==='done'?'বর্তমান ধাপের Vocabulary চর্চায় যান বাটন চাপুন।':vocabGate?.total?bn(vocabGate.done??0)+'/'+bn(vocabGate.total)+'টি সঠিক · বাকি প্রশ্ন শেষ করুন।':'প্রথম অনুচ্ছেদ বা এই ধাপের Vocabulary পরীক্ষা শেষ করুন।',go:jump(vocabAnchor)});
+  if (!review) checks.push({id:'vocab',title:step===5?'৩০টি শব্দ দিয়ে নিজস্ব বাক্য':vocabGate?.catchup?'দিনের প্রথম Vocabulary চর্চা':'Vocabulary পরীক্ষা',done:vocabReady,
+    detail:step===5?(vocabReady?'৬০টি নিজস্ব বাক্য ও রেকর্ডিং সম্পন্ন।':bn(vocabGate?.done??0)+'/৩০টি শব্দ সম্পন্ন · দুটি বাক্য ও রেকর্ডিং আবশ্যক।'):vocabReady?'পরীক্ষার সব উত্তর সঠিক।':vocabGate?.catchup&&vocabGate?.phase==='done'?'বর্তমান ধাপের Vocabulary চর্চায় যান বাটন চাপুন।':vocabGate?.total?bn(vocabGate.done??0)+'/'+bn(vocabGate.total)+'টি সঠিক · বাকি প্রশ্ন শেষ করুন।':'প্রথম অনুচ্ছেদ বা এই ধাপের Vocabulary পরীক্ষা শেষ করুন।',go:jump(vocabAnchor)});
   checks.push({id:'core',title:step===2?'মূল শ্যাডোয়িং চর্চা':'বাধ্যতামূলক মূল চর্চা',done:coreReady,detail:coreDetail,go:jump(anchor)});
   if(step===2&&!review){
     checks.push({id:'patterns',title:'প্রতিটি প্যাটার্নের তিনটি বাক্য',done:ready===true,

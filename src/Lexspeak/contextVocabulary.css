@@ -131,3 +131,19 @@
 .lscv-builder-progress{display:grid;gap:8px}.lscv-builder-progress progress{width:100%;height:9px;accent-color:#14786f}.lscv-builder-progress small{color:#607183}
 .lscv-record-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.lscv-record-actions audio{max-width:100%;width:min(100%,420px)}
 .lscv-success-text{color:#116b54;font-weight:700}.lscv-builder-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:7px;margin-top:12px}.lscv-builder-list>div{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:9px;background:#f3f7f8;color:#526577}.lscv-builder-list>div.is-done{background:#e6f6ee;color:#176653}.lscv-builder-list small{font-size:.76rem;white-space:nowrap}
+
+/* Free-choice sentence practice only. */
+.lscv-builder .lscv-wordbank{display:grid;gap:10px;min-width:0}
+.lscv-builder .lscv-wordbank h4{font-weight:800;color:#173c53}
+.lscv-builder .lscv-wordbank-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:8px}
+.lscv-builder .lscv-wordcard{border:1px solid #d4e2e4;background:#fff;border-radius:12px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.lscv-builder .lscv-wordcard.is-selected{border:2px solid #14786f;background:#e8f5ef}
+.lscv-builder button.lscv-wordpick,.lscv-builder button.lscv-wordreveal{border:0;margin:0;width:100%;min-width:0;white-space:normal;box-shadow:none;opacity:1;cursor:pointer}
+.lscv-builder button.lscv-wordpick{display:flex;gap:6px;align-items:center;justify-content:center;min-height:49px;padding:8px 7px;color:#173c53;background:transparent;font-weight:700;overflow-wrap:anywhere}
+.lscv-builder button.lscv-wordreveal{display:flex;align-items:center;justify-content:center;gap:5px;min-height:36px;font-size:.79rem;padding:5px;color:#345b64;background:#f0f6f6;border-top:1px solid #dce7e9}
+.lscv-builder button.lscv-wordpick:not(:disabled):hover,.lscv-builder button.lscv-wordreveal:not(:disabled):hover{background:#dcefe8;color:#12594f}
+.lscv-builder button.lscv-wordpick:disabled,.lscv-builder button.lscv-wordreveal:disabled{cursor:not-allowed;opacity:.65}
+.lscv-builder .lscv-revealed{display:block;padding:9px 7px;text-align:center;color:#11665f;background:#e1f2ea;overflow-wrap:anywhere;font-size:.95rem}
+.lscv-builder .lscv-pick-hint{padding:14px;border:1px dashed #bed8d4;border-radius:12px;background:#f5faf9;color:#315e62}
+.lscv-builder .lscv-sentence-field{display:grid;gap:6px;min-width:0}
+@media(max-width:480px){.lscv-builder .lscv-wordbank-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.lscv-builder .lscv-wordpick{font-size:.91rem}}
