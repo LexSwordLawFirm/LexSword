@@ -691,14 +691,23 @@ export default function LessonStepFlow({
   const sortedChecks=focused?stages.map(item=>checks.find(c=>c.id===item.id)).filter(Boolean):checks;
   return (
     <div className="ls-stepflow ls3-flow" ref={panel}>
-      {!review&&<nav className="lf-step-track" aria-label="দিনের আটটি ধাপ">
-        <div className="lf-track-head"><b>দিন {bn(day)} · {bn(n)}/৮ ধাপ সম্পন্ন</b><span>{n===8?'সব ধাপ সম্পন্ন':'ধাপ '+bn(step+1)}</span></div>
-        <progress value={n} max={8}/>
-        <b>{labels[step]}</b>
-        {n>0&&<details className="lf-track-done"><summary>সম্পন্ন ধাপ · {bn(n)}টি</summary><div>{labels.slice(0,Math.min(n,8)).map((label,i)=><button key={i} type="button" className="ls-secondary" disabled={busy||!!score?.passed} onClick={()=>navigate(i)}><Check size={15}/> {bn(i+1)} · {label}</button>)}</div></details>}
-        {step<n&&n<8&&<button type="button" className="ls-primary" disabled={busy} onClick={()=>navigate(n)}>চলমান ধাপে ফিরুন <ChevronRight size={16}/></button>}
-        {n<7&&<small className="lf-track-locked"><Lock size={14}/> পরবর্তী {bn(7-n)}টি ধাপ এখনও লক</small>}
-      </nav>}
+      {!review && (
+        <nav className="ls-stepper">
+          {labels.map((s, i) => (
+            <button
+              key={s}
+              disabled={busy || i > n || !!score?.passed}
+              onClick={() => navigate(i)}
+              className={'ls-stepper-item ' + (i < n ? 'is-done ' : '') + (i === step ? 'is-active' : '')}
+            >
+              <span className="ls-stepper-icon">
+                {i < n ? <Check size={15} /> : i > n ? <Lock size={14} /> : i + 1}
+              </span>
+              {s}
+            </button>
+          ))}
+        </nav>
+      )}
       {!review&&!focused&&step!==7&&vocabReady&&<details className="lf-extra"><summary>পাঠের তথ্য</summary><Profile ctx={ctx}/></details>}
       <section className="ls-step-panel space-y-4" key={step}>
         <h2 className="ls-step-title">{review ? reviewName + ' রিভিউ · ' + (review.beforeDay ? 'দিন ' + review.beforeDay + ' শুরুর আগে' : review.deadline) : labels[step]}</h2>
