@@ -31,7 +31,7 @@ export default function DailyRecallCards({ day, uid, current, onStatus }) {
     locked.current = true;
     setBusy(true); setError('');
     try {
-      const { data, error: err } = await supabase.rpc('lexspeak_flashcards_v1', {
+      const { data, error: err } = await supabase.rpc('lexspeak_flashcards_v2', {
         p_day: day, p_action: action, p_index: index,
       });
       if (version !== generation.current) return;
@@ -73,11 +73,12 @@ export default function DailyRecallCards({ day, uid, current, onStatus }) {
     else report({ ...state, revealed: true });
   };
   const card = state && cards[state.position];
-  const patterns = total - 30;
+  const chunkCount = vocabularyDay(day)?.items?.length || 0;
+  const patterns = total - chunkCount;
   return <section className="ls-recall" aria-label="ফ্ল্যাশকার্ডে স্মৃতি থেকে অনুশীলন">
     <header className="ls-recall-head">
       <span className="ls-recall-icon"><Layers size={23}/></span>
-      <div><h3>ফ্ল্যাশকার্ড</h3><p>দিন {bn(day)} · ৩০টি চাংক ও {bn(Math.max(0, patterns))}টি প্যাটার্ন</p></div>
+      <div><h3>ফ্ল্যাশকার্ড</h3><p>দিন {bn(day)} · {bn(chunkCount)}টি চাংক ও {bn(Math.max(0, patterns))}টি প্যাটার্ন</p></div>
       <span className="ls-recall-tag">{current ? 'বাধ্যতামূলক' : 'পুনরায় চর্চা'}</span>
     </header>
     {!total ? <p role="alert">এই দিনের সম্পূর্ণ ফ্ল্যাশকার্ড পাওয়া যায়নি।</p> : <>
@@ -87,8 +88,8 @@ export default function DailyRecallCards({ day, uid, current, onStatus }) {
       </div>}
       {state ? <>
         <div className="ls-recall-metrics">
-          <span>চাংক <b>{bn(Math.min(30, state.position))}/৩০</b></span>
-          <span>প্যাটার্ন <b>{bn(Math.max(0, state.position-30))}/{bn(patterns)}</b></span>
+          <span>চাংক <b>{bn(Math.min(chunkCount, state.position))}/{bn(chunkCount)}</b></span>
+          <span>প্যাটার্ন <b>{bn(Math.max(0, state.position-chunkCount))}/{bn(patterns)}</b></span>
         </div>
         <progress className="ls-recall-progress" value={state.position} max={total} aria-label="সম্পন্ন ফ্ল্যাশকার্ড"/>
         {state.ready ? <div className="ls-recall-success" role="status">
@@ -120,7 +121,7 @@ export default function DailyRecallCards({ day, uid, current, onStatus }) {
             </motion.div>
           </AnimatePresence>
           <button type="button" className="ls-recall-next" disabled={busy || !state.revealed || !!error} onClick={advance}>
-            {busy ? 'অপেক্ষা করুন…' : state.position === total - 1 ? 'শেষ কার্ড সম্পন্ন করুন' : 'পরের কার্ড'}
+            {busy ? 'অপেক্ষা করুন…' : state.position === total - 1 ? 'সম্পন্ন করুন' : 'পরের কার্ড'}
             {!state.revealed ? <Lock size={17}/> : <ArrowRight size={18}/>}
           </button>
         </div>}

@@ -38,9 +38,9 @@ export function vocabularyQuestion(lesson, id, round) {
   return {id,index,kind:displayKind,item,options,english:displayKind!=='choice'};
 }
 export function validVocabularyState(data, day, step) {
-  if(!data || data.version!==3 || data.day!==day || data.step!==step ||
+  if(!data || data.version!==4 || data.day!==day || data.step!==step ||
       !['study','test','review','done'].includes(data.phase) || !Array.isArray(data.pending) ||
-      !Array.isArray(data.results) || data.total !== (step===0?60:30)) return false;
+      !Array.isArray(data.results) || data.total !== (step===0?2:1)*(vocabularyDay(day)?.items?.length||0)) return false;
   const lesson=vocabularyDay(day);
   if (!lesson || data.pending.some(id=>!vocabularyQuestion(lesson,id,Number(data.round)||0))) return false;
   if (new Set(data.pending).size!==data.pending.length || data.pending.length>data.total) return false;
@@ -49,21 +49,9 @@ export function validVocabularyState(data, day, step) {
   return true;
 }
 export function articleParts(lesson) {
-  const parts=lesson.paragraph.split(/(\[\d+\])/).filter(Boolean);
-  const result=[];
-  for(let i=0;i<parts.length;i++){
-    const m=parts[i].match(/^\[(\d+)\]$/);
-    if(!m){result.push({text:parts[i]});continue;}
-    const index=Number(m[1]), item=lesson.items[index];
-    if(!item){result.push({text:parts[i]});continue;}
-    // Keep Bengali case endings attached to the Bengali story anchor.
-    const suffix=parts[i+1]?.match(/^(-?[\u0980-\u09FF]+)/u)?.[1]||'';
-    if(suffix)parts[i+1]=parts[i+1].slice(suffix.length);
-    let anchor=item.storyAnchor||item.meaning;
-    if(/^(?:\s+)(?:কর(?:ে|তে|লাম|লেন|ল|ছি|ছে|ব|বেন|া)|করা)/u.test(parts[i+1]||'')&&anchor.endsWith(' করা'))anchor=anchor.slice(0,-4);
-    result.push({item,index,anchor:anchor+suffix});
-  }
-  return result;
+  // Every inline marker belongs to a curated Bengali sentence. For the original
+  // formulaic utterances use a fully aligned bilingual model, not a noun anchor.
+  return lesson.storySections.map(section=>({...section,lines:section.indices.map(index=>({index,item:lesson.items[index]}))}));
 }
 export function exampleParts(example,word) {
   const escaped=word.replace(/[.*+?^$()|[\]\\]/g,'\\$&');

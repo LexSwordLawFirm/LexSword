@@ -159,7 +159,7 @@ function Recall({r,speak}) {
 function Shadow({r,speak}) {
   const [open,setOpen]=useState(false),[reviewed,setReviewed]=useState(false);
   return <div className="dpp-exercise"><Example row={r} speak={speak}/>
-    <button type="button" className="ls-secondary" onClick={()=>setOpen(v=>!v)}>{reviewed?'✓ অনুশীলন হয়েছে · ':''}{open?'বন্ধ করুন':'নিজে রেকর্ড করুন'}</button>
+    <button type="button" className="ls-secondary" onClick={()=>setOpen(v=>!v)}>{reviewed?'✓ ':''}{open?'বন্ধ':'রেকর্ড করুন'}</button>
     {open&&<VoiceAnswer recordOnly value={{}} onChange={()=>{}} onRecordStart={()=>setReviewed(false)} onReviewed={()=>setReviewed(true)}/>}
   </div>;
 }

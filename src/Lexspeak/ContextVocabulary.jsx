@@ -8,13 +8,16 @@ import { CV_STEP_LABELS, vocabularyDay, vocabularyQuestion, validVocabularyState
 import { practicePatterns } from './patternPractice';
 import './contextVocabulary.css';
 import ArticleReadingClock, { useArticleReadingClock } from './ArticleReadingClock';
+import OralChunkPractice, {useOralChunkProgress,StorySection} from './OralChunkPractice';
+import './modernLesson.css';
 
 const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 function errorMessage(error) {
   const m=String(error?.message||'');
-  if(/schema cache|Could not find the function|cv_chunk_catalog|query returned no rows|lexspeak_context_chunks_v1/i.test(m))
+  if(/schema cache|Could not find the function|cv_chunk_catalog|query returned no rows|lexspeak_context_chunks_v2/i.test(m))
     return 'চাংক আপডেটের SQL ফাইলগুলো সম্পূর্ণ হয়েছে কি না দেখুন। তারপর আবার লোড করুন।';
-  if(/Context vocabulary introduction pending|Chunk introduction pending/i.test(m))return 'প্রথম ধাপের রঙিন অনুচ্ছেদ পড়া এবং বাংলা-ইংরেজি ও অর্থ-নির্বাচনের পরীক্ষা আগে শেষ করুন।';
+  if(/Context vocabulary introduction pending|Chunk introduction pending/i.test(m))return 'প্রথম ধাপের গল্প, তিনটি মৌখিক চর্চা ও চাংক পরীক্ষা আগে শেষ করুন।';
+  if(/Oral practice pending/i.test(m))return 'তিনটি মৌখিক অনুশীলন সম্পন্ন করুন।';
   if(/Reading timer pending/i.test(m))return 'নির্ধারিত পড়ার সময় সম্পূর্ণ না হলে পরীক্ষা শুরু করা যাবে না।';
   if(/Read the whole article/i.test(m))return 'পুরো অনুচ্ছেদ ও উদাহরণ পড়ে তারপর পরীক্ষা শুরু করুন।';
   if(/Answer every vocabulary/i.test(m))return 'প্রতিটি প্রশ্নের উত্তর লিখুন বা নির্বাচন করুন।';
@@ -39,14 +42,9 @@ function Article({lesson,speak}) {
   return <div className="lscv-article">
     <div className="lscv-reading">
       <div className="lscv-article-heading"><BookOpen size={20} aria-hidden="true"/><h3>{lesson.title}</h3></div>
-      {lesson.paragraph.split(/\n\s*\n/).map((paragraph,sectionIndex)=><p key={sectionIndex} className="lscv-paragraph" lang="bn" style={sectionIndex?{marginTop:"1.15em"}:undefined}>
-        {articleParts({...lesson,paragraph}).map((part,i)=>part.item?
-          <span key={i} className={'lscv-inline lscv-color-'+(part.index%5)}>
-            <span className="lscv-story-anchor">{part.anchor}</span> <span className="lscv-chunk-annotation">[<strong lang="en">{part.item.word}</strong> — {part.item.meaning}]</span>
-          </span>:<React.Fragment key={i}>{part.text}</React.Fragment>)}
-      </p>)}
+      {articleParts(lesson).map((section,i)=><StorySection key={i} lesson={lesson} section={section}/>)}
     </div>
-    <h4 className="lscv-subheading">৩০টি চাংক ও কথ্য expression বাস্তব বাক্যে</h4>
+    <details className="lscv-details ls2-examples"><summary>{bn(lesson.items.length)}টি চাংকের অডিও ও উদাহরণ</summary>
     <div className="lscv-examples">
       {lesson.items.map((item,i)=><article key={i} className={'lscv-example lscv-color-'+(i%5)}>
         <div className="lscv-example-main">
@@ -60,6 +58,7 @@ function Article({lesson,speak}) {
         </button>
       </article>)}
     </div>
+    </details>
   </div>;
 }
 function Prompt({question:q,step}) {
@@ -151,7 +150,7 @@ function SentenceBuilder({day,uid,onStatus,optional=false}) {
   const total=items.length;
   const report=(data)=>{
     const done=completedSentenceIndices(items,data).size;
-    if(!optional)status.current?.({day,step:5,ready:total===30&&done===total,done,total,phase:done===total?'done':'sentence-practice'});
+    if(!optional)status.current?.({day,step:5,ready:total===(day===6?31:30)&&done===total,done,total,phase:done===total?'done':'sentence-practice'});
   };
   const releaseClip=()=>{
     if(clip.current)URL.revokeObjectURL(clip.current);
@@ -164,7 +163,7 @@ function SentenceBuilder({day,uid,onStatus,optional=false}) {
     if(!optional)status.current?.({day,step:5,ready:false,done:0,total,phase:'sentence-practice'});
     (async()=>{
       try{
-        const {data,error:e}=await supabase.rpc('lexspeak_chunk_sentences_v1',{p_day:day,p_action:'get',p_payload:{}});
+        const {data,error:e}=await supabase.rpc('lexspeak_chunk_sentences_v2',{p_day:day,p_action:'get',p_payload:{}});
         if(e)throw e;
         if(!Array.isArray(data))throw Error('Invalid chunk practice response');
         if(live){setRows(data);setLoaded(true);report(data||[]);}
@@ -229,7 +228,7 @@ function SentenceBuilder({day,uid,onStatus,optional=false}) {
     try{
       // Server derives all matching chunks from the versioned catalog; old
       // vocabulary sentence rows are untouched.
-      const {data,error:e}=await supabase.rpc('lexspeak_chunk_sentences_v1',{
+      const {data,error:e}=await supabase.rpc('lexspeak_chunk_sentences_v2',{
         p_day:day,p_action:'save',p_payload:{one:one.trim(),two:two.trim(),recorded:true}
       });
       if(e)throw e;if(!alive.current)return;
@@ -241,7 +240,7 @@ function SentenceBuilder({day,uid,onStatus,optional=false}) {
     }catch(e){if(alive.current)setError('অনুশীলন সেভ হয়নি। আবার চেষ্টা করুন। '+(e?.message||''));}
     finally{savingRef.current=false;if(alive.current)setSaving(false);}
   };
-  if(total!==30)return <p role="alert" className="lscv-error">এই দিনের ৩০টি চাংকের তালিকা সম্পূর্ণ পাওয়া যায়নি।</p>;
+  if(total!==(day===6?31:30))return <p role="alert" className="lscv-error">এই দিনের চাংকের তালিকা সম্পূর্ণ পাওয়া যায়নি।</p>;
   return <section className="lscv-shell lscv-builder" aria-label="বাংলা অর্থ থেকে বাক্য তৈরি">
     <header className="lscv-header lscv-builder-header">
       <span className="lscv-header-icon"><BookOpen size={25} aria-hidden="true"/></span>
@@ -299,7 +298,7 @@ function SentenceBuilder({day,uid,onStatus,optional=false}) {
         <button type="button" className="lscv-primary lscv-submit" disabled={blocked||!pairValid||!played||!audioUrl} onClick={saveItem}>{saving?'সেভ হচ্ছে…':matches.length?bn(matches.length)+'টি সেভ করুন':'সম্পন্ন করুন'} <CheckCircle2 size={18}/></button>
         </div>
     </>}
-    {loaded&&!remaining.length&&<div className="lscv-result-top lscv-success"><div><strong>দিন {bn(day)}-এর ৩০টি চাংক সম্পন্ন!</strong><p>সব ৩০টি চাংকের বাক্য ও রেকর্ডিং অনুশীলন সম্পন্ন হয়েছে।</p></div><CheckCircle2 size={28}/></div>}
+    {loaded&&!remaining.length&&<div className="lscv-result-top lscv-success"><div><strong>দিন {bn(day)}-এর {bn(total)}টি চাংক সম্পন্ন!</strong><p>সব {bn(total)}টি চাংকের বাক্য ও রেকর্ডিং অনুশীলন সম্পন্ন হয়েছে।</p></div><CheckCircle2 size={28}/></div>}
   </section>;
 }
 
@@ -311,15 +310,16 @@ function ActiveVocabulary({day,step,uid,speak,onStatus,optional=false,catchup=fa
   const [index,setIndex]=useState(0),[checked,setChecked]=useState(false),[wait,setWait]=useState(0);
   const [audioError,setAudioError]=useState('');
   const generation=useRef(0), inFlight=useRef(false), top=useRef(null), input=useRef(null);
-  const clock=useArticleReadingClock({day,lesson,uid,enabled:step===0&&snapshot?.phase==='study'});
+  const oral=useOralChunkProgress({day,lesson,uid,enabled:step===0&&snapshot?.phase==='study'});
+  const clock=useArticleReadingClock({day,lesson,uid,enabled:step===0&&snapshot?.phase==='study'&&!oral.state?.read});
   const status=useRef(onStatus);status.current=onStatus;
   const request=async(action='get',payload={})=>{
-    if(inFlight.current || (step===0&&action==='start'&&(!clock.ready||wait>0||!checked)))return;
+    if(inFlight.current || (step===0&&action==='start'&&(!oral.state?.ready||wait>0)))return;
     const g=generation.current;
     inFlight.current=true;setBusy(true);setError('');
     if(action!=='get')stopAudio();
     try{
-      const {data,error:err}=await supabase.rpc('lexspeak_context_chunks_v1',{
+      const {data,error:err}=await supabase.rpc('lexspeak_context_chunks_v2',{
         p_day:day,p_step:step,p_action:action,p_payload:payload,
       });
       if(g!==generation.current)return;
@@ -377,18 +377,20 @@ function ActiveVocabulary({day,step,uid,speak,onStatus,optional=false,catchup=fa
       <h3>{step===0?'গল্প ও প্রসঙ্গে চাংক শিখুন':CV_STEP_LABELS[step]}</h3></div>
       <span className="lscv-tag">{snapshot?.passed?'সম্পন্ন':optional?'ঐচ্ছিক রিভিশন':'বাধ্যতামূলক'}</span>
     </header>
-    {catchup&&<p className="lscv-instruction">আগেই এই দিনের কয়েকটি ধাপ শেষ করেছেন। নতুন চাংক সংস্করণের ৩০টি expression ও ফ্রেজ শিখুন। আগের সম্পন্ন ধাপ ও ফলাফল অক্ষুণ্ণ থাকবে।</p>}
+    {catchup&&<p className="lscv-instruction">আগেই এই দিনের কয়েকটি ধাপ শেষ করেছেন। নতুন সংস্করণের {bn(lesson.items.length)}টি চাংক ও তিনটি মৌখিক অনুশীলন শেষ করুন। আগের সম্পন্ন ধাপ ও ফলাফল অক্ষুণ্ণ থাকবে।</p>}
     {error&&<div role="alert" className="lscv-error">{error} <button className="lscv-link" type="button" disabled={busy} onClick={()=>request('get')}>আবার লোড করুন</button></div>}
     {!snapshot&&<div className="lscv-loading" role="status">{busy?'চর্চা লোড হচ্ছে…':'চর্চা চালু করতে আবার লোড করুন।'}</div>}
     {snapshot?.phase==='study'&&<>
-      <p className="lscv-instruction">গল্পে রঙিন ৩০টি চাংক, কলোকেশন ও কথ্য expression একক ভাষাগত ইউনিট হিসেবে শিখুন। প্রতিটির বাংলা অর্থ বুঝুন, সম্পূর্ণ চাংক অডিওতে শুনে মুখে বলুন, তারপর বাস্তব বাক্য দেখুন। পরীক্ষায় বাংলা দেখে পুরো ইংরেজি চাংক মনে করবেন; ইংরেজি দেখে সঠিক বাংলা অর্থ বেছে নেবেন। পরীক্ষা শুরু হলে উত্তর আড়াল হবে।</p>
-      {step===0&&<ArticleReadingClock clock={clock} legacyWait={wait}/>}
-      <Article lesson={lesson} speak={speak}/>
-      {snapshot.mastered>0&&<p className="lscv-muted">আগের পরীক্ষায় আয়ত্ত করা {bn(snapshot.mastered)}টি উত্তর সংরক্ষিত আছে। এখন বাকি {bn(snapshot.pending.length)}টি উত্তর দিন।</p>}
-      <label className="lscv-confirm"><input type="checkbox" checked={checked} onChange={e=>setChecked(e.target.checked)}/> আমি সম্পূর্ণ গল্প, {bn(lesson.items.length)}টি চাংক ও উদাহরণ পড়েছি।</label>
-      <button type="button" className="lscv-primary" disabled={busy||!checked||wait>0||(step===0&&!clock.ready)} onClick={()=>request('start',{read:true})}>
-        {busy?'অপেক্ষা করুন…':wait>0||(step===0&&!clock.ready)?'পড়া শেষ · লক করা আছে':'পড়া শেষ · পরীক্ষা শুরু ('+bn(snapshot.pending.length)+'টি)'} <ArrowRight size={18}/>
-      </button>
+      {oral.error&&!oral.state?.read&&<div className="lscv-error" role="alert">{oral.error} <button type="button" className="lscv-link" onClick={()=>oral.act('get')} disabled={oral.busy}>রিলোড</button></div>}
+      {oral.state?.read?<OralChunkPractice lesson={lesson} oral={oral} onComplete={()=>request('start',{read:true})}/>:<>
+        <p className="lscv-instruction">গল্পের প্রসঙ্গে {bn(lesson.items.length)}টি চাংক শিখুন। ইংরেজি অংশ স্পষ্ট স্বরে বলুন। পড়া শেষ হলে তিনটি মৌখিক অনুশীলন এবং আগের চাংক পরীক্ষা সম্পন্ন করুন।</p>
+        <ArticleReadingClock clock={clock} legacyWait={wait}/>
+        <Article lesson={lesson} speak={speak}/>
+        <label className="lscv-confirm"><input type="checkbox" checked={checked} onChange={e=>setChecked(e.target.checked)}/> আমি সম্পূর্ণ গল্প ও {bn(lesson.items.length)}টি চাংক পড়েছি।</label>
+        <button type="button" className="lscv-primary" aria-label="পড়া শেষ করে বাধ্যতামূলক মৌখিক অনুশীলন শুরু করুন" disabled={busy||oral.busy||!oral.state||!checked||!clock.ready||wait>0} onClick={()=>oral.act('read',null,{read:true})}>
+          {!clock.ready||wait>0?<><Lock size={16}/> পড়া চলছে</>:'পড়া শেষ'} <ArrowRight size={18}/>
+        </button>
+      </>}
     </>}
     {snapshot?.phase==='test'&&q&&<>
       <div className="lscv-test-progress"><span>{snapshot.round>1?'ভুলের পুনঃপরীক্ষা':'মনে করে উত্তর দিন'} · চেষ্টা {bn(snapshot.round)}</span><b>{bn(completed)}/{bn(pending.length)} উত্তর</b></div>
@@ -410,9 +412,9 @@ function ActiveVocabulary({day,step,uid,speak,onStatus,optional=false,catchup=fa
         </label>}
       </div>
       <div className="lscv-test-nav">
-        <button type="button" className="lscv-secondary" disabled={busy||index===0} onClick={()=>changeIndex(index-1)}><ChevronLeft size={17}/> আগের প্রশ্ন</button>
+        <button type="button" className="lscv-secondary" disabled={busy||index===0} onClick={()=>changeIndex(index-1)}><ChevronLeft size={17}/> আগের</button>
         <span>{bn(index+1)} / {bn(pending.length)}</span>
-        <button type="button" className="lscv-primary" disabled={busy||index===pending.length-1||!answered(currentId)} onClick={()=>changeIndex(index+1)}>পরের প্রশ্ন <ArrowRight size={17}/></button>
+        <button type="button" className="lscv-primary" disabled={busy||index===pending.length-1||!answered(currentId)} onClick={()=>changeIndex(index+1)}>পরের <ArrowRight size={17}/></button>
       </div>
       <div className="lscv-question-dots" aria-label="প্রশ্নের তালিকা">
         {pending.map((id,i)=><button type="button" key={id} aria-label={'প্রশ্ন '+bn(i+1)+(answered(id)?', উত্তর হয়েছে':'')} className={(i===index?'current ':'')+(answered(id)?'answered':'')} disabled={busy} onClick={()=>changeIndex(i)}>{bn(i+1)}</button>)}
@@ -447,6 +449,7 @@ export default function ContextVocabulary({current,...props}) {
   if(current)return <CurrentVocabulary {...props}/>;
   // Writing is shown directly on every completed day's sixth step, too.
   // Existing completion is preserved; re-practice does not gate an already-passed day.
+  if(props.step===0)return <ActiveVocabulary {...props} optional/>;
   if(props.step===5)return <SentenceBuilder key={'optional-'+props.day+'-'+props.uid} day={props.day} uid={props.uid} optional/>;
   // Keep every other completed step's revision disclosure unchanged.
   return <section className="lscv-optional">

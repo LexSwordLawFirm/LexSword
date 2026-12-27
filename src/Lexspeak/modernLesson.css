@@ -1,0 +1,107 @@
+/* Scoped to LexSpeak. Controls use explicit text/background pairs so they do not
+   inherit a pale label from generic Tailwind/legacy button styles. */
+.ls3-flow, .lscv-shell, .ls2-oral, .ls-recall {min-width:0}
+.ls3-app :is(.ls-primary,.st-primary,.st-role-start,.lexspeak-primary-button),
+.lscv-shell button.lscv-primary,.ls-recall button.ls-recall-next{
+ color:#fff!important;background:#116459!important;border:1px solid #116459!important;
+ opacity:1!important;box-shadow:0 5px 14px #0e615624;border-radius:13px!important;font-weight:750;
+}
+.ls3-app :is(.ls-primary,.st-primary,.st-role-start,.lexspeak-primary-button):hover:not(:disabled),
+.lscv-shell button.lscv-primary:hover:not(:disabled),.ls-recall button.ls-recall-next:hover:not(:disabled){background:#0b4d46!important;color:#fff!important}
+.ls3-app :is(.ls-secondary,.st-secondary,.lexspeak-secondary-button,.ls-preview),
+.lscv-shell button.lscv-secondary,.lscv-optional button.lscv-secondary,.ls-recall button.ls-recall-secondary {
+ color:#153e49!important;background:#f0f7f6!important;border:1px solid #c4dbd7!important;opacity:1!important;border-radius:12px!important;font-weight:700;
+}
+.ls3-app :is(.ls-secondary,.st-secondary,.lexspeak-secondary-button,.ls-preview):hover:not(:disabled),
+.lscv-shell button.lscv-secondary:hover:not(:disabled),.ls-recall button.ls-recall-secondary:hover:not(:disabled){background:#dcedea!important;color:#124f48!important}
+.ls3-app :is(.ls-primary,.ls-secondary,.st-primary,.st-secondary,.st-role-start,.lexspeak-primary-button,.lexspeak-secondary-button,.ls-preview):disabled,
+.lscv-shell button:is(.lscv-primary,.lscv-secondary,.lscv-icon-btn):disabled,.ls-recall button.ls-recall-next:disabled{
+ color:#405965!important;background:#e1e9eb!important;border-color:#c3d1d5!important;opacity:1!important;box-shadow:none!important;
+}
+.ls3-app :is(.ls-primary,.ls-secondary,.st-primary,.st-secondary,.st-role-start,.lexspeak-primary-button,.lexspeak-secondary-button,.ls-preview),
+.lscv-shell button:is(.lscv-primary,.lscv-secondary,.lscv-wordreveal),.lscv-optional button.lscv-secondary,.ls-recall button:is(.ls-recall-next,.ls-recall-secondary){
+ white-space:nowrap!important;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;max-width:100%;line-height:1.25!important;
+}
+.ls3-flow button svg,.ls2-oral button svg{flex-shrink:0}
+.ls3-flow button:focus-visible,.ls2-oral button:focus-visible{outline:3px solid #278b80!important;outline-offset:3px}
+.ls3-flow .ls-stepper{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;gap:7px;padding:8px!important;border-radius:14px;background:#f1f7f6}
+.ls3-flow button.ls-stepper-item{
+ flex:none!important;width:auto!important;min-width:max-content;min-height:42px!important;
+ padding:8px 11px!important;white-space:nowrap!important;gap:6px;opacity:1!important;
+ background:#fff!important;color:#294653!important;border:1px solid #d6e4e3!important;border-radius:10px!important;font-size:13px!important;
+}
+.ls3-flow button.ls-stepper-item.is-active{background:#e0f3ed!important;color:#0e5047!important;border-color:#438c80!important;box-shadow:inset 0 0 0 1px #438c80!important;}
+.ls3-flow button.ls-stepper-item.is-done{background:#edf7ef!important;color:#245b3f!important;border-color:#c9e2cf!important;}
+.ls3-flow button.ls-stepper-item:disabled:not(.is-done):not(.is-active){background:#eaf0f1!important;color:#4d616b!important;border-color:#d2dde0!important;}
+.ls3-flow .ls-stepper-icon{width:25px;height:25px;flex:0 0 25px;border-radius:8px}
+.ls3-flow .ls-stepper-item.is-active .ls-stepper-icon{background:#116459;color:white}
+.ls3-flow .ls-step-panel{min-width:0}
+.ls3-flow .lscv-shell{border-radius:18px;box-shadow:0 8px 25px #143b4e0c}
+.ls2-story-section{margin-top:16px;padding-top:16px;border-top:1px solid #dce8e3}
+.ls2-story-section:first-of-type{margin-top:4px;border-top:0;padding-top:4px}
+.ls2-story-section h4{margin:0 0 7px;color:#19574e;font-size:1rem;line-height:1.5;font-weight:750}
+.ls2-story-intro{font-size:.9rem;line-height:1.65;color:#4d6571;margin-bottom:8px!important}
+.ls2-story-paragraph{color:#203d4e;line-height:2.05;font-size:clamp(1rem,2.4vw,1.14rem);word-break:normal;overflow-wrap:break-word}
+.ls2-inline-chunk{color:#0b554c;background:#e1f2eb;border-radius:5px;padding:2px 5px;box-decoration-break:clone;-webkit-box-decoration-break:clone;font-weight:750;font-family:system-ui,sans-serif}
+.ls2-model{color:#314b5a;font-size:.94em;font-family:system-ui,sans-serif}
+.ls2-examples summary{font-weight:750;color:#1b5c52;cursor:pointer;margin-bottom:10px}
+.ls2-oral{display:grid;gap:14px;color:#18394b;background:#fff;line-height:1.7}
+.ls2-oral-head{display:flex;align-items:center;gap:11px}
+.ls2-oral-head h3{font-size:1.18rem;font-weight:800;color:#18394b}
+.ls2-oral-head p{color:#4d6371;font-size:.9rem}
+.ls2-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:13px;flex:none;color:#12665a;background:#dff2ea}
+.ls2-stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ls2-stages>div{min-width:0;display:flex;align-items:center;gap:6px;border:1px solid #dce5e8;background:#f2f6f7;border-radius:10px;padding:9px 7px;color:#506371;font-size:.8rem;line-height:1.4}
+.ls2-stages>div span{width:24px;height:24px;display:grid;place-items:center;flex:none;border-radius:50%;font-weight:800;background:#e3e9ed}
+.ls2-stages>div.active{background:#e6f4ee;border-color:#85b6a7;color:#0c584b}
+.ls2-stages>div.active span{background:#116459;color:#fff}
+.ls2-stages>div.done{color:#235e43;background:#f0f8f2}
+.ls2-stages>div.done span{background:#daeee0;color:#235e43}
+.ls2-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.83rem;color:#4c6572}
+.ls2-rapid-card{min-height:200px;display:grid;justify-items:center;align-content:center;gap:14px;padding:20px 12px;color:#17394a;background:linear-gradient(145deg,#f0fbf7,#fff);border:1px solid #c4ded6;border-radius:20px;text-align:center;box-shadow:0 6px 20px #13625412}
+.ls2-rapid-card h3{font-size:clamp(1.25rem,3.8vw,1.7rem);line-height:1.55;word-break:normal;overflow-wrap:anywhere}
+.ls2-countdown{color:#085d50;background:#d9efe7;font:800 1.25rem system-ui;padding:7px 14px;border-radius:20px;font-variant-numeric:tabular-nums}
+.ls2-answer{font-family:system-ui,sans-serif;font-size:clamp(1.2rem,4vw,1.65rem);color:#075e51}
+.ls2-actions{display:flex;gap:9px;justify-content:center;flex-wrap:wrap}
+.ls2-cloze-blank{color:#16695c;background:#e8f4f0;padding:0 6px;border-radius:4px;font-weight:700;border-bottom:2px dashed #479b89;white-space:nowrap}
+.ls2-generation-card{padding:16px;background:#f5f9f8;border:1px solid #d4e6e0;border-radius:14px;display:grid;gap:12px}
+.ls2-generation-card h3{font-family:system-ui,sans-serif;color:#203c4b;font-size:1.06rem;line-height:1.45}
+.ls2-generation-card p{color:#506775;font-size:.85rem}
+.ls2-chips{display:flex;gap:7px;flex-wrap:wrap}
+.ls2-chips span{color:#0b5b51;background:#e1f1ec;border:1px solid #c1ded6;border-radius:18px;padding:4px 10px;font-family:system-ui,sans-serif;font-size:.84rem;overflow-wrap:anywhere}
+.ls2-stuck{border:1px solid #d9e6e4;border-radius:12px;padding:10px;color:#294e59}
+.ls2-stuck summary{cursor:pointer;font-weight:700}
+.ls2-stuck>div{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #e0ebea}
+.ls2-stuck strong{grid-column:1/-1;color:#0b6255}
+.ls2-complete{display:grid;justify-items:center;text-align:center;gap:10px;padding:18px;border:1px solid #c7e0cc;border-radius:14px;background:#edf8ef;color:#175d3b}
+.ls2-complete h4{font-weight:800;color:#175d3b}
+.ls2-complete p{color:#355e4a}
+.ls-recall button.ls-recall-card{white-space:normal!important;opacity:1!important}
+.lscv-shell .lscv-options button{white-space:normal!important;overflow-wrap:anywhere;text-align:left}
+@media(max-width:600px){
+ .ls3-flow .ls-stepper{margin-inline:0}
+ .ls3-flow :is(.ls-primary,.ls-secondary,.st-primary,.st-secondary,.st-role-start,.ls-preview),
+ .lscv-shell button:is(.lscv-primary,.lscv-secondary),.ls-recall button:is(.ls-recall-next,.ls-recall-secondary){
+  padding:10px 11px!important;font-size:clamp(.78rem,3.4vw,.94rem)!important;gap:5px!important;min-height:44px!important;
+ }
+ .lscv-shell{padding:12px!important}
+ .lscv-reading{padding:12px!important}
+ .ls2-stages>div{flex-direction:column;text-align:center;gap:4px;padding:7px 3px;font-size:.72rem}
+ .ls2-meta{font-size:.76rem}
+ .ls2-rapid-card{min-height:180px}
+ .lscv-test-nav{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .lscv-test-nav>span{display:none}
+ .ls2-actions{flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:reduce){.ls3-flow *, .ls2-oral *, .ls-recall *{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+/* Recorder controls have their own legacy styles; keep their disabled states readable. */
+.ls3-app .lsg-recorder button.lsg-hold{background:#14665b!important;color:#fff!important;border-color:#14665b!important}
+.ls3-app .lsg-recorder button.lsg-tap{background:#edf7f5!important;color:#164c45!important;border-color:#a8d1c7!important}
+.ls3-app .lsg-recorder .lsg-rec-buttons button.is-active{background:#a72937!important;color:#fff!important;border-color:#a72937!important}
+.ls3-app .lsg-recorder .lsg-rec-buttons button:disabled{background:#e1e9eb!important;color:#405965!important;border-color:#c3d1d5!important;opacity:1!important}
+.ls3-app .lexspeak-tabs{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:thin}
+.ls3-app .lexspeak-tabs button{white-space:nowrap!important;flex:none!important;min-width:max-content!important;}
+@media(max-width:360px){.ls3-app .lsg-rec-buttons button{font-size:.75rem!important;padding-inline:5px!important}.ls2-actions{gap:5px}}
+.ls2-starter{border-top:1px solid #d4e6e0;padding-top:9px;font-size:.85rem}
+.ls2-starter summary{color:#245b53;font-weight:700;cursor:pointer}
+.ls2-starter p{margin-top:8px;color:#294753;font-family:system-ui,sans-serif}

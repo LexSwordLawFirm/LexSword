@@ -14,7 +14,7 @@ function Record({row,speak,write=false}) {
   const [open,setOpen]=useState(false),[reviewed,setReviewed]=useState(false),[value,setValue]=useState('');
   return <div className="dpp-exercise"><Line row={row} speak={speak}/>
     {write&&<GrammarField as="textarea"  className="ls-input" lang="en" value={value} onChange={e=>{setValue(e.target.value);setReviewed(false)}} placeholder="এই গঠন বা শব্দ দিয়ে নিজের বাক্য লিখুন"/>}
-    <button type="button" className="ls-secondary" disabled={write&&!value.trim()} onClick={()=>setOpen(v=>!v)}>{reviewed?'✓ নিজের রেকর্ড শুনেছেন · ':''}{open?'বন্ধ করুন':'রেকর্ড করুন ও শুনুন'}</button>
+    <button type="button" className="ls-secondary" disabled={write&&!value.trim()} onClick={()=>setOpen(v=>!v)}>{reviewed?'✓ ':''}{open?'বন্ধ':'রেকর্ড ও শুনুন'}</button>
     {open&&<VoiceAnswer recordOnly value={{}} onChange={()=>{}} onRecordStart={()=>setReviewed(false)} onReviewed={()=>setReviewed(true)}/>}
   </div>;
 }

@@ -2,17 +2,11 @@
 import { practicePatterns } from './patternPractice.js';
 
 export function articleReadingSeconds(lesson) {
-  const rendered = String(lesson?.paragraph || '').replace(/\[(\d+)\]/g, (_, i) => {
-    const item = lesson?.items?.[Number(i)];
-    return item ? (item.storyAnchor || item.meaning) + ' ' + item.word + ' ' + item.meaning : '';
-  });
-  const words = rendered.trim().split(/\s+/u).filter(Boolean).length;
-  // 120 displayed words per minute, with a two-minute floor.
-  return Math.max(120, Math.ceil(words / 2));
+  return Number.isInteger(lesson?.readingSeconds) ? Math.max(120,lesson.readingSeconds) : 120;
 }
 
 export function dailyRecallCards(day, lesson) {
-  if (Number(lesson?.day) !== Number(day) || lesson?.items?.length !== 30) return [];
+  if (Number(lesson?.day) !== Number(day) || lesson?.items?.length !== (Number(day)===6?31:30)) return [];
   const vocabulary = lesson.items.map((item, index) => ({
     id: 'v:' + index, kind: 'vocabulary', prompt: item.meaning, answer: item.word,
   }));

@@ -21,7 +21,7 @@ export function useArticleReadingClock({ day, lesson, enabled, uid }) {
       if (!alive || busy) return;
       busy = true;
       try {
-        const { data, error } = await supabase.rpc('lexspeak_reading_clock_v1', { p_day: day, p_action: action });
+        const { data, error } = await supabase.rpc('lexspeak_reading_clock_v2', { p_day: day, p_action: action });
         if (!alive) return;
         if (error) throw error;
         if (data?.day !== day || data?.total !== total || !Number.isInteger(data?.remaining) ||
@@ -79,6 +79,6 @@ export default function ArticleReadingClock({ clock, legacyWait = 0 }) {
     </div>
     <progress value={Math.max(0,clock.total-clock.display)} max={clock.total} aria-label="পড়ার সময়ের অগ্রগতি"/>
     {clock.error ? <div role="alert" className="ls-reading-clock-error">{clock.error} <button type="button" onClick={clock.retry}>আবার লোড করুন</button></div>
-      : <small>{ready ? 'সম্পূর্ণ পড়া নিশ্চিত করে পরীক্ষা শুরু করুন।' : <><Lock size={13}/> পৃষ্ঠা খোলা ও সক্রিয় রাখুন; সময় শেষ না হলে পরীক্ষা শুরু করা যাবে না।</>}</small>}
+      : <small>{ready ? 'সম্পূর্ণ পড়া নিশ্চিত করে মৌখিক চর্চা শুরু করুন।' : <><Lock size={13}/> পৃষ্ঠা খোলা ও সক্রিয় রাখুন; সময় শেষ না হলে পড়া শেষ করা যাবে না।</>}</small>}
   </aside>;
 }
