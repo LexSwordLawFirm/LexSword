@@ -1,12 +1,12 @@
 import days from './contextVocabularyData.json';
 
 export const CV_STEP_LABELS = [
-  'গল্প পড়ে শেখা · বাংলা থেকে ইংরেজি ও অর্থ-নির্বাচন',
-  'স্মৃতি থেকে শব্দ উদ্ধার',
+  'গল্পে চাংক শিখুন · বাংলা থেকে ইংরেজি ও অর্থ নির্বাচন',
+  'স্মৃতি থেকে পুরো চাংক বলুন',
   'শুনে চিনুন ও উচ্চারণ অনুশীলন',
-  'বাক্যের ফাঁকা স্থানে শব্দ বসান',
+  'বাক্যের ফাঁকা স্থানে পুরো চাংক বসান',
   'প্রসঙ্গ বুঝে সঠিক অর্থ ও বাক্য নির্বাচন',
-  'বাংলা ভাব থেকে ইংরেজি প্রকাশ',
+  'চাংক দিয়ে বাক্য তৈরি ও ফ্ল্যাশকার্ড',
   'মিশ্র দক্ষতা যাচাই',
   'মুখে বলুন · স্মৃতি থেকে ইংরেজি প্রকাশ',
 ];
@@ -38,7 +38,7 @@ export function vocabularyQuestion(lesson, id, round) {
   return {id,index,kind:displayKind,item,options,english:displayKind!=='choice'};
 }
 export function validVocabularyState(data, day, step) {
-  if(!data || data.version!==2 || data.day!==day || data.step!==step ||
+  if(!data || data.version!==3 || data.day!==day || data.step!==step ||
       !['study','test','review','done'].includes(data.phase) || !Array.isArray(data.pending) ||
       !Array.isArray(data.results) || data.total !== (step===0?60:30)) return false;
   const lesson=vocabularyDay(day);
@@ -49,10 +49,21 @@ export function validVocabularyState(data, day, step) {
   return true;
 }
 export function articleParts(lesson) {
-  return lesson.paragraph.split(/(\[\d+\])/).filter(Boolean).map(text=>{
-    const m=text.match(/^\[(\d+)\]$/);
-    return m? {item:lesson.items[Number(m[1])], index:Number(m[1])}:{text};
-  });
+  const parts=lesson.paragraph.split(/(\[\d+\])/).filter(Boolean);
+  const result=[];
+  for(let i=0;i<parts.length;i++){
+    const m=parts[i].match(/^\[(\d+)\]$/);
+    if(!m){result.push({text:parts[i]});continue;}
+    const index=Number(m[1]), item=lesson.items[index];
+    if(!item){result.push({text:parts[i]});continue;}
+    // Keep Bengali case endings attached to the Bengali story anchor.
+    const suffix=parts[i+1]?.match(/^(-?[\u0980-\u09FF]+)/u)?.[1]||'';
+    if(suffix)parts[i+1]=parts[i+1].slice(suffix.length);
+    let anchor=item.storyAnchor||item.meaning;
+    if(/^(?:\s+)(?:কর(?:ে|তে|লাম|লেন|ল|ছি|ছে|ব|বেন|া)|করা)/u.test(parts[i+1]||'')&&anchor.endsWith(' করা'))anchor=anchor.slice(0,-4);
+    result.push({item,index,anchor:anchor+suffix});
+  }
+  return result;
 }
 export function exampleParts(example,word) {
   const escaped=word.replace(/[.*+?^$()|[\]\\]/g,'\\$&');

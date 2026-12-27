@@ -258,3 +258,10 @@
 @media(prefers-reduced-motion:reduce){.lscv-builder .lscv-toggle-chevron{transition:none}}
 .lscv-builder .lscv-wordbank-count{flex-shrink:0;border:1px solid #c2dfd6;border-radius:999px;background:#e5f3ed;color:#176151;font-size:.8rem;font-weight:600;padding:5px 9px;white-space:nowrap}
 @media(max-width:380px){.lscv-builder .lscv-wordbank-symbol{display:none}.lscv-builder .lscv-wordbank-count{padding:4px 6px}}
+
+/* Bengali storyline stays grammatical at the anchor; the entire English chunk
+   is a visually grouped annotation instead of a single-word substitution. */
+.lscv-inline .lscv-story-anchor{color:inherit;font-size:inherit;font-weight:600}
+.lscv-inline .lscv-chunk-annotation{color:#36536a;font-size:.9em;line-height:1.6;font-weight:500}
+.lscv-inline .lscv-chunk-annotation strong{font-size:.98em;font-weight:750}
+.lscv-word-label strong{overflow-wrap:anywhere;line-height:1.5}

@@ -348,6 +348,12 @@ function Academy({ user, onBack }) {
         : await supabase.rpc('lexspeak_v3', { p_op, p });
     if (error) {
       const reason = error.message;
+      if (/Chunk vocabulary pending|Chunk introduction pending/i.test(reason))
+        throw new Error('এই ধাপের সম্পূর্ণ চাংক পরীক্ষা আগে শেষ করুন।');
+      if (/Flashcards pending/i.test(reason))
+        throw new Error('সব ৩০টি চাংক ও আজকের সব প্যাটার্নের ফ্ল্যাশকার্ড সম্পন্ন করুন।');
+      if (/Chunk sentence practice pending/i.test(reason))
+        throw new Error('৩০টি চাংকের নিজস্ব বাক্য ও রেকর্ডিং অনুশীলন সম্পন্ন করুন।');
       if (shadowing && /lexspeak_shadow_finish_v1|schema cache/i.test(reason))
         throw new Error('শ্যাডোয়িং আপডেটের SQL ০১–০৭ চালিয়ে আবার চেষ্টা করুন।');
       if (/Pattern shadowing pending/i.test(reason))

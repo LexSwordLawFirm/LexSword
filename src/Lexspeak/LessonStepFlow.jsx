@@ -21,6 +21,8 @@ import { assess } from './fluencyProgress';
 import AppliedEnglish from './AppliedEnglish';
 import VoiceAnswer from './VoiceAnswer';
 import ContextVocabulary from './ContextVocabulary';
+import { vocabularyDay } from './contextVocabulary';
+import DailyRecallCards from './DailyRecallCards';
 import PatternShadowing, {StepCompletionChecklist} from './PatternShadowing';
 import { stopAudio } from './audioSession';
 import {FocusBlock,FocusItems,FocusedPatternStudy,studyComplete} from './FocusedLesson';
@@ -42,7 +44,8 @@ class ReadListenBoundary extends React.Component {
   }
 }
 
-const labels = ['পড়ুন, শুনুন ও বলুন', 'রিকল', 'শ্যাডোয়িং', 'শূন্যস্থান', 'বাক্য বাছুন', 'লিখুন', 'কুইজ', 'স্টুডিও'];
+const bnRecall = n => String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
+const labels = ['পড়ুন, শুনুন ও বলুন', 'রিকল', 'শ্যাডোয়িং', 'শূন্যস্থান', 'বাক্য বাছুন', 'বাক্য তৈরি ও ফ্ল্যাশকার্ড', 'কুইজ', 'স্টুডিও'];
 const dictionary = 'abcdefghijklmnopqrstuvwxyz'.split('');
 const letterNames =
   'এ বি সি ডি ই এফ জি এইচ আই জে কে এল এম এন ও পি কিউ আর এস টি ইউ ভি ডাবলিউ এক্স ওয়াই জেড'.split(' ');
@@ -95,6 +98,7 @@ function WordDiff({ text, model }) {
 function PreviousDayWarmup({ day, speak, onComplete, material = [], materialReady = true, materialError = '' }) {
   const previousDay = day - 1;
   const previous = lessonAt(previousDay);
+  const previousChunks = vocabularyDay(previousDay)?.items || [];
   if (!previous) return null;
   return (
     <section className="ls-exercise-card space-y-4" aria-label="আগের দিনের পাঠ পুনরালোচনা">
@@ -115,7 +119,24 @@ function PreviousDayWarmup({ day, speak, onComplete, material = [], materialRead
         ))}
       </div>
       <div className="space-y-2">
-        <h4 className="font-semibold">গতকালের Vocabulary ও বাক্য · {previous.rows.length}টি</h4>
+        <h4 className="font-semibold">গতকালের আর্টিকেলের চাংক · {bnRecall(previousChunks.length)}টি</h4>
+        <details className="m4-panel recall-reveal">
+          <summary><b>বাংলা দেখে গতকালের চাংক মনে করুন</b><span className="recall-hint">মুখে বলুন · তারপর উত্তর খুলুন</span></summary>
+          <div className="recall-reveal-body space-y-2">
+            {previousChunks.map((item,i)=><details className="m4-panel recall-reveal" key={i}>
+              <summary><b>{item.meaning}</b><span className="recall-hint">ইংরেজি মনে করুন</span></summary>
+              <div className="recall-reveal-body space-y-2">
+                <b lang="en">{item.word}</b>
+                <Hear text={item.standalone?item.example:item.word} speak={speak}>চাংক শুনুন</Hear>
+                {!item.standalone&&<Hear text={item.example} speak={speak}>উদাহরণ শুনুন</Hear>}
+                <p lang="en">{item.example}</p><p>{item.translation}</p>
+              </div>
+            </details>)}
+          </div>
+        </details>
+      </div>
+      <div className="space-y-2">
+        <h4 className="font-semibold">গতকালের মূল প্যাটার্নের বাক্য · {previous.rows.length}টি</h4>
         {previous.rows.map((row, i) => (
           <details className="m4-panel recall-reveal" key={row.en || i}>
             <summary>
@@ -388,7 +409,7 @@ export default function LessonStepFlow({
     if (review) return active;
     if (learning) return { ...active, a: listenFlags(active.a, rows) };
     const saved = (step === 7 ? studio?.saved : gate?.saved) || {};
-    if (step === 5) return { ...active, composition: saved.write };
+    if (step === 5) return { ...active, flashcardRecall: { version: 1, completed: gate?.doneCount, total: gate?.totalCount } };
     if (step === 7)
       return {
         ...active,
@@ -432,7 +453,7 @@ export default function LessonStepFlow({
           await refresh(true);
         } else notify('দিন সম্পন্ন হয়নি। সার্ভারের যাচাই আবার পরীক্ষা করুন।');
       } else {
-        if (!res.passed) { notify('সার্ভারের যাচাই সম্পন্ন হয়নি। নিচের বাকি কাজগুলো পরীক্ষা করে আবার সেভ করুন।'); return; }
+        if (!res.passed) { notify(!review&&step===5?'কার্ড সম্পন্ন হলেও সার্ভারের ধাপ ৬ যাচাই পাস হয়নি। চাংক বাক্য অনুশীলন ও ফ্ল্যাশকার্ডের অগ্রগতি আবার লোড করুন।':'সার্ভারের যাচাই সম্পন্ন হয়নি। নিচের বাকি কাজগুলো পরীক্ষা করে আবার সেভ করুন।'); return; }
         await refresh(false, res);
         navigate(res.n);
       }
@@ -456,7 +477,7 @@ export default function LessonStepFlow({
       wait(false);
     }
   };
-  const appliedPractice = (current || [0, 1, 7].includes(step)) && (
+  const appliedPractice = (review || step !== 5) && (current || [0, 1, 7].includes(step)) && (
     <div ref={anchor} className="m4-anchor">
       <AppliedEnglish
         key={scope + '-' + step}
@@ -483,9 +504,9 @@ export default function LessonStepFlow({
     ? (gate.totalCount!=null?bn(gate.doneCount??0)+'/'+bn(gate.totalCount)+'টি চর্চা · ':'')+(gate.ready?'সার্ভারে সেভ হয়েছে।':gate.label)
     : 'চর্চা লোড করুন বা Vocabulary শেষ করে মূল চর্চা খুলুন।';
   const checks=[];
-  if (!review) checks.push({id:'vocab',title:step===5?'৩০টি শব্দ দিয়ে নিজস্ব বাক্য':vocabGate?.catchup?'দিনের প্রথম Vocabulary চর্চা':'Vocabulary পরীক্ষা',done:vocabReady,
-    detail:step===5?(vocabReady?'সব ৩০টি শব্দের বাক্য ও রেকর্ডিং সম্পন্ন।':bn(vocabGate?.done??0)+'/৩০টি শব্দ সম্পন্ন · দুটি বাক্য ও রেকর্ডিং আবশ্যক।'):vocabReady?'পরীক্ষার সব উত্তর সঠিক।':vocabGate?.catchup&&vocabGate?.phase==='done'?'বর্তমান ধাপের Vocabulary চর্চায় যান বাটন চাপুন।':vocabGate?.total?bn(vocabGate.done??0)+'/'+bn(vocabGate.total)+'টি সঠিক · বাকি প্রশ্ন শেষ করুন।':'প্রথম অনুচ্ছেদ বা এই ধাপের Vocabulary পরীক্ষা শেষ করুন।',go:jump(vocabAnchor)});
-  checks.push({id:'core',title:step===2?'মূল শ্যাডোয়িং চর্চা':'বাধ্যতামূলক মূল চর্চা',done:coreReady,detail:coreDetail,go:jump(anchor)});
+  if (!review) checks.push({id:'vocab',title:step===5?'৩০টি চাংক দিয়ে নিজস্ব বাক্য':vocabGate?.catchup?'দিনের প্রথম চাংক চর্চা':'চাংক পরীক্ষা',done:vocabReady,
+    detail:step===5?(vocabReady?'সব ৩০টি চাংকের বাক্য ও রেকর্ডিং সম্পন্ন।':bn(vocabGate?.done??0)+'/৩০টি চাংক সম্পন্ন · দুটি বাক্য ও রেকর্ডিং আবশ্যক।'):vocabReady?'পরীক্ষার সব উত্তর সঠিক।':vocabGate?.catchup&&vocabGate?.phase==='done'?'বর্তমান ধাপের চাংক চর্চায় যান বাটন চাপুন।':vocabGate?.total?bn(vocabGate.done??0)+'/'+bn(vocabGate.total)+'টি সঠিক · বাকি প্রশ্ন শেষ করুন।':'প্রথম অনুচ্ছেদ বা এই ধাপের চাংক পরীক্ষা শেষ করুন।',go:jump(vocabAnchor)});
+  checks.push({id:'core',title:!review&&step===5?'৩০টি চাংক ও সব প্যাটার্নের ফ্ল্যাশকার্ড':step===2?'মূল শ্যাডোয়িং চর্চা':'বাধ্যতামূলক মূল চর্চা',done:coreReady,detail:coreDetail,go:jump(anchor)});
   if(step===2&&!review){
     checks.push({id:'patterns',title:'প্রতিটি প্যাটার্নের তিনটি বাক্য',done:ready===true,
       detail:patternGate?.total?bn(patternGate.done??0)+'/'+bn(patternGate.total)+'টি বাক্য · '+(ready?'সেভ হয়েছে।':'ধীরে শুনুন, ছন্দে বলুন ও রেকর্ড শুনে সেভ করুন।'):'প্যাটার্ন চর্চা লোড করুন।',go:jump(patternAnchor)});
@@ -496,7 +517,7 @@ export default function LessonStepFlow({
   }else if(step===7){
     checks.push({id:'studio',title:'স্টুডিওর পাঁচটি কাজ',done:ready===true,detail:bn(studio?.stage??0)+'/৫ · বক্তব্য, স্বমূল্যায়ন ও তিনটি রোল-প্লে চর্চা।',go:jump(studioAnchor)});
   }else if(step===5){
-    checks.push({id:'main',title:'৩০টি শব্দ/চাংক দিয়ে বাক্য তৈরি ও রেকর্ড',done:vocabReady,detail:bn(vocabGate?.done??0)+'/'+bn(vocabGate?.total??30)+'টি সম্পন্ন · প্রতি চেষ্টায় দুটি বাক্য ও রেকর্ডিং আবশ্যক।',go:jump(vocabAnchor)});
+    checks.push({id:'main',title:'৩০টি চাংক দিয়ে বাক্য তৈরি ও রেকর্ড',done:vocabReady,detail:bn(vocabGate?.done??0)+'/'+bn(vocabGate?.total??30)+'টি সম্পন্ন · প্রতি চেষ্টায় দুটি বাক্য ও রেকর্ডিং আবশ্যক।',go:jump(vocabAnchor)});
   }else{
     const doneCount=rows.filter((r,i)=>step===0 ? a[i]===true : step===3 ? normal(a[i]||'')===l.fills[i].answer&&(!focused||f['check'+i]===true) : step===5 && a[i]?.seen && heard(a[i].text,r.en)).length;
     checks.push({id:'main',title:step===0?'আজকের প্যাটার্ন ও মূল বাক্য':'শূন্যস্থান পূরণ',done:ready===true,detail:step===0?bn(practicePatterns(day).filter(p=>f.patternStudy?.[p.id]===true).length)+'/'+bn(practicePatterns(day).length)+'টি প্যাটার্ন · '+bn(doneCount)+'/'+bn(rows.length)+'টি মূল বাক্য':bn(doneCount)+'/'+bn(rows.length)+'টি সম্পন্ন।',go:jump(mainAnchor)});
@@ -623,14 +644,15 @@ export default function LessonStepFlow({
           ) : null}
   </>;
   const vocabBody=<ContextVocabulary key={uid+':'+scope+':'+step} {...{day,step,uid,speak,current}} onStatus={setVocabGate}/>;
-  const coreBody=appliedPractice;
+  const flashcardBody=<div ref={anchor} className="m4-anchor"><DailyRecallCards key={uid+':'+scope+':recall'} {...{day,uid,current}} onStatus={status}/></div>;
+  const coreBody=!review&&step===5?flashcardBody:appliedPractice;
   const warmupBody=<PreviousDayWarmup day={day} speak={speak} material={previousMaterial} materialReady={previousMaterialReady} materialError={previousMaterialError} onComplete={()=>change({priorDayReviewed:true})}/>;
   const patternBody=<PatternShadowing key={scope+':shadow'} day={day} speak={speak} sceneSpeak={sceneSpeak} onStatus={setPatternGate}/>;
   const studioBody=gate?.step===7&&(gate.ready||!current)?<FinalStudio key={scope} {...{ctx,scope,mastery,speed,current}} scenes={gate.scenes} book={gate.book} onStatus={setStudio}/>:null;
-  const stages=[{id:'vocab',title:step===5?'বাংলা অর্থ থেকে বাক্য তৈরি':'আজকের Vocabulary',done:vocabReady,ref:vocabAnchor,body:vocabBody}];
+  const stages=[{id:'vocab',title:step===5?'বাংলা অর্থ থেকে বাক্য তৈরি':'আজকের চাংক',done:vocabReady,ref:vocabAnchor,body:vocabBody}];
   if(step===0)stages.push({id:'main',title:'আজকের প্যাটার্ন · পড়ুন, শুনুন ও বলুন',done:ready===true,ref:mainAnchor,body:mainBody});
   if(step===1&&day>1)stages.push({id:'warmup',title:'আগের দিনের পাঠ মনে করুন',done:recallWarmupDone,ref:mainAnchor,body:warmupBody});
-  stages.push({id:'core',title:step===0?'আজকের তিনটি পরিস্থিতির বাধ্যতামূলক চর্চা':step===2?'মূল বাক্যের শ্যাডোয়িং':'এই ধাপের মূল চর্চা',done:coreReady,ref:anchor,body:coreBody});
+  stages.push({id:'core',title:step===0?'আজকের তিনটি পরিস্থিতির বাধ্যতামূলক চর্চা':step===2?'মূল বাক্যের শ্যাডোয়িং':step===5?'বাধ্যতামূলক ফ্ল্যাশকার্ড':'এই ধাপের মূল চর্চা',done:coreReady,ref:anchor,body:coreBody});
   if(step===2)stages.push({id:'patterns',title:'আজ শেখা প্যাটার্নের তিনটি বাক্য',done:ready===true,ref:patternAnchor,body:patternBody});
   else if(step===7)stages.push({id:'studio',title:'স্টুডিও · পাঁচটি কাজ',done:ready===true,ref:studioAnchor,body:studioBody});
   else if(step!==0&&step!==5)stages.push({id:'main',title:step===1?'রিকল প্রশ্ন':step===3?'শূন্যস্থান পূরণ':step===4?'সঠিক বাক্য নির্বাচন':'কুইজ প্রশ্ন',done:ready===true,ref:mainAnchor,body:mainBody});
@@ -691,7 +713,7 @@ export default function LessonStepFlow({
           {!review && !current && step === 5 && <Writing ctx={ctx} f={f} change={change} />}
           {!review && step > 0 && step < 7 && step !== 2 && (step !== 1 || day === 1 || f.priorDayReviewed) && <ReadListenBoundary key={scope+'-patterns-'+step}><DailyPatternPractice day={day} step={step} speak={speak} material={material} sceneSpeak={sceneSpeak}/></ReadListenBoundary>}
           {!review && step === 7 && !(gate?.step === 7 && (gate.ready || !current)) && <ReadListenBoundary key={scope+"-studio-patterns"}><DailyPatternPractice day={day} step={7} speak={speak} material={material} sceneSpeak={sceneSpeak}/></ReadListenBoundary>}
-          {(review || step !== 0) && (step !== 1 || day === 1 || f.priorDayReviewed) && appliedPractice}
+          {!review && step === 5 ? flashcardBody : (review || step !== 0) && (step !== 1 || day === 1 || f.priorDayReviewed) && appliedPractice}
           {!review && step === 2 && current && <div ref={patternAnchor} style={{scrollMarginTop:110}}><PatternShadowing key={scope+':shadow'} day={day} speak={speak} sceneSpeak={sceneSpeak} onStatus={setPatternGate}/></div>}
           {!review && step === 7 && gate?.step === 7 && (gate.ready || !current) && (
             <div ref={studioAnchor} style={{scrollMarginTop:110}}><FinalStudio key={scope} {...{ ctx, scope, mastery, speed, current }} scenes={gate.scenes} book={gate.book} onStatus={setStudio} /></div>
