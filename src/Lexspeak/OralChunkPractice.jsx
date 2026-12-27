@@ -47,7 +47,26 @@ export function StoryLine({item,blank=false,reveal=false}) {
  const parts=exampleParts(item.example,item.word);
  return <><span>{item.translation}</span> <span className="ls2-model" lang="en">({parts.map((p,i)=>p.highlight?(blank&&!reveal?<span key={i} className="ls2-cloze-blank">________</span>:<strong className="ls2-inline-chunk" key={i}>{p.text}</strong>):<React.Fragment key={i}>{p.text}</React.Fragment>)})</span></>;
 }
+function NarrativeChunk({item,gloss,blank,reveal}) {
+ return <>{blank&&!reveal
+   ?<span className="ls2-cloze-blank" aria-label="ইংরেজি চাংক বলুন">________</span>
+   :<strong className="ls2-inline-chunk" lang="en">{item.word}</strong>}
+  {' '}<span className="ls2-inline-gloss" lang="bn">({gloss||item.meaning})</span></>;
+}
 export function StorySection({lesson,section,blank=false,reveal=false}) {
+ if(typeof section.narrative==='string'){
+  const parts=section.narrative.split(/(\[\[\d+(?:\|[^\]]+)?\]\])/g);
+  return <section className="ls2-story-section" style={{borderTop:0,paddingTop:0}}>
+   <p className="ls2-story-paragraph" lang="bn">{parts.map((part,i)=>{
+    const marker=part.match(/^\[\[(\d+)(?:\|([^\]]+))?\]\]$/);
+    const item=marker&&lesson.items[Number(marker[1])];
+    return item?<NarrativeChunk key={i} item={item} gloss={marker[2]} blank={blank} reveal={reveal}/>:<React.Fragment key={i}>{part}</React.Fragment>;
+   })}</p>
+   {blank&&section.recallExtra?.length>0&&<p className="ls2-story-paragraph" lang="bn">
+    অতিরিক্ত পুনরালোচনা: {section.recallExtra.map(i=><NarrativeChunk key={i} item={lesson.items[i]} blank={blank} reveal={reveal}/>)}
+   </p>}
+  </section>;
+ }
  return <section className="ls2-story-section">
   <h4>{section.title}</h4>
   {section.preface&&!blank&&<p className="ls2-story-intro">{section.preface}</p>}
@@ -99,7 +118,7 @@ export default function OralChunkPractice({lesson,oral,onComplete}) {
   {phase===1&&<>
    <div className="ls2-meta"><span>লক্ষ্য ৫ মিনিট · মুখে শূন্যস্থান পূরণ</span><b>{bn(position+1)}/৬</b></div>
    <progress className="lscv-progress" value={position} max={6}/>
-   <p>প্রতিটি শূন্যস্থানের ঠিক আগের বাংলা অর্থ বা মিলযুক্ত বাংলা বাক্য দেখে পুরো ইংরেজি চাংক মুখে বসিয়ে একটানা পড়ুন।</p>
+   <p>প্রতিটি শূন্যস্থানের পাশের বাংলা অর্থ ও গল্পের প্রসঙ্গ দেখে পুরো ইংরেজি চাংক মুখে বসিয়ে একটানা পড়ুন।</p>
    <StorySection lesson={lesson} section={lesson.storySections[position]} blank reveal={reveal}/>
    {!reveal?<button type="button" className="lscv-primary" onClick={()=>setReveal(true)} disabled={busy}>বলেছি · উত্তর মিলাই <Eye size={17}/></button>:<>
     <label className="lscv-confirm"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> সব শূন্যস্থানের চাংক জোরে বলেছি ও মিলিয়ে নিয়েছি।</label>

@@ -105,3 +105,7 @@
 .ls2-starter{border-top:1px solid #d4e6e0;padding-top:9px;font-size:.85rem}
 .ls2-starter summary{color:#245b53;font-weight:700;cursor:pointer}
 .ls2-starter p{margin-top:8px;color:#294753;font-family:system-ui,sans-serif}
+
+/* Editorial article & inline gloss refinement */
+.ls2-story-paragraph{text-align:left;margin-bottom:4px}
+.ls2-inline-gloss{color:#415968;font-size:.93em;font-weight:400}

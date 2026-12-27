@@ -1,4 +1,20 @@
 import days from './contextVocabularyData.json';
+import narratives from './articleNarratives.json';
+
+// Keep the existing catalog, item IDs, examples, timer and server progress
+// unchanged. The reading passage and oral cloze share the same narrative.
+const lessons = days.map((lesson,index) => {
+  const article = narratives[index];
+  if (article?.day !== lesson.day || article.paragraphs?.length !== lesson.storySections.length) return lesson;
+  return {...lesson,articleTitle:article.title,
+    storySections:lesson.storySections.map((section,i)=>({
+      ...section,narrative:article.paragraphs[i],
+      // Day 6 has a legacy 31st catalog entry required by the existing RPC.
+      // Keep its recall exercise, without adding it to the 30-chunk article.
+      recallExtra:section.indices.filter(itemIndex=>itemIndex>=30 && !new RegExp(`\\[\\[${itemIndex}(?:\\||\\]\\])`).test(article.paragraphs[i]))
+    }))
+  };
+});
 
 export const CV_STEP_LABELS = [
   'গল্পে চাংক শিখুন · বাংলা থেকে ইংরেজি ও অর্থ নির্বাচন',
@@ -12,7 +28,7 @@ export const CV_STEP_LABELS = [
 ];
 
 export function vocabularyDay(day) {
-  return days[Number(day)-1] || null;
+  return lessons[Number(day)-1] || null;
 }
 
 export function vocabularyQuestion(lesson, id, round) {
