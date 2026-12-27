@@ -45,10 +45,16 @@ textarea {
   margin: 0;
 }
 
+/* Keep the existing reset outside Chambers. Inside the dashboard the
+   type selectors must have lower specificity than Tailwind's bg-* utilities,
+   otherwise selected/primary buttons become white with white labels. */
 button,
-[type="button"],
-[type="reset"],
-[type="submit"] {
+[type="button"]:not(:where(.lex-dashboard *)),
+[type="reset"]:not(:where(.lex-dashboard *)),
+[type="submit"]:not(:where(.lex-dashboard *)),
+:where(.lex-dashboard [type="button"]),
+:where(.lex-dashboard [type="reset"]),
+:where(.lex-dashboard [type="submit"]) {
   -webkit-appearance: button;
   appearance: button;
   background-color: transparent;
@@ -1593,7 +1599,8 @@ textarea:focus-visible {
 .lex-dashboard .lex-finance-stat-grid > div p:nth-child(2) { min-width: 0; max-width: 100%; overflow-wrap: anywhere; word-break: break-word; font-size: clamp(19px, 2vw, 27px); font-weight: 800; letter-spacing: -.04em; }
 .lex-dashboard .lex-finance-amount { display: block; max-width: 100%; min-width: 0; overflow-wrap: anywhere; word-break: break-word; font-variant-numeric: tabular-nums; }
 .lex-dashboard .lex-finance-paid-note { display: inline-block; max-width: 100%; width: fit-content; white-space: normal; overflow-wrap: anywhere; word-break: break-word; line-height: 1.45; }
-.lex-dashboard .lex-finance-stat-grid > div p:last-child { font-size: 9px; }
+/* Only supporting notes, never the amount in a two-line card. */
+.lex-dashboard .lex-finance-stat-grid > div > p:last-child:not(:nth-child(2)) { font-size: 9px; }
 .lex-dashboard .lex-ledger-panel { border: 1px solid #e2e9f3; border-radius: 16px; box-shadow: 0 7px 24px rgba(27,47,83,.045); }
 .lex-dashboard .lex-ledger-table { border-collapse: separate; border-spacing: 0; }
 .lex-dashboard .lex-ledger-table thead th { padding: 15px 14px; border-bottom: 1px solid #e7edf5; color: #738097; background: #f7f9fc; font-size: 9px; }
@@ -2782,5 +2789,249 @@ textarea:focus-visible {
     min-height: 44px;
     padding: 9px 8px;
     font-size: 11px;
+  }
+}
+
+/* Chambers-only repair: keep the existing navy/gold dashboard, without
+   changing the public website, LexSpeak, LexExam or print layout. */
+@media screen {
+  .lex-dashboard > .flex-1 { min-width: 0; min-height: 0; }
+
+  .lex-dashboard .lex-finance-header > div:last-child {
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .lex-dashboard .lex-finance-header button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    gap: 7px;
+    min-height: 40px;
+    padding: 8px 13px;
+    font-size: 12px;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+  .lex-dashboard .lex-finance-header button.bg-slate-900:hover {
+    background: #243c72;
+    color: #fff;
+  }
+  .lex-dashboard .lex-finance-filter-panel {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(240px, 1fr);
+    align-items: end;
+  }
+  .lex-dashboard .lex-finance-filter-panel > div:last-child {
+    display: flex;
+    align-items: end;
+    gap: 6px;
+  }
+  .lex-dashboard .lex-finance-filter-panel > div:last-child > button {
+    min-width: 0;
+    padding: 8px 9px;
+    line-height: 1.25;
+    white-space: nowrap;
+    font-size: 11px;
+  }
+  .lex-dashboard .lex-finance-filter-panel > div:last-child > button:last-child {
+    flex: 0 0 39px;
+    width: 39px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+  }
+  .lex-dashboard .lex-finance-filter-panel label {
+    font-size: 10px;
+    color: #53637a;
+  }
+  .lex-dashboard .lex-finance-filter-panel input,
+  .lex-dashboard .lex-finance-filter-panel select {
+    font-size: 13px;
+  }
+  .lex-dashboard .lex-finance-stat-grid > div p:nth-child(2) {
+    line-height: 1.25;
+    font-size: clamp(20px, 2vw, 27px);
+    font-variant-numeric: tabular-nums;
+  }
+  .lex-dashboard .lex-finance-stat-grid > .bg-slate-900 p:first-child {
+    color: #edd29a;
+  }
+  .lex-dashboard .lex-finance-stat-grid > .bg-slate-900 > p.text-gray-400 {
+    color: #cbd5e1;
+  }
+  .lex-dashboard .lex-ledger-panel {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .lex-dashboard .lex-ledger-table tbody td:last-child {
+    display: table-cell;
+    white-space: nowrap;
+    text-align: center;
+  }
+  .lex-dashboard .lex-ledger-table tbody td:last-child > button {
+    display: inline-flex;
+    vertical-align: middle;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+  }
+  .lex-dashboard .lex-ledger-table tbody td:last-child > button + button {
+    margin-left: 4px;
+  }
+
+  /* Transaction modal: explicit selected colours complement the reset fix. */
+  .lex-dashboard .lex-finance-entry-body > .flex:first-child {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .lex-dashboard .lex-finance-entry-body > .flex:first-child > button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 42px;
+    padding: 9px 12px;
+    border: 1px solid #dce4ee;
+    border-radius: 10px;
+    font-size: 14px;
+    line-height: 1.3;
+    font-weight: 700;
+  }
+  .lex-dashboard .lex-finance-entry-body > .flex:first-child > button.bg-green-600 {
+    color: #fff;
+    background: #15803d;
+    border-color: #15803d;
+  }
+  .lex-dashboard .lex-finance-entry-body > .flex:first-child > button.bg-red-600 {
+    color: #fff;
+    background: #b91c1c;
+    border-color: #b91c1c;
+  }
+  .lex-dashboard .lex-finance-entry-body > .flex:first-child > button.bg-gray-100 {
+    color: #334155;
+    background: #f1f5f9;
+  }
+  .lex-dashboard .lex-finance-entry-body > .flex:first-child > button.bg-gray-100:hover {
+    background: #e2e8f0;
+  }
+  .lex-dashboard .lex-finance-entry-modal {
+    width: min(100%, 32rem);
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+  }
+  .lex-dashboard .lex-finance-entry-body select {
+    width: 100%;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid #dce4ef;
+    border-radius: 10px;
+    background: #fff;
+    color: #172033;
+    font-size: 13px;
+  }
+  .lex-dashboard .lex-finance-entry-body select:focus {
+    border-color: #7895df;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(59,130,246,.09);
+  }
+  .lex-dashboard .lex-finance-entry-body select:disabled {
+    background: #f1f5f9;
+    color: #64748b;
+  }
+  .lex-dashboard .lex-finance-entry-body .lex-form-field > label {
+    font-size: 12px;
+    color: #475569;
+  }
+  .lex-dashboard .lex-finance-entry-footer button {
+    font-size: 12px;
+    line-height: 1.3;
+  }
+  .lex-dashboard .lex-finance-entry-footer button svg,
+  .lex-dashboard .lex-finance-header button svg {
+    flex: 0 0 auto;
+  }
+}
+@media screen and (min-width: 768px) {
+  .lex-dashboard .lex-mobile-topbar { display: none; }
+}
+@media screen and (min-width: 768px) and (max-width: 1260px) {
+  .lex-dashboard .lex-finance-header {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .lex-dashboard .lex-finance-filter-panel {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lex-dashboard .lex-finance-filter-panel > div:last-child {
+    grid-column: 1 / -1;
+  }
+  .lex-dashboard .lex-finance-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media screen and (max-width: 767px) {
+  .lex-dashboard .lex-finance-header > div:last-child {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .lex-dashboard .lex-finance-header button {
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    padding: 8px 5px;
+    gap: 4px;
+    font-size: 11px;
+    white-space: normal;
+    text-align: center;
+  }
+  .lex-dashboard .lex-finance-header button svg { width: 15px; height: 15px; }
+  .lex-dashboard .lex-finance-filter-panel {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px;
+  }
+  .lex-dashboard .lex-finance-filter-panel > div:last-child {
+    grid-column: 1 / -1;
+  }
+  .lex-dashboard .lex-finance-filter-panel input,
+  .lex-dashboard .lex-finance-filter-panel select,
+  .lex-dashboard .lex-finance-entry-body input,
+  .lex-dashboard .lex-finance-entry-body select {
+    font-size: 16px;
+    min-height: 44px;
+  }
+  .lex-dashboard .lex-finance-stat-grid { gap: 9px; }
+  .lex-dashboard .lex-finance-stat-grid > div p:nth-child(2) {
+    font-size: clamp(17px, 4.4vw, 22px);
+  }
+  .lex-dashboard .lex-finance-entry-modal {
+    max-height: calc(100vh - 16px);
+    max-height: calc(100dvh - 16px);
+  }
+  .lex-dashboard .lex-case-entry-modal,
+  .lex-dashboard .lex-update-modal {
+    max-width: 100%;
+    min-width: 0;
+  }
+  .lex-dashboard .lex-case-entry-footer {
+    flex-wrap: wrap;
+  }
+  .lex-dashboard .lex-case-entry-footer button {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding: 9px 10px;
+  }
+}
+@media screen and (max-width: 400px) {
+  .lex-dashboard .lex-finance-filter-panel {
+    grid-template-columns: minmax(0, 1fr) !important;
   }
 }
