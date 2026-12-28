@@ -5,6 +5,7 @@ import {stopAudio} from './audioSession';
 import {audioEvidence} from './recording';
 import VoiceAnswer from './VoiceAnswer';
 import {practicePatterns} from './patternPractice';
+import {storyContent} from './lessonStoryContent';
 import {FocusBlock} from './FocusedLesson';
 import './patternShadowing.css';
 
@@ -82,7 +83,7 @@ export default function PatternShadowing({day,speak,onStatus,current=true}){
  };
  return <section className="sps-panel" aria-label="আজকের প্যাটার্ন শ্যাডোয়িং">
   <header className="sps-head"><div className="sps-heading"><span className="sps-icon"><Headphones size={23}/></span><div><h3>আজকের প্যাটার্ন শ্যাডোয়িং</h3><p>দিন {bn(day)} · {bn(snapshot.groups.length)}টি প্যাটার্ন · প্রতিটিতে ৩টি বাক্য</p></div></div><span className={'sps-status '+(snapshot.ready?'done':'')}>{snapshot.ready?<CheckCircle2 size={16}/>:<Lock size={14}/>} {current?(snapshot.ready?'সম্পন্ন':'বাধ্যতামূলক'):'পুনরালোচনা'}</span></header>
-  {current&&<><div className="sps-progress"><span>সম্পন্ন বাক্য</span><strong>{bn(snapshot.done)}/{bn(snapshot.total)}</strong><progress value={snapshot.done} max={snapshot.total}/></div><p className="sps-help">আজকের প্রথম ধাপে শেখা প্যাটার্নগুলোই এখানে আছে। একটি বাক্য শেষ হলে পরেরটি নিজে খুলবে।</p></>}
+  {current&&<><div className="sps-progress"><span>সম্পন্ন বাক্য</span><strong>{bn(snapshot.done)}/{bn(snapshot.total)}</strong><progress value={snapshot.done} max={snapshot.total}/></div><p className="sps-help">“{storyContent(day)?.title || 'আজকের গল্প'}” পাঠের চাংকের পর আজ শেখা প্যাটার্নের নির্ধারিত তিনটি করে বাক্য শুনে বলুন। একটি বাক্য শেষ হলে পরেরটি নিজে খুলবে।</p></>}
   {snapshot.groups.map((g,i)=>{
    const gd=countDone(g,snapshot.stages)===3;
    if(!current)return <details className="lf-extra" key={g.id}><summary>{g.title}</summary>{g.examples.map(r=><div className="sps-example" key={r.id}>{rowModel(r,false)}</div>)}</details>;

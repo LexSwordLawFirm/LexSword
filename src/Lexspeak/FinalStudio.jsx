@@ -80,13 +80,13 @@ function Revision({ctx,scenes,book,play}) {
   // Keep today's Studio learning separate from the spaced-revision system.
   // The general teaching builder intentionally recycles older material.
   const todayOnly=items=>(items||[]).filter(item=>item&&Number(item.day??day)===Number(day));
-  const words=unique([...l.rows,...todayOnly(course.words)],r=>r.word.toLowerCase()+'|'+r.meaning).map(r=>[r.word,r.meaning]);
-  const examples=unique([...l.rows,...todayOnly(course.examples)],r=>r.en.trim().toLowerCase());
+  const words=unique([...(course.story?.rows||[]),...l.rows,...todayOnly(course.words)],r=>r.word.toLowerCase()+'|'+r.meaning).map(r=>[r.word,r.meaning]);
+  const examples=unique([...(course.story?.rows||[]),...l.rows,...todayOnly(course.examples)],r=>r.en.trim().toLowerCase());
   const extra=strings([l.cue,l.partner,l.model,course.scene?.reply,course.scene?.follow,course.scene?.close,...(Array.isArray(l.chunks)?l.chunks.filter(t=>!l.patterns.includes(t)):[])]);
   const material=ctx.materialState?.data?ctx.material:dailyMaterial(day,{day,scenes:scenes.map((s,i)=>({...s,meanings:s.gaps,dialogue:book?.dialogs?.[i]?.dialog}))});
   return <div className="st-revision">
     <DailyPatternPractice day={day} step={7} speak={speak} material={material} sceneSpeak={ctx.sceneSpeak||play}/>
-    <section className="st-card"><h4>শেখা বাক্য ও উদাহরণ</h4><div className="st-list">{examples.map(r=><Line key={r.en} text={r.en} meaning={r.bn} play={speak}/>)}</div></section>
+    <section className="st-card"><h4>আজকের গল্প ও শেখা প্যাটার্নের বাক্য</h4><div className="st-list">{examples.map(r=><Line key={r.en} text={r.en} meaning={r.bn} play={speak}/>)}</div></section>
     <section className="st-card"><h4>শেখা শব্দ</h4><Words items={words} play={speak}/></section>
     <section className="st-card"><h4>ব্যবহারের পার্থক্য ও কথোপকথন</h4>{course.contrast&&<><Line text={course.contrast[0]} play={speak}/><Line text={course.contrast[1]} play={speak}/><p>{course.contrast[2]}</p></>}
       {course.dialogue.map((d,i)=><div key={i} className="st-dialog-section"><h5>{d.role||'সংলাপ'}</h5><Dialog lines={d.lines} play={speak}/>{d.model&&<Line text={d.model} play={speak}/>}</div>)}
@@ -146,14 +146,14 @@ function StudioFlow({ctx,scope,mastery,scenes,book,speed,current,onStatus}) {
   return <section className="ls-studio" aria-label="আজকের স্পিকিং স্টুডিও">
     <header className="st-header"><div><h2>স্পিকিং স্টুডিও</h2><p>দিন {day} · {l.title}</p></div><div className="st-target"><Mic size={20}/><strong>{minimum/60} মিনিট</strong><span>ন্যূনতম বক্তব্য</span></div></header>
     {!current&&<p className="st-success"><Check size={18}/> এই দিনটি আগে সম্পন্ন হয়েছে। এখন পুরো স্টুডিও আবার চর্চা করুন; আগের ফলাফল ও কোর্সের অগ্রগতি অপরিবর্তিত থাকবে।</p>}
-    <LearningGuide title="স্টুডিও কীভাবে সম্পন্ন করবেন" steps={["দিনের শেখা সব ভাষা পড়ুন; ‘সব লুকান’ চাপুন।", "আজকের অন্তত তিনটি মূল শব্দ ব্যবহার করে নোট ছাড়া অন্তত "+minimum/60+" মিনিট স্বাভাবিকভাবে বলুন এবং পুরো রেকর্ড শুনুন। তারপর নিজের বক্তব্যের সংক্ষিপ্ত ইংরেজি লিখিত রূপ দিন।","চারটি মানদণ্ডে নিজেকে ১–৫ নম্বর দিন।","ভূমিকা A ও B-তে নির্দিষ্ট সময়ে কথা বলুন; অন্য পক্ষের অডিও শুনুন। শেষে পুরো সংলাপ লুকিয়ে একবার রেকর্ড করে শুনুন।"]} unlock={current?"স্বমূল্যায়নে ১২/২০, সময়ভিত্তিক A/B কথোপকথন এবং সম্পূর্ণ সংলাপের রেকর্ড যাচাই হলে দিন সম্পন্ন হবে।":"পুনর্চর্চা এই সেশনে সম্পন্ন হবে; আগের কোর্স অগ্রগতি অপরিবর্তিত থাকবে।"} benefit="নোট ছাড়া কথা বলার দক্ষতা ও বাস্তব কথোপকথনের আত্মবিশ্বাস বাড়ে।"/>
+    <LearningGuide title="স্টুডিও কীভাবে সম্পন্ন করবেন" steps={["দিনের শেখা সব ভাষা পড়ুন; ‘সব লুকান’ চাপুন।", "আজকের গল্পের বিষয়, চাংক, প্যাটার্ন ও অন্তত তিনটি নির্ধারিত মূল শব্দ ব্যবহার করে নোট ছাড়া অন্তত "+minimum/60+" মিনিট স্বাভাবিকভাবে বলুন এবং পুরো রেকর্ড শুনুন। তারপর নিজের বক্তব্যের সংক্ষিপ্ত ইংরেজি লিখিত রূপ দিন।","চারটি মানদণ্ডে নিজেকে ১–৫ নম্বর দিন।","ভূমিকা A ও B-তে নির্দিষ্ট সময়ে কথা বলুন; অন্য পক্ষের অডিও শুনুন। শেষে পুরো সংলাপ লুকিয়ে একবার রেকর্ড করে শুনুন।"]} unlock={current?"স্বমূল্যায়নে ১২/২০, সময়ভিত্তিক A/B কথোপকথন এবং সম্পূর্ণ সংলাপের রেকর্ড যাচাই হলে দিন সম্পন্ন হবে।":"পুনর্চর্চা এই সেশনে সম্পন্ন হবে; আগের কোর্স অগ্রগতি অপরিবর্তিত থাকবে।"} benefit="নোট ছাড়া কথা বলার দক্ষতা ও বাস্তব কথোপকথনের আত্মবিশ্বাস বাড়ে।"/>
     <ol className="st-steps">{stageNames.map((name,i)=><li key={name} data-done={stage>i} data-active={stage===i}><span>{stage>i?<Check size={16}/>:i+1}</span>{name}</li>)}</ol>
     <div className="st-revision-head"><div><h3><BookOpen size={21}/> দিনের পূর্ণ রিভিশন</h3>{hidden&&<p>রিভিশনের সব লেখা লুকানো আছে।</p>}</div><button type="button" className="st-secondary" disabled={active||busy} aria-expanded={!hidden} onClick={()=>{stopAudio();setHidden(h=>!h);}}>{hidden?<Eye size={18}/>:<EyeOff size={18}/>} {hidden?'সব দেখুন':'সব লুকান'}</button></div>
     {!hidden&&<><Revision ctx={ctx} scenes={state?.scenes||scenes||[]} book={state?.book||book} play={play}/><button type="button" className="st-primary" disabled={active||busy} onClick={()=>{stopAudio();setHidden(true);}}><EyeOff size={18}/> পড়া শেষ</button></>}
     {error&&<div className="m4-warning" role="alert">{error} <button type="button" className="st-secondary" onClick={()=>send()} disabled={busy||active}>আবার লোড</button></div>}
     {audio.error&&!hidden&&<p className="st-note">{audio.error} <button type="button" className="fp-link" onClick={audio.reload}>অডিও রিলোড</button></p>}
     {busy&&<p role="status" className="st-note">স্টুডিওর অগ্রগতি সেভ / লোড হচ্ছে…</p>}
-    {state&&stage===0&&<article className="st-card st-action"><h3>নিজের বক্তব্য রেকর্ড করুন</h3><p>মুখস্থ পড়ার পরিবর্তে নোট ছাড়া নিজের নতুন বাক্য তৈরি করুন।</p>
+    {state&&stage===0&&<article className="st-card st-action"><h3>নিজের বক্তব্য রেকর্ড করুন</h3><p>আজকের “{ctx.course.story?.title || l.title}” গল্পের মূল ঘটনা, শিক্ষা ও আপনার অভিজ্ঞতা নিয়ে নোট ছাড়া বলুন। আজকের চাংক, শেখা প্যাটার্ন এবং নির্ধারিত মূল শব্দ ব্যবহার করুন।</p>
       {!hidden&&<p className="st-note">প্রথমে রিভিশন পড়ে ‘সব লুকান’ চাপুন। তারপর রেকর্ড শুরু হবে।</p>}<div hidden={!hidden}><StudioRecorder minimum={minimum} maximum={minimum+60} requireText core={l.rows.map(r=>r.word)} minWords={speechWords} busy={busy} onActivity={setActive} onPass={ev=>send({task:'speech',notesHidden:true,...ev})}/></div>
       <small>রেকর্ডের সংকুচিত শব্দ-নমুনা সার্ভারে সময় ও শব্দের উপস্থিতি যাচাইয়ের জন্য পাঠানো হয়; মূল অডিও ডাটাবেজে রাখা হয় না।</small>
     </article>}

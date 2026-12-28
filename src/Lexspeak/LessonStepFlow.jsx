@@ -22,6 +22,7 @@ import AppliedEnglish from './AppliedEnglish';
 import VoiceAnswer from './VoiceAnswer';
 import ContextVocabulary from './ContextVocabulary';
 import { vocabularyDay } from './contextVocabulary';
+import { storyQuestionBank } from './lessonStoryContent';
 import './modernLesson.css';
 import DailyRecallCards from './DailyRecallCards';
 import PatternShadowing, {StepCompletionChecklist} from './PatternShadowing';
@@ -347,18 +348,19 @@ export default function LessonStepFlow({
   };
   // Never reinterpret saved numeric options using a different question order.
   const upgraded = f.edition === EDITION || (!f.edition && edition === EDITION && Object.keys(f).length === 0);
+  // Do not reinterpret an older student's existing numeric answers. New
+  // attempts (including retries) use the article-aligned content.
+  const storyBank = !review && (f.storyBank === 1 || (!f.storyBank && !Object.keys(f.a || {}).length));
   const questions = React.useMemo(() => {
     if (review) return upgraded ? masterySet(review.days, review.type) : reviewFor(review.days, review.type);
-    if (step === 1) return upgraded ? recallSet(day) : recallFor(day);
-    if (step === 4) return upgraded ? choiceSet(day) : l.choices;
-    if (step === 6) return upgraded ? dailyQuiz(day) : l.quiz;
-    return null;
-  }, [upgraded, day, step, review, l.choices, l.quiz]);
+    const bank = step === 1 ? (upgraded ? recallSet(day) : recallFor(day)) : step === 4 ? (upgraded ? choiceSet(day) : l.choices) : step === 6 ? (upgraded ? dailyQuiz(day) : l.quiz) : null;
+    return bank && storyBank ? storyQuestionBank(bank, day, step, l) : bank;
+  }, [upgraded, day, step, review, l.choices, l.quiz, storyBank]);
   const change = (patch) => {
     if (at.current !== step || !live.current || busy) return;
     const next = {
       ...latest.current,
-      [step]: { ...latest.current[step], ...patch, ...(questions && upgraded ? { edition: EDITION } : {}) },
+      [step]: { ...latest.current[step], ...patch, ...(questions && upgraded ? { edition: EDITION } : {}), ...(questions && storyBank ? {storyBank:1} : {}) },
     };
     if (learning) next[step].a = listenFlags(next[step].a, rows);
     latest.current = next;
@@ -467,7 +469,7 @@ export default function LessonStepFlow({
   };
   const reviewName = review?.type === 'month' ? 'মাসিক' : 'সাপ্তাহিক';
   const again = () => {
-    change({ a: {}, ...Object.fromEntries(questions.map((q, i) => ['heard' + i, false])) });
+    change({ a: {}, ...(!review ? {storyBank:1} : {}), ...Object.fromEntries(questions.map((q, i) => ['heard' + i, false])) });
     panel.current?.scrollIntoView({ block: 'start' });
   };
   const proceed = async () => {

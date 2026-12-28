@@ -102,7 +102,8 @@ export function ExtraGap({ ctx, f, change }) {
 }
 export function SpokenTest({ ctx, f, change, review }) {
   const { day, l, course, speak } = ctx;
-  const cue = review ? l.cue : course.scene.follow;
+  const storyTask = !review && course.story?.prompts?.[2];
+  const cue = review ? l.cue : storyTask?.question || course.scene.follow;
   const min = writingTarget(day).minWords;
   return (
     <details className="fp">
@@ -114,12 +115,12 @@ export function SpokenTest({ ctx, f, change, review }) {
           ? "প্রশ্ন শুনে নিজের ভাষায় উত্তর দিন; আরেক দিনের একটি শব্দ জুড়ুন।"
           : "প্রশ্ন শুনে নোট ছাড়া নিজের ভাষায় উত্তর দিয়ে কথোপকথন চালিয়ে যান।",
           "নমুনা শুনে তিনটি মানদণ্ডে নিজেকে যাচাই করুন।"]} unlock="এটি কুইজের পাস নম্বরে যোগ হয় না।" benefit="তাৎক্ষণিক ইংরেজি উত্তর দেওয়ার অনুশীলন হয়।"/>
-        {!review && <p>{course.scene.reply}</p>}
+        {!review && <p>{storyTask ? 'আজকের গল্প: '+course.story.title+' · শেখা চাংক ও প্যাটার্ন দিয়ে উত্তর দিন।' : course.scene.reply}</p>}
         <Hear text={cue} speak={speak} />
         <VoiceAnswer value={f.spontaneous} min={min} minUnique={writingTarget(day).minUnique} minSentences={writingTarget(day).minSentences} onChange={(v) => change({ spontaneous: v })} />
         <details>
           <summary>নমুনা ও মূল্যায়ন</summary>
-          <Hear text={review ? course.scene.reply : course.scene.close} speak={speak} />
+          <Hear text={review ? course.scene.reply : storyTask?.starter || course.scene.close} speak={speak} />
           {['সরাসরি উত্তর দিয়েছি', 'একটি নির্দিষ্ট তথ্য দিয়েছি', 'দীর্ঘ বিরতি ছাড়া বলেছি'].map((t, i) => (
             <label key={i} className="fp-check">
               <input

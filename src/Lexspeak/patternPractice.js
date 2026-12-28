@@ -3,6 +3,7 @@ import {LESSONS} from './lexspeakCurriculum.js';
 import {patternLesson} from './patternLearning.js';
 import {patternsForDay} from './patternLibrary.js';
 import {supplementalExamples} from './patternPracticeExamples.js';
+import {storyPatternContext} from './lessonStoryContent.js';
 
 // Each family has a situation and a specific contrast/error to notice.
 const families = `
@@ -554,7 +555,7 @@ export function practicePatterns(day) {
   if(cache.has(day))return cache.get(day);
   const l=LESSONS[day-1];if(!l)return [];
   const groups=patternLesson(day).groups;
-  const result=patternsForDay(day).map(p=>{
+  const result=patternsForDay(day).map((p, patternIndex)=>{
     const core=/^core-\d+-(\d+)$/.exec(p.id);
     let all,trigger,formula,smartTip;
     if(core){
@@ -624,7 +625,7 @@ export function practicePatterns(day) {
     const enrichedExamples=examples.map((row,index)=>({...row,situation:makeExampleSituation(p,row,index,l,lessonStory)}));
     const enrichedGapRows=gapRows.map((row,index)=>({...row,situation:enrichedExamples[index]?.situation||lessonStory.scenes[index%3]}));
     const enrichedDrills=drillWords.map((row,index)=>({...row,situation:lessonStory.scenes[index%3]}));
-    return {...p,introduction:lessonStory.intro,situations:lessonStory.scenes,
+    return {...p,introduction:storyPatternContext(day,patternIndex,lessonStory.intro),situations:lessonStory.scenes,
       trigger:easy(o.trigger||trigger),formula:o.formula||formula,smartTip:easy(o.smartTip||smartTip),
       examples:enrichedExamples,gapRows:enrichedGapRows,drillWords:enrichedDrills,drillFrame:frame,
       displayPattern:core?p.pattern.replace(/\s*\(on the phone\)/i,''):(o.formula||simpleFormula(p.pattern))};

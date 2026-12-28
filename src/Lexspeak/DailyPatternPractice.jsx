@@ -2,6 +2,7 @@ import {GrammarField} from "./GrammarField";
 import React,{useMemo,useState} from 'react';
 import {Volume2} from 'lucide-react';
 import {practicePatterns} from './patternPractice';
+import {storyPatternContext} from './lessonStoryContent';
 import {patternListeningLayout,requiredForPattern} from './patternListeningLayout';
 import VoiceAnswer from './VoiceAnswer';
 import { audioEvidence } from './recording';
@@ -214,6 +215,7 @@ export function DailyPatternPractice({day,step,speak,compact=false,material=[],s
     </details> : <SituationPatternLessons material={material} speak={sceneSpeak||speak} compact={compact}/>}
     <div className="dpp-grid">{patterns.map((p,i)=>{
       const body=<>
+        <p>{storyPatternContext(day,i,'')}</p>
         {[5,11].includes(step)&&p.formula!==p.displayPattern&&<p className="dpp-frame">{p.formula}</p>}
         {(step===7||step===8)?<>{p.examples.map(r=><Example key={r.example} row={r} speak={speak}/>)}{step===7&&<div className="dpp-chunks">{patternListeningLayout(p).drills.map(({row:r,showExample})=><div key={r.example} className="dpp-exercise"><b lang="en">{r.chunk}</b><PatternHear text={r.chunk} speak={speak}/>{showExample&&<Example row={r} speak={speak}/>}</div>)}</div>}</>:step===9?<>{p.drillWords.map(r=><div key={r.example} className="dpp-exercise"><b lang="en">{r.chunk}</b><PatternHear text={r.chunk} speak={speak}/><Example row={r} speak={speak}/></div>)}</>:
         (step===3?p.gapRows:[5,11].includes(step)?p.drillWords:p.examples).map((r,j)=>step===1?<Recall key={r.example} {...{r,speak}}/>:step===2?<Shadow key={r.example} {...{r,speak}}/>:step===3?<Gap key={r.example} {...{r,speak}}/>:[5,11].includes(step)?<Write key={r.example} {...{r,speak}}/>:step===10?<div key={r.example} className="dpp-exercise"><p>{r.example.endsWith("?")?"A-এর প্রশ্ন শুনুন; B হয়ে উত্তর বলুন।":"A-এর বক্তব্য শুনুন; B হয়ে প্রাসঙ্গিক প্রতিক্রিয়া বলুন।"}</p><Shadow r={r} speak={speak}/></div>:<Choice key={r.example} {...{r,all:all.filter(v=>v.patternId===p.id),i:i*3+j,step,speak}}/>)}

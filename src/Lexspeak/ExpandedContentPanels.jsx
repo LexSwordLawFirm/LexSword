@@ -1,18 +1,28 @@
 import React, { useMemo, useState } from 'react';
 import { Volume2, Search, ChevronDown, BookOpen } from 'lucide-react';
-import { readingPassageFor } from './readingPassages';
+import { storyContent } from './lessonStoryContent';
+import { LESSONS } from './lexspeakCurriculum';
+import { StorySection } from './OralChunkPractice';
 import { searchPatterns } from './patternLibrary';
 import { searchVocabulary, VOCABULARY_COUNT, VOCABULARY_TOTAL_COUNT } from './vocabularyMaster';
 
 export function DailyReading({ day, speak }) {
-  const passage = useMemo(() => readingPassageFor(day), [day]);
+  const passage = useMemo(() => {
+    const story = storyContent(day);
+    const lesson = LESSONS[day-1];
+    if (!story || !lesson) return null;
+    return {title:story.title,level:lesson.level,objective:lesson.objective,
+      lesson:story.lesson,readAloud:story.rows.map(r=>r.en),
+      questions:story.prompts.map(g=>({question:g.question,answer:g.starter}))};
+  }, [day]);
   if (!passage) return null;
   return <details className="ls-step-panel ls-reading-panel">
     <summary className="flex items-center gap-2"><BookOpen size={18}/> আজকের Reading · Day {day}</summary>
     <div className="mt-3 space-y-3">
       <div className="flex items-start justify-between gap-3"><div><b>{passage.title}</b><p className="text-sm text-slate-500">{passage.level} · {passage.objective}</p></div>
         <button className="ls-secondary" type="button" onClick={()=>speak?.(passage.readAloud)}><Volume2 size={16}/> শুনুন</button></div>
-      <p className="leading-8" lang="en">{passage.passage}</p>
+      {passage.lesson.storySections.map((section,i)=><StorySection key={i} lesson={passage.lesson} section={section}/>)}
+      <small>শুনুন বাটনে গল্পে শেখা চাংকের ইংরেজি উদাহরণগুলো শোনা যাবে।</small>
       <div className="grid gap-2">{passage.questions.map((q,i)=><details key={i} className="rounded-lg border p-3"><summary>{i+1}. {q.question}</summary><p className="mt-2 text-sm text-slate-600">Model guide: {q.answer}</p></details>)}</div>
       <small className="text-slate-500">প্রথমে নিজে পড়ুন, তারপর অডিও শুনুন। শেষে প্রশ্নগুলোর উত্তর নিজের ভাষায় বলুন।</small>
     </div>

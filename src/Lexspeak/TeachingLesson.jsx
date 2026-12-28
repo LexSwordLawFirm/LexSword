@@ -307,7 +307,9 @@ export default function TeachingLesson({ ctx }) {
     ? course.contrast : null;
   const stageTop = React.useRef(null);
   const challenge = course.scene;
-  const extraExamples = React.useMemo(() => additionalPreparationExamples(course.examples, l.rows, practicePatterns(day)), [day, l, course]);
+  const story = course.story;
+  const storyTasks = story?.prompts || [];
+  const extraExamples = story?.rows || additionalPreparationExamples(course.examples, l.rows, practicePatterns(day));
   return (
     <details className="fp fp-study" open={initiallyOpen.current}>
       <summary>
@@ -350,7 +352,7 @@ export default function TeachingLesson({ ctx }) {
             </>
           ) : index === 1 ? (
             <>
-              {extraExamples.length > 0 && <p>অতিরিক্ত উদাহরণ ও আগের পাঠের বাক্য শুনুন।</p>}
+              {extraExamples.length > 0 && <p>আজকের গল্পের চাংকগুলোর বাস্তব ইংরেজি উদাহরণ শুনুন।</p>}
               {extraExamples.map((r, i) => (
                 <div key={i}>
                   <small>
@@ -367,8 +369,8 @@ export default function TeachingLesson({ ctx }) {
             </>
           ) : index === 2 ? (
             <>
-              <p>আজকের প্রথম ১০টি শব্দই স্টুডিওতে লাগবে।</p>
-              {course.words.map((r) => (
+              <p>আজকের গল্পের চাংকগুলো মনে করুন। পাশাপাশি মূল প্যাটার্নের শব্দও স্টুডিওর নির্ধারিত চর্চায় লাগবে।</p>
+              {(story?.rows || course.words).map((r) => (
                 <div key={r.word}>
                   <Hear text={r.word} speak={speak} /> {r.meaning} · দিন {r.day}
                   <p>{r.en}</p>
@@ -385,7 +387,7 @@ export default function TeachingLesson({ ctx }) {
             <>
               <p>A শুনুন। B-এর জায়গায় নিজে বলুন। শেষে B-এর উত্তর মিলিয়ে নিন।</p>
               {day > 120 && <small>এই পাঠের ঘটনা, শুনানি ও চুক্তির শর্ত কল্পিত।</small>}
-              {course.dialogue.map(({ source, lines, role, model }) => (
+              {(storyTasks.length ? course.dialogue.map((d,i)=>({...d,role:story.title+" · "+(i+1),lines:d.lines.map((_,j)=>{const g=storyTasks[(i*2+Math.floor(j/2))%storyTasks.length];return j%2?g.starter:g.question;}),model:storyTasks[(i*2+Math.floor(d.lines.length/2))%storyTasks.length].starter})) : course.dialogue).map(({ source, lines, role, model }) => (
                 <div className="fp-chat" key={role || source}>
                   <b>
                     দিন {source} · {role || lessonAt(source).title}
@@ -410,18 +412,18 @@ export default function TeachingLesson({ ctx }) {
             </>
           ) : index === 5 ? (
             <>
-              <Hear text={l.cue} speak={speak} />
-              <p>নমুনা না দেখে নিজের তথ্য দিয়ে উত্তর দিন।</p>
+              <Hear text={storyTasks[0]?.question || l.cue} speak={speak} />
+              <p>গল্পের চাংক ও আজকের প্যাটার্ন দিয়ে নমুনা না দেখে নিজের তথ্য অনুযায়ী উত্তর দিন।</p>
               <VoiceAnswer min={writingTarget(day).minWords} minUnique={writingTarget(day).minUnique} minSentences={writingTarget(day).minSentences} value={value} onChange={put} />
               <details>
                 <summary>নমুনা</summary>
-                <p>{challenge.reply}</p>
+                <p>{storyTasks[0]?.starter || challenge.reply}</p>
               </details>
             </>
           ) : index === 6 ? (
             <>
               <p>বাংলা দেখে মনে করুন। উত্তর দেওয়ার পর খুলুন।</p>
-              {[l.rows[0], l.rows[6], course.bridge].filter(Boolean).map((r, i) => (
+              {(story?.rows.filter((_,i)=>i%5===0) || [l.rows[0], l.rows[6], course.bridge].filter(Boolean)).map((r, i) => (
                 <details key={i}>
                   <summary>{r.bn}</summary>
                   <Hear text={r.en} speak={speak} />
@@ -430,17 +432,12 @@ export default function TeachingLesson({ ctx }) {
             </>
           ) : (
             <>
-              <p>নতুন দৃশ্য · {l.brief}</p>
-              <Hear text={l.partner} speak={speak} />
-              {course.bridge && (
-                <p>
-                  দিন {day - 1} থেকে “{course.bridge.pattern}” এবং আজকের শেখা সব প্যাটার্ন ব্যবহার করে দুজনের কথা
-                  সাজান।
-                </p>
-              )}
+              <p>গল্পের বাস্তব প্রয়োগ · {story?.title || l.brief}</p>
+              <Hear text={storyTasks.at(-1)?.question || l.partner} speak={speak} />
+              <p>আজকের গল্পের চাংক ও শেখা প্যাটার্ন ব্যবহার করে নিজের কথোপকথন সাজান।</p>
               <details>
                 <summary>একটি সম্ভাব্য উত্তর</summary>
-                <Hear text={l.model} speak={speak} />
+                <Hear text={storyTasks.at(-1)?.starter || l.model} speak={speak} />
               </details>
             </>
           )}

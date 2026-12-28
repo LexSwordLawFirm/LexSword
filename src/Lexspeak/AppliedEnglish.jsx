@@ -567,6 +567,7 @@ function Record({ task: t, ctx, uid, state, send, heard, draft, keep, choose, lo
       {!hidden && t.type === 'talk' && (
         <details>
           <summary>প্রস্তুতি · আজকের মূল শব্দ</summary>
+          {ctx.course.story && <p>গল্প: {ctx.course.story.title} · {ctx.course.story.rows.map(r=>r.word).join(' · ')}</p>}
           <p>{t.mainWords.join(' · ')}</p>
           <p>{practicePatterns(ctx.day).map(p => p.displayPattern).join(' / ')}</p>
         </details>
@@ -791,8 +792,8 @@ function Task({ state, ctx, send, task: t, ...props }) {
           {type === 'write' && (
             <div className="m4-panel">
               <b>{ctx.course.writing[0]}</b>
-              <p>{ctx.course.scene.gist}</p>
-              <p>অন্তত একটি মূল শব্দ ও একটি গঠন ব্যবহার করুন।</p>
+              <p>{ctx.course.writing[1]}</p>
+              <p>গল্পের চাংক ও আজকের গঠন ব্যবহার করুন; নিচের নির্ধারিত মূল শব্দের শর্তও পূরণ করুন।</p>
               <p>{t.mainWords.join(' · ')}</p>
               <p>{l.patterns.join(' / ')}</p>
             </div>

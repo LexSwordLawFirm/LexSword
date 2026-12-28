@@ -1,5 +1,6 @@
 import { LESSONS, targetsFor, normal, recallFor, reviewFor } from './lexspeakCurriculum.js';
 import { conversations, longScene } from './conversationBank.js';
+import { storyContent } from './lessonStoryContent.js';
 
 export const EDITION = 'fluency1';
 export const gaps = [1, 3, 7, 14, 30, 60];
@@ -66,6 +67,8 @@ function writingFor(day, lesson, plan) {
   } else if (day === 3) {
     task = 'Please … এবং Thank you for … গঠন ব্যবহার করে ভদ্রভাবে অনুরোধ ও ধন্যবাদ জানানোর ২–৩টি বাক্য লিখুন।';
   }
+  const story = storyContent(day);
+  if (story) task = 'আজকের “'+story.title+'” গল্পের ঘটনা বা নিজের সমজাতীয় অভিজ্ঞতা নিয়ে লিখুন। আজকের প্যাটার্ন ('+patterns+') ও গল্পের চাংক ব্যবহার করুন। ভাবনার সূত্র: '+story.prompts[0].question;
   return [base[0], task, base[2]];
 }
 
@@ -126,6 +129,7 @@ export function getTeachingLesson(day) {
     dialogue,
     examples,
     words,
+    story: storyContent(day),
     writing: writingFor(day, l, plan),
     contrast: connections[[1,11,32,37,64,74,91,107,134,84,165,177].indexOf(day)] || null,
     bridge: day === 1 ? null : anchor.rows[day % 10],
