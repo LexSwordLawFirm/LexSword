@@ -1,0 +1,88 @@
+/* Recall only. Do not alter the chamber dashboard or other lesson steps. */
+.ls3-app .ls-recall-view,
+.ls3-app .ls-recall-view :is(fieldset,.lf-stage-list,.lf-open,.lf-extra,.ls-exercise-card,.lscv-shell) {
+  box-sizing:border-box; min-width:0; max-width:100%; overflow-wrap:anywhere;
+}
+.ls3-app .ls-recall-view :is(.lf-extra,.ls-exercise-card,.lscv-shell) :is(p,h2,h3,h4,b,strong,small,span,label,button,summary) {
+  min-width:0; max-width:100%; overflow-wrap:anywhere; white-space:normal;
+}
+.ls3-app .ls-recall-view :is(.ls-option,.ls-primary,.ls-secondary,.fp-hear) {
+  height:auto; max-width:100%; white-space:normal; overflow-wrap:anywhere;
+}
+.ls3-app .ls-recall-view :is(.ls-primary,.ls-secondary,.fp-hear) svg {flex-shrink:0;}
+.ls3-app .ls-recall-view .lscv-header>div {min-width:0;}
+.ls3-app .ls-recall-warmup {
+  --rec-ink:#16374b; --rec-muted:#526a78; --rec-accent:#116b60;
+  display:grid; gap:clamp(12px,2vw,20px); box-sizing:border-box;
+  width:100%; min-width:0; max-width:100%; padding:clamp(10px,2vw,20px);
+  background:#f0f6f8; color:var(--rec-ink); border:1px solid #d8e5e9;
+  border-radius:22px; overflow-wrap:anywhere;
+}
+.ls3-app .ls-recall-warmup *, .ls3-app .ls-recall-warmup *::before,
+.ls3-app .ls-recall-warmup *::after {box-sizing:border-box; min-width:0; max-width:100%;}
+.ls3-app .ls-recall-warmup :is(h3,h4,p) {margin:0; white-space:normal; overflow-wrap:anywhere;}
+.ls3-app .ls-recall-hero {
+  display:grid; gap:12px; padding:clamp(16px,3vw,26px);
+  background:linear-gradient(120deg,#13384b,#12665d);
+  border-radius:16px; color:#fff; box-shadow:0 8px 22px #17384918;
+}
+.ls3-app .ls-recall-hero-top {display:flex; align-items:center; gap:9px; flex-wrap:wrap; font-size:.85rem; font-weight:700; color:#c8efe7;}
+.ls3-app .ls-recall-hero h3 {color:#fff; font-size:clamp(1.14rem,2.5vw,1.65rem); line-height:1.5;}
+.ls3-app .ls-recall-hero p {color:#e2f3f2; font-size:.92rem; line-height:1.7;}
+.ls3-app .ls-recall-meta {display:flex; flex-wrap:wrap; gap:8px;}
+.ls3-app .ls-recall-meta span {display:inline-flex; align-items:center; gap:6px; padding:6px 10px; background:#ffffff1a; border:1px solid #ffffff33; border-radius:999px; color:#fff; font-size:.82rem;}
+.ls3-app .ls-recall-meta svg,.ls3-app .ls-recall-hero-top svg {flex:none;}
+.ls3-app .ls-recall-group {display:grid; gap:10px;}
+.ls3-app .ls-recall-group h4 {color:var(--rec-ink); font-size:1.08rem; font-weight:750; line-height:1.5;}
+.ls3-app .ls-recall-group>p {font-size:.91rem; color:var(--rec-muted); line-height:1.65;}
+.ls3-app .ls-recall-warmup .ls-recall-card {
+  margin:0; width:100%; border:1px solid #d7e3e8; background:#fff;
+  border-radius:14px; box-shadow:0 2px 6px #19384706;
+}
+.ls3-app .ls-recall-warmup .ls-recall-card>summary {
+  display:grid !important; grid-template-columns:minmax(0,1fr) 20px; gap:12px;
+  width:100%; align-items:center; padding:13px 14px !important; min-height:54px;
+  list-style:none; cursor:pointer; text-align:left; white-space:normal !important;
+  border-radius:13px; color:var(--rec-ink); background:none;
+}
+.ls3-app .ls-recall-warmup .ls-recall-card>summary::-webkit-details-marker {display:none;}
+.ls3-app .ls-recall-warmup .ls-recall-card>summary::marker {content:"";}
+.ls3-app .ls-recall-warmup .ls-recall-card>summary::after {content:none;}
+.ls3-app .ls-recall-card-copy {display:grid; gap:4px; min-width:0;}
+.ls3-app .ls-recall-card-copy strong {display:block; color:var(--rec-ink); font-weight:700; line-height:1.55; font-size:1rem;}
+.ls3-app .ls-recall-card-copy small {display:block; color:var(--rec-muted); line-height:1.55; font-size:.81rem;}
+.ls3-app .ls-recall-chevron {width:20px; height:20px; color:var(--rec-accent); flex:none; transition:transform .18s ease;}
+.ls3-app .ls-recall-card[open]>summary {background:#e9f5f2; border-radius:13px 13px 0 0;}
+.ls3-app .ls-recall-card[open]>summary>.ls-recall-chevron {transform:rotate(180deg);}
+.ls3-app .ls-recall-card>summary:focus-visible {outline:3px solid #37a094; outline-offset:-3px;}
+.ls3-app .ls-recall-card-body {display:grid; gap:11px; border-top:1px solid #e0e9ec; padding:clamp(10px,2vw,16px); color:var(--rec-ink);}
+.ls3-app .ls-recall-chunk-grid,.ls3-app .ls-recall-prompt-grid {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:10px; align-items:start;}
+.ls3-app .ls-recall-indexed {display:grid; grid-template-columns:28px minmax(0,1fr); gap:9px; align-items:start;}
+.ls3-app .ls-recall-indexed>span {display:grid; place-items:center; width:28px; min-height:28px; border-radius:8px; background:#e8f1f3; color:#386171; font-size:.78rem;}
+.ls3-app .ls-recall-answer {color:var(--rec-accent); font-size:1.15rem; line-height:1.5; overflow-wrap:anywhere;}
+.ls3-app .ls-recall-model {display:grid; gap:6px; padding:11px; border-left:3px solid #54a99a; border-radius:8px; background:#f2f8f7; color:var(--rec-ink); line-height:1.65;}
+.ls3-app .ls-recall-audio {display:flex; flex-wrap:wrap; gap:8px; align-items:center;}
+.ls3-app .ls-recall-audio button {white-space:normal; max-width:100%; min-width:0; height:auto; overflow-wrap:anywhere;}
+.ls3-app .ls-recall-tags {display:flex; flex-wrap:wrap; gap:6px;}
+.ls3-app .ls-recall-tags span {background:#e4f3ee; color:#145c51; border-radius:8px; padding:5px 9px; font-size:.86rem; line-height:1.55;}
+.ls3-app .ls-recall-story .ls2-story-paragraph {font-size:1.02rem; line-height:2; color:var(--rec-ink); white-space:normal; word-break:normal; overflow-wrap:anywhere;}
+.ls3-app .ls-recall-story :is(.ls2-inline-chunk,.ls2-inline-bn,.ls2-inline-en-wrap,.ls2-chunk-pair) {white-space:normal; overflow-wrap:anywhere; word-break:normal;}
+.ls3-app .ls-recall-footer {display:grid; gap:12px; padding:14px; border:1px solid #cde1de; background:#e5f3ef; border-radius:14px;}
+.ls3-app .ls-recall-footer p {color:#235850; line-height:1.7;}
+.ls3-app .ls-recall-footer button {justify-self:start; display:inline-flex; justify-content:center; align-items:center; gap:8px; min-height:44px; background:#11665d; color:white; border-radius:12px; padding:10px 16px;}
+@media(max-width:600px){
+ .ls3-app .ls-recall-chunk-grid,.ls3-app .ls-recall-prompt-grid {grid-template-columns:minmax(0,1fr);}
+ .ls3-app .ls-recall-warmup .ls-recall-card>summary {padding:12px !important; gap:8px;}
+ .ls3-app .ls-recall-card-body {padding:10px;}
+ .ls3-app .ls-recall-footer button {width:100%;}
+}
+@media(prefers-reduced-motion:reduce){.ls3-app .ls-recall-chevron{transition:none;}}
+/* The shared narrative renderer is used in the first lesson and Recall.
+   Keep short highlighted chunks together; allow long phrases to wrap safely. */
+.ls3-app :is(.lscv-reading,.ls-recall-story) .ls2-story-paragraph {
+  min-width:0; max-width:100%; overflow-wrap:anywhere; word-break:normal;
+}
+.ls3-app :is(.lscv-reading,.ls-recall-story) :is(.ls2-inline-chunk,.ls2-inline-bn) {
+  display:inline-block; max-width:100%; white-space:normal; overflow-wrap:anywhere;
+  word-break:normal; line-height:1.55; vertical-align:baseline;
+}

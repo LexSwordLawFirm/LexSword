@@ -76,23 +76,18 @@ export function storyQuestionBank(items, day, step, lesson) {
   });
 }
 
-export function previousDayQuestionBank(slots, day, previous) {
+export function previousDayQuestionBank(slots, day) {
   if (day <= 1) return [];
   const source = day - 1;
-  const base = storyQuestionBank(slots, source, 1, previous);
-  return base.map((q,i)=>{
-    if(q.audioText || i%3!==2 || !previous.choices?.length) return q;
-    const p=previous.choices[i%previous.choices.length];
-    if(p.options?.length!==3 || !Number.isInteger(p.answer)) return q;
-    const options=p.options.filter((_,j)=>j!==p.answer);
-    options.splice(slots[i].answer,0,p.options[p.answer]);
-    return {...q,q:p.q,options,why:p.why,skill:'grammar',source,row:-1};
-  });
+  // Recall must never pull grammar choices or examples from the legacy
+  // lessonAt() catalog. All question prompts, answers, audio and explanations
+  // are from the very same canonical article catalog used in lesson one.
+  return storyQuestionBank(slots, source, 1, null);
 }
 
-// The original long-interval questions retain their original grader slots.
-// Only the daily Recall subset uses the immediately preceding story.
-export function recallWithIntervals(slots, day, previous) {
-  return previousDayQuestionBank(slots,day,previous).map((q,i)=>
+// Preserve the separate long-interval review's original questions and grader
+// slots; they are not part of the preceding day's daily Recall.
+export function recallWithIntervals(slots, day) {
+  return previousDayQuestionBank(slots,day).map((q,i)=>
     slots[i].source<day-1 ? {...slots[i],scheduledRecall:true} : q);
 }

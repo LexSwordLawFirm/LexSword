@@ -3,7 +3,7 @@ import { dailyMaterial } from './dailyMaterial';
 import { useSituationAudio } from './situationAudio';
 import { LessonGuide } from "./LearningGuide";
 import React, { useState, useEffect, useRef } from 'react';
-import { Check, Lock, Volume2, ChevronRight } from 'lucide-react';
+import { Check, Lock, Volume2, ChevronRight, ChevronDown, BookOpen, Layers, MessageCircle } from 'lucide-react';
 import TeachingLesson, { Profile, Rhythm, Hear } from './TeachingLesson';
 import {
   EDITION,
@@ -22,8 +22,9 @@ import AppliedEnglish from './AppliedEnglish';
 import VoiceAnswer from './VoiceAnswer';
 import ContextVocabulary from './ContextVocabulary';
 import { StorySection } from './OralChunkPractice';
-import { articleParts, vocabularyDay } from './contextVocabulary';
-import { storyQuestionBank, recallWithIntervals } from './lessonStoryContent';
+import { articleParts } from './contextVocabulary';
+import { storyContent, storyQuestionBank, recallWithIntervals } from './lessonStoryContent';
+import './recallResponsive.css';
 import './modernLesson.css';
 import DailyRecallCards from './DailyRecallCards';
 import PatternShadowing, {StepCompletionChecklist} from './PatternShadowing';
@@ -99,94 +100,78 @@ function WordDiff({ text, model }) {
     </p>
   );
 }
-function PreviousDayWarmup({ day, speak, onComplete, material = [], materialReady = true, materialError = '' }) {
+function RecallDisclosure({title, hint, children, className=''}) {
+  return <details className={'ls-recall-card '+className}>
+    <summary>
+      <span className="ls-recall-card-copy"><strong>{title}</strong>{hint&&<small>{hint}</small>}</span>
+      <ChevronDown size={19} aria-hidden="true" className="ls-recall-chevron"/>
+    </summary>
+    <div className="ls-recall-card-body">{children}</div>
+  </details>;
+}
+function PreviousDayWarmup({ day, speak, onComplete }) {
   const previousDay = day - 1;
-  const previous = lessonAt(previousDay);
-  const previousStory = vocabularyDay(previousDay);
-  const previousChunks = previousStory?.items || [];
-  if (!previous) return null;
+  if(previousDay<1)return null;
+  const story = storyContent(previousDay);
+  if(!story)return <p className="ls-error-box" role="alert">আগের দিনের গল্প পাওয়া যায়নি। আবার লোড করুন।</p>;
+  const {lesson, rows, prompts, title} = story;
+  const patterns = practicePatterns(previousDay);
   return (
-    <section className="ls-exercise-card space-y-4" aria-label="আগের দিনের পাঠ পুনরালোচনা">
-      <div>
-        <p className="text-sm font-semibold text-emerald-700">প্রথম অংশ · আগের দিনের পাঠ</p>
-        <h3 className="text-lg font-bold">দিন {previousDay} · {previous.title}</h3>
-        <p>আজকের রিকল শুরু করার আগে গতকাল শেখা সব প্যাটার্ন, শব্দ, চাংক ও বাক্য আবার পড়ুন এবং অডিও শুনুন। প্রতিটি বাক্যের সঙ্গে বাংলা অর্থ মিলিয়ে নিন।</p>
-      </div>
-      {previousStory && <details className="m4-panel recall-reveal"><summary><b>গতকালের মূল গল্প · {previousStory.articleTitle || previousStory.title}</b><span className="recall-hint">গল্পটি আবার পড়ুন</span></summary><div className="recall-reveal-body">{articleParts(previousStory).map((section,i)=><StorySection key={i} lesson={previousStory} section={section}/>)}</div></details>}
-      <div className="space-y-2">
-        <h4 className="font-semibold">গতকালের মূল প্যাটার্ন</h4>
-        {(previous.patterns || []).map((pattern, i) => (
-          <details className="m4-panel recall-reveal" key={pattern}>
-            <summary><b lang="en">{pattern}</b><span className="recall-hint">আগে মনে করুন · মনে না পড়লে খুলুন</span></summary>
-            <div className="recall-reveal-body">
-              {previous.patternExplanations?.[i] && <p>{previous.patternExplanations[i]}</p>}
-            </div>
-          </details>
-        ))}
-      </div>
-      <div className="space-y-2">
-        <h4 className="font-semibold">গতকালের আর্টিকেলের চাংক · {bnRecall(previousChunks.length)}টি</h4>
-        <details className="m4-panel recall-reveal">
-          <summary><b>বাংলা দেখে গতকালের চাংক মনে করুন</b><span className="recall-hint">মুখে বলুন · তারপর উত্তর খুলুন</span></summary>
-          <div className="recall-reveal-body space-y-2">
-            {previousChunks.map((item,i)=><details className="m4-panel recall-reveal" key={i}>
-              <summary><b>{item.meaning}</b><span className="recall-hint">ইংরেজি মনে করুন</span></summary>
-              <div className="recall-reveal-body space-y-2">
-                <b lang="en">{item.word}</b>
-                <Hear text={item.standalone?item.example:item.word} speak={speak}>চাংক শুনুন</Hear>
-                {!item.standalone&&<Hear text={item.example} speak={speak}>উদাহরণ শুনুন</Hear>}
-                <p lang="en">{item.example}</p><p>{item.translation}</p>
-              </div>
-            </details>)}
+    <section className="ls-recall-warmup" aria-label="আগের দিনের পাঠ পুনরালোচনা">
+      <header className="ls-recall-hero">
+        <div className="ls-recall-hero-top"><BookOpen size={24} aria-hidden="true"/><span>দিন {bnRecall(previousDay)} · পুনরালোচনা</span></div>
+        <h3>{title}</h3>
+        <p>আগে স্মৃতি থেকে বলুন, তারপর উত্তর খুলে অডিও শুনে মিলিয়ে নিন।</p>
+        <div className="ls-recall-meta"><span><Layers size={16}/> {bnRecall(rows.length)}টি চাংক</span><span><MessageCircle size={16}/> {bnRecall(prompts.length)}টি প্রয়োগ</span></div>
+      </header>
+      <RecallDisclosure title="গতকালের গল্প" hint="সম্পূর্ণ গল্প আবার পড়ুন" className="ls-recall-story">
+        {articleParts(lesson).map((section,i)=><StorySection key={i} lesson={lesson} section={section}/>)}
+      </RecallDisclosure>
+      <section className="ls-recall-group" aria-label="গতকালের গল্পের চাংক">
+        <h4>চাংক ও নমুনা বাক্য</h4>
+        <RecallDisclosure title={bnRecall(rows.length)+'টি চাংক মনে করুন'} hint="বাংলা দেখে ইংরেজি বলুন · উত্তর খুলে শুনুন">
+          <div className="ls-recall-chunk-grid">
+            {rows.map((item,i)=><RecallDisclosure key={i} title={<span className="ls-recall-indexed"><span>{bnRecall(i+1)}</span>{item.meaning}</span>} hint="ইংরেজি মনে করুন">
+              <strong className="ls-recall-answer" lang="en">{item.word}</strong>
+              <div className="ls-recall-audio"><Hear text={item.standalone?item.example:item.word} speak={speak}>চাংক শুনুন</Hear></div>
+              <div className="ls-recall-model"><p lang="en">{item.example}</p><p>{item.translation}</p></div>
+              {!item.standalone&&<div className="ls-recall-audio"><Hear text={item.example} speak={speak}>বাক্য শুনুন</Hear></div>}
+            </RecallDisclosure>)}
           </div>
-        </details>
-      </div>
-      <div className="space-y-2">
-        <h4 className="font-semibold">গতকালের মূল প্যাটার্নের বাক্য · {previous.rows.length}টি</h4>
-        {previous.rows.map((row, i) => (
-          <details className="m4-panel recall-reveal" key={row.en || i}>
-            <summary>
-              <span><b>{row.meaning}</b></span>
-              <span className="recall-hint">ইংরেজি শব্দ মনে করুন · উত্তর দেখুন</span>
-            </summary>
-            <div className="recall-reveal-body space-y-2">
-              <b lang="en">{row.word}</b>
-              <Hear text={row.word} speak={speak}>শব্দ শুনুন</Hear>
-              <p lang="en">{row.en}</p>
-              <p className="text-sm">{row.bn}</p>
-              <Hear text={row.en} speak={speak}>সম্পূর্ণ বাক্য শুনুন</Hear>
-            </div>
-          </details>
-        ))}
-      </div>
-      <div className="space-y-2">
-        <h4 className="font-semibold">গতকালের অতিরিক্ত প্যাটার্ন, উদাহরণ ও Chunk</h4>
-        <details className="m4-panel recall-reveal">
-          <summary><b>অতিরিক্ত প্যাটার্ন, উদাহরণ ও Chunk</b><span className="recall-hint">আগে মনে করুন · খুলে দেখুন</span></summary>
-          <div className="recall-reveal-body">
-            <ReadListenBoundary key={'previous-patterns-' + previousDay}>
-              <DailyPatternPractice day={previousDay} step={7} speak={speak} compact material={material} />
-            </ReadListenBoundary>
+        </RecallDisclosure>
+      </section>
+      {patterns.length>0&&<section className="ls-recall-group" aria-label="গতকাল শেখানো প্যাটার্ন">
+        <h4>গতকাল শেখানো প্যাটার্ন</h4>
+        <RecallDisclosure title={bnRecall(patterns.length)+'টি প্যাটার্ন'} hint="গল্পের প্রসঙ্গে ব্যবহার করুন">
+          <div className="ls-recall-prompt-grid">
+            {patterns.map((pattern,i)=>{
+              const example=pattern.examples?.[0];
+              const related=prompts.length?prompts[i%prompts.length]:null;
+              return <RecallDisclosure key={pattern.id} title={pattern.trigger||pattern.meaningBn} hint="গঠন মনে করুন">
+                <strong className="ls-recall-answer" lang="en">{pattern.displayPattern||pattern.pattern}</strong>
+                {pattern.smartTip&&<p>{pattern.smartTip}</p>}
+                {related&&<div className="ls-recall-tags">{related.words.map(w=><span key={w.index} lang="en">{w.word}</span>)}</div>}
+                {example&&<><div className="ls-recall-model"><p lang="en">{example.example}</p><p>{example.translationBn}</p></div><div className="ls-recall-audio"><Hear text={example.example} speak={speak}>বাক্য শুনুন</Hear></div></>}
+              </RecallDisclosure>;
+            })}
           </div>
-        </details>
-        <details className="m4-panel recall-reveal">
-          <summary><b>শব্দ ও ছোট Chunk অনুশীলন</b><span className="recall-hint">আগে মনে করুন · খুলে দেখুন</span></summary>
-          <div className="recall-reveal-body">
-            <ReadListenBoundary key={'previous-words-' + previousDay}>
-              <DailyPatternPractice day={previousDay} step={8} speak={speak} compact material={[]} />
-            </ReadListenBoundary>
-          </div>
-        </details>
-        {!materialReady && <p className="ls3-note">আগের দিনের পরিস্থিতির পাঠ লোড হচ্ছে…</p>}
-        {materialError && <p className="ls3-note">{materialError} মূল প্যাটার্ন, শব্দ ও বাক্যগুলো নিচে রয়েছে।</p>}
-      </div>
-      <div className="m4-panel space-y-2">
-        <b>নিজেকে যাচাই করুন</b>
-        <p>প্রতিটি টগল খোলার আগে প্যাটার্ন, শব্দ ও বাক্য নিজে মনে করার চেষ্টা করুন। মনে না পড়লে খুলে উত্তর দেখুন, তারপর অডিও শুনে মিলিয়ে নিন।</p>
-        <button type="button" className="ls-primary" disabled={!materialReady} onClick={onComplete} aria-label="আগের দিনের পাঠ পড়েছি ও শুনেছি; আজকের রিকল শুরু করুন">
-          রিকল শুরু <ChevronRight size={16} />
-        </button>
-      </div>
+        </RecallDisclosure>
+      </section>}
+      <section className="ls-recall-group" aria-label="গল্পের বাক্যগঠন ও প্রয়োগ">
+        <h4>গল্পের বাক্যগঠন ও প্রয়োগ</h4>
+        <p>গতকালের গল্পের প্রশ্ন ও চাংক দেখে নিজের মতো করে একটি বাক্য বলুন।</p>
+        <div className="ls-recall-prompt-grid">
+          {prompts.map((prompt,i)=><RecallDisclosure key={i} title={<span lang="en">{prompt.question}</span>} hint="নিজে বলুন · তারপর নমুনা দেখুন">
+            <div className="ls-recall-tags">{prompt.words.map(w=><span key={w.index} lang="en">{w.word}</span>)}</div>
+            <p className="ls-recall-model" lang="en">{prompt.starter}</p>
+            <div className="ls-recall-audio"><Hear text={prompt.starter} speak={speak}>নমুনা শুনুন</Hear></div>
+          </RecallDisclosure>)}
+        </div>
+      </section>
+      <footer className="ls-recall-footer">
+        <p>গল্প, চাংক ও নমুনা বাক্য মনে করার চেষ্টা শেষ হলে পরের প্রশ্নে যান।</p>
+        <button type="button" className="ls-primary" onClick={onComplete}>রিকল শুরু <ChevronRight size={17}/></button>
+      </footer>
     </section>
   );
 }
@@ -292,9 +277,17 @@ export default function LessonStepFlow({
   const dailyRecall = !review && step===1;
   const firstRecall = dailyRecall && day===1;
   const recallDraft = form => {
-    if(!dailyRecall || form?.recallSource===day-1)return form||{};
-    const next={...(form||{}),a:{},priorDayReviewed:false,recallSource:day-1};
-    for(const key of Object.keys(next)) if(/^(heard|retry)\d+$/.test(key))delete next[key];
+    if(!dailyRecall)return form||{};
+    if(form?.recallSource===day-1 && form?.recallContentVersion===2)return form;
+    const next={...(form||{}),a:{},priorDayReviewed:false,recallSource:day-1,recallContentVersion:2};
+    const priorSlots=form?.recallSource===day-1 && day>1
+      ? (form.edition===EDITION ? recallSet(day) : recallFor(day)) : [];
+    const keep=i=>priorSlots[Number(i)]?.source<day-1;
+    for(const [key,value] of Object.entries(form?.a||{}))if(keep(key))next.a[key]=value;
+    for(const key of Object.keys(next)){
+      const match=key.match(/^(heard|retry)(\d+)$/);
+      if(match&&!keep(match[2]))delete next[key];
+    }
     return next;
   };
   const current = review || step === n,
@@ -318,25 +311,7 @@ export default function LessonStepFlow({
     }).catch(()=>{if(live)setMaterialState({day:sourceDay,data:null,error:'পরিস্থিতির পূর্ণ পাঠ লোড হয়নি।'})});
     return ()=>{live=false};
   },[sourceDay,!!review,materialRetry]);
-  const [previousMaterialState,setPreviousMaterialState]=useState({day:null,data:null,error:''});
-  useEffect(()=>{
-    if(review || step!==1 || day<=1) return;
-    let live=true;
-    const previousDay=day-1;
-    setPreviousMaterialState({day:previousDay,data:null,error:''});
-    materialApi.current(String(previousDay),0,{dailyMaterial:true}).then(data=>{
-      if(!live)return;
-      if(Number(data?.day)!==previousDay||!Array.isArray(data.scenes)||data.scenes.length!==3) throw Error('Incomplete previous lesson material');
-      setPreviousMaterialState({day:previousDay,data,error:''});
-    }).catch(()=>{
-      if(live)setPreviousMaterialState({day:previousDay,data:null,error:'আগের দিনের পরিস্থিতির অংশটি এখন লোড করা যায়নি।'});
-    });
-    return ()=>{live=false;};
-  },[day,step,!!review,materialRetry]);
   const material=React.useMemo(()=>review?[]:dailyMaterial(sourceDay,materialState.day===sourceDay?materialState.data:null),[sourceDay,materialState,!!review]);
-  const previousMaterial=React.useMemo(()=>day<=1?[]:dailyMaterial(day-1,previousMaterialState.day===day-1?previousMaterialState.data:null),[day,previousMaterialState]);
-  const previousMaterialReady=day<=1 || previousMaterialState.day===day-1;
-  const previousMaterialError=previousMaterialState.day===day-1?previousMaterialState.error:'';
   const situationAudio=useSituationAudio(sourceDay,speed);
   const sceneSpeak=(text,done,failed,rate)=>(!situationAudio.ready || situationAudio.has(text)) ? situationAudio.play(text,done,rate,failed) : speak(text,done,failed,rate,true);
 
@@ -366,7 +341,7 @@ export default function LessonStepFlow({
     if (review) return upgraded ? masterySet(review.days, review.type) : reviewFor(review.days, review.type);
     if (firstRecall) return null;
     const bank = step === 1 ? (upgraded ? recallSet(day) : recallFor(day)) : step === 4 ? (upgraded ? choiceSet(day) : l.choices) : step === 6 ? (upgraded ? dailyQuiz(day) : l.quiz) : null;
-    if(dailyRecall) return recallWithIntervals(bank,day,lessonAt(day-1));
+    if(dailyRecall) return recallWithIntervals(bank,day);
     return bank && storyBank ? storyQuestionBank(bank, day, step, l) : bank;
   }, [upgraded, day, step, review, l.choices, l.quiz, storyBank, dailyRecall, firstRecall]);
   const recallIndices=React.useMemo(()=>dailyRecall&&questions?questions.flatMap((q,i)=>q.scheduledRecall?[]:[i]):undefined,[dailyRecall,questions]);
@@ -674,7 +649,7 @@ export default function LessonStepFlow({
   const intervalBody=intervalIndices.length>0?<Test items={questions} indices={intervalIndices} form={f} put={put} set={change} speak={speak} feedback={!!score||!current} focused={focused}/>:null;
   const flashcardBody=<div ref={anchor} className="m4-anchor"><DailyRecallCards key={uid+':'+scope+':recall'} {...{day,uid,current}} onStatus={status}/></div>;
   const coreBody=!review&&step===5?flashcardBody:appliedPractice;
-  const warmupBody=<PreviousDayWarmup day={day} speak={speak} material={previousMaterial} materialReady={previousMaterialReady} materialError={previousMaterialError} onComplete={()=>change({priorDayReviewed:true})}/>;
+  const warmupBody=<PreviousDayWarmup day={day} speak={speak} onComplete={()=>change({priorDayReviewed:true})}/>;
   const patternBody=<PatternShadowing key={scope+':shadow'} day={day} speak={speak} sceneSpeak={sceneSpeak} onStatus={setPatternGate}/>;
   const studioBody=gate?.step===7&&(gate.ready||!current)?<FinalStudio key={scope} {...{ctx,scope,mastery,speed,current}} scenes={gate.scenes} book={gate.book} onStatus={setStudio}/>:null;
   const stages=firstRecall?[]:[{id:'vocab',title:dailyRecall?'গতকালের চাংক পরীক্ষা':step===5?'বাংলা অর্থ থেকে বাক্য তৈরি':'আজকের চাংক',done:vocabReady,ref:vocabAnchor,body:vocabBody}];
@@ -720,7 +695,7 @@ export default function LessonStepFlow({
         </nav>
       )}
       {!review&&!focused&&step!==7&&step!==1&&vocabReady&&<details className="lf-extra"><summary>পাঠের তথ্য</summary><Profile ctx={ctx}/></details>}
-      <section className="ls-step-panel space-y-4" key={step}>
+      <section className={'ls-step-panel space-y-4'+(dailyRecall?' ls-recall-view':'')} key={step}>
         <h2 className="ls-step-title">{review ? reviewName + ' রিভিউ · ' + (review.beforeDay ? 'দিন ' + review.beforeDay + ' শুরুর আগে' : review.deadline) : labels[step]}</h2>
         {!review && step === 6 && day % 60 === 0 && (
           <p><b className="block">স্তর সমাপনী পরীক্ষা · আগের পাঠসহ {questions.length}টি প্রশ্ন</b></p>
@@ -753,7 +728,7 @@ export default function LessonStepFlow({
           )}
           <div ref={mainAnchor} style={{scrollMarginTop:110}}/>
           {!review && step === 1 && day >= 2 && !f.priorDayReviewed && (
-            <PreviousDayWarmup day={day} speak={speak} material={previousMaterial} materialReady={previousMaterialReady} materialError={previousMaterialError} onComplete={() => change({ priorDayReviewed: true })} />
+            <PreviousDayWarmup day={day} speak={speak} onComplete={() => change({ priorDayReviewed: true })} />
           )}
           {mainBody}
           {dailyRecall&&intervalBody&&<details className="lf-extra"><summary>আলাদা নির্ধারিত বিরতির প্রশ্ন</summary>{intervalBody}</details>}
