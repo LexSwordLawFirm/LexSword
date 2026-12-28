@@ -303,7 +303,7 @@ function SentenceBuilder({day,uid,onStatus,optional=false}) {
 }
 
 function ActiveVocabulary({day,step,uid,speak,onStatus,optional=false,catchup=false,onContinue}) {
-  const lesson=vocabularyDay(day);
+  const lesson=vocabularyDay(step===1?day-1:day);
   const [snapshot,setSnapshot]=useState(null);
   const [busy,setBusy]=useState(true),[error,setError]=useState('');
   const [answers,setAnswers]=useState({}),[heard,setHeard]=useState({});
@@ -319,7 +319,7 @@ function ActiveVocabulary({day,step,uid,speak,onStatus,optional=false,catchup=fa
     inFlight.current=true;setBusy(true);setError('');
     if(action!=='get')stopAudio();
     try{
-      const {data,error:err}=await supabase.rpc('lexspeak_context_chunks_v2',{
+      const {data,error:err}=await supabase.rpc(step===1?'lexspeak_previous_recall_v1':'lexspeak_context_chunks_v2',{
         p_day:day,p_step:step,p_action:action,p_payload:payload,
       });
       if(g!==generation.current)return;
@@ -373,7 +373,7 @@ function ActiveVocabulary({day,step,uid,speak,onStatus,optional=false,catchup=fa
   return <section className="lscv-shell" ref={top} aria-label="প্রসঙ্গভিত্তিক চাংক শেখা">
     <header className="lscv-header">
       <span className="lscv-header-icon"><BookOpen size={23}/></span>
-      <div><span className="lscv-kicker">দিন {bn(day)} · Lexical Chunks in Context</span>
+      <div><span className="lscv-kicker">দিন {bn(step===1?day-1:day)} · Lexical Chunks in Context</span>
       <h3>{step===0?'গল্প ও প্রসঙ্গে চাংক শিখুন':CV_STEP_LABELS[step]}</h3></div>
       <span className="lscv-tag">{snapshot?.passed?'সম্পন্ন':optional?'ঐচ্ছিক রিভিশন':'বাধ্যতামূলক'}</span>
     </header>
@@ -431,7 +431,7 @@ function ActiveVocabulary({day,step,uid,speak,onStatus,optional=false,catchup=fa
       <div className="lscv-result-top lscv-success"><div><strong>✓ {bn(snapshot.total)}/{bn(snapshot.total)} সঠিক · চাংক পরীক্ষা সম্পন্ন</strong><p>প্রথম রাউন্ড শেষে {bn(snapshot.firstCorrect??snapshot.total)}/{bn(snapshot.total)} সঠিক · মোট চেষ্টা {bn(snapshot.round)}।</p></div><CheckCircle2 size={28}/></div>
       <details className="lscv-details"><summary>সর্বশেষ ফলাফল দেখুন</summary><RoundResults lesson={lesson} snapshot={snapshot} step={step}/></details>
       {step===0&&<details className="lscv-details"><summary>অনুচ্ছেদ ও উদাহরণ আবার পড়ুন</summary><Article lesson={lesson} speak={speak}/></details>}
-      {catchup?<button type="button" className="lscv-primary" onClick={onContinue}>চাংক চর্চা <ArrowRight size={18}/></button>:!optional&&<p className="lscv-muted">এবার নিচের পুরোনো বাধ্যতামূলক চর্চাগুলো শেষ করুন।</p>}
+      {catchup?<button type="button" className="lscv-primary" onClick={onContinue}>চাংক চর্চা <ArrowRight size={18}/></button>:!optional&&<p className="lscv-muted">{step===1?'গতকালের গল্প ও প্যাটার্নের বাকি রিকল শেষ করুন।':'এবার নিচের পুরোনো বাধ্যতামূলক চর্চাগুলো শেষ করুন।'}</p>}
     </>}
   </section>;
 }
@@ -439,13 +439,14 @@ function CurrentVocabulary(props) {
   const [introDone,setIntroDone]=useState(props.step===0);
   // A learner who began the day before this upgrade must study the article
   // once before the vocabulary in a later current step is tested.
-  if(!introDone&&props.step>0)return <ActiveVocabulary key="intro" {...props} step={0}
+  if(!introDone&&props.step>1)return <ActiveVocabulary key="intro" {...props} step={0}
     catchup onStatus={v=>props.onStatus?.({...v,step:props.step,ready:false,catchup:true})} onContinue={()=>setIntroDone(true)}/>;
   if(props.step===5)return <SentenceBuilder key={'sentence-builder-'+props.day+'-'+props.uid} day={props.day} uid={props.uid} onStatus={props.onStatus}/>;
   return <ActiveVocabulary key={'current-'+props.step} {...props}/>;
 }
 export default function ContextVocabulary({current,...props}) {
   const [open,setOpen]=useState(false);
+  if(props.step===1 && props.day===1)return null;
   if(current)return <CurrentVocabulary {...props}/>;
   // Writing is shown directly on every completed day's sixth step, too.
   // Existing completion is preserved; re-practice does not gate an already-passed day.

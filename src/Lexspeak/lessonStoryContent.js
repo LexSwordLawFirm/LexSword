@@ -75,3 +75,24 @@ export function storyQuestionBank(items, day, step, lesson) {
     return {...old,q,options,why,audioText,skill,source:day,row:-1};
   });
 }
+
+export function previousDayQuestionBank(slots, day, previous) {
+  if (day <= 1) return [];
+  const source = day - 1;
+  const base = storyQuestionBank(slots, source, 1, previous);
+  return base.map((q,i)=>{
+    if(q.audioText || i%3!==2 || !previous.choices?.length) return q;
+    const p=previous.choices[i%previous.choices.length];
+    if(p.options?.length!==3 || !Number.isInteger(p.answer)) return q;
+    const options=p.options.filter((_,j)=>j!==p.answer);
+    options.splice(slots[i].answer,0,p.options[p.answer]);
+    return {...q,q:p.q,options,why:p.why,skill:'grammar',source,row:-1};
+  });
+}
+
+// The original long-interval questions retain their original grader slots.
+// Only the daily Recall subset uses the immediately preceding story.
+export function recallWithIntervals(slots, day, previous) {
+  return previousDayQuestionBank(slots,day,previous).map((q,i)=>
+    slots[i].source<day-1 ? {...slots[i],scheduledRecall:true} : q);
+}

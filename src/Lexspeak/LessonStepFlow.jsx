@@ -21,8 +21,9 @@ import { assess } from './fluencyProgress';
 import AppliedEnglish from './AppliedEnglish';
 import VoiceAnswer from './VoiceAnswer';
 import ContextVocabulary from './ContextVocabulary';
-import { vocabularyDay } from './contextVocabulary';
-import { storyQuestionBank } from './lessonStoryContent';
+import { StorySection } from './OralChunkPractice';
+import { articleParts, vocabularyDay } from './contextVocabulary';
+import { storyQuestionBank, recallWithIntervals } from './lessonStoryContent';
 import './modernLesson.css';
 import DailyRecallCards from './DailyRecallCards';
 import PatternShadowing, {StepCompletionChecklist} from './PatternShadowing';
@@ -101,7 +102,8 @@ function WordDiff({ text, model }) {
 function PreviousDayWarmup({ day, speak, onComplete, material = [], materialReady = true, materialError = '' }) {
   const previousDay = day - 1;
   const previous = lessonAt(previousDay);
-  const previousChunks = vocabularyDay(previousDay)?.items || [];
+  const previousStory = vocabularyDay(previousDay);
+  const previousChunks = previousStory?.items || [];
   if (!previous) return null;
   return (
     <section className="ls-exercise-card space-y-4" aria-label="আগের দিনের পাঠ পুনরালোচনা">
@@ -110,6 +112,7 @@ function PreviousDayWarmup({ day, speak, onComplete, material = [], materialRead
         <h3 className="text-lg font-bold">দিন {previousDay} · {previous.title}</h3>
         <p>আজকের রিকল শুরু করার আগে গতকাল শেখা সব প্যাটার্ন, শব্দ, চাংক ও বাক্য আবার পড়ুন এবং অডিও শুনুন। প্রতিটি বাক্যের সঙ্গে বাংলা অর্থ মিলিয়ে নিন।</p>
       </div>
+      {previousStory && <details className="m4-panel recall-reveal"><summary><b>গতকালের মূল গল্প · {previousStory.articleTitle || previousStory.title}</b><span className="recall-hint">গল্পটি আবার পড়ুন</span></summary><div className="recall-reveal-body">{articleParts(previousStory).map((section,i)=><StorySection key={i} lesson={previousStory} section={section}/>)}</div></details>}
       <div className="space-y-2">
         <h4 className="font-semibold">গতকালের মূল প্যাটার্ন</h4>
         {(previous.patterns || []).map((pattern, i) => (
@@ -188,17 +191,17 @@ function PreviousDayWarmup({ day, speak, onComplete, material = [], materialRead
   );
 }
 
-function Test({ items, form, put, set, speak, feedback, focused=false, requireCorrect=false }) {
+function Test({ items, form, put, set, speak, feedback, focused=false, requireCorrect=false, indices }) {
   const a = form.a || {};
   // Shuffle presentation only. Draft and answer keys always keep the original indices.
   const order = React.useMemo(() => {
-    const ids = items.map((_, i) => i);
+    const ids = indices ? [...indices] : items.map((_, i) => i);
     for (let k = ids.length - 1; k > 0; k--) {
       const j = Math.floor(Math.random() * (k + 1));
       [ids[k], ids[j]] = [ids[j], ids[k]];
     }
     return ids;
-  }, [items]);
+  }, [items,indices]);
   const renderQuestion=(i, displayed) => {
     const q = items[i];
     const selected = a[i],
@@ -286,8 +289,16 @@ export default function LessonStepFlow({
     at = useRef(step),
     live = useRef(true);
   at.current = step;
+  const dailyRecall = !review && step===1;
+  const firstRecall = dailyRecall && day===1;
+  const recallDraft = form => {
+    if(!dailyRecall || form?.recallSource===day-1)return form||{};
+    const next={...(form||{}),a:{},priorDayReviewed:false,recallSource:day-1};
+    for(const key of Object.keys(next)) if(/^(heard|retry)\d+$/.test(key))delete next[key];
+    return next;
+  };
   const current = review || step === n,
-    f = forms[step] || {},
+    f = recallDraft(forms[step]),
     rows = l.rows,
     learning = !review && step === 0,
     a = learning ? listenFlags(f.a, rows) : f.a || {};
@@ -347,20 +358,24 @@ export default function LessonStepFlow({
     state: coach.state,
   };
   // Never reinterpret saved numeric options using a different question order.
-  const upgraded = f.edition === EDITION || (!f.edition && edition === EDITION && Object.keys(f).length === 0);
+  const upgraded = f.edition === EDITION || (!f.edition && edition === EDITION && Object.keys(forms[step] || {}).length === 0);
   // Do not reinterpret an older student's existing numeric answers. New
   // attempts (including retries) use the article-aligned content.
   const storyBank = !review && (f.storyBank === 1 || (!f.storyBank && !Object.keys(f.a || {}).length));
   const questions = React.useMemo(() => {
     if (review) return upgraded ? masterySet(review.days, review.type) : reviewFor(review.days, review.type);
+    if (firstRecall) return null;
     const bank = step === 1 ? (upgraded ? recallSet(day) : recallFor(day)) : step === 4 ? (upgraded ? choiceSet(day) : l.choices) : step === 6 ? (upgraded ? dailyQuiz(day) : l.quiz) : null;
+    if(dailyRecall) return recallWithIntervals(bank,day,lessonAt(day-1));
     return bank && storyBank ? storyQuestionBank(bank, day, step, l) : bank;
-  }, [upgraded, day, step, review, l.choices, l.quiz, storyBank]);
+  }, [upgraded, day, step, review, l.choices, l.quiz, storyBank, dailyRecall, firstRecall]);
+  const recallIndices=React.useMemo(()=>dailyRecall&&questions?questions.flatMap((q,i)=>q.scheduledRecall?[]:[i]):undefined,[dailyRecall,questions]);
+  const intervalIndices=React.useMemo(()=>dailyRecall&&questions?questions.flatMap((q,i)=>q.scheduledRecall?[i]:[]):[],[dailyRecall,questions]);
   const change = (patch) => {
     if (at.current !== step || !live.current || busy) return;
     const next = {
       ...latest.current,
-      [step]: { ...latest.current[step], ...patch, ...(questions && upgraded ? { edition: EDITION } : {}), ...(questions && storyBank ? {storyBank:1} : {}) },
+      [step]: { ...recallDraft(latest.current[step]), ...patch, ...(questions && upgraded ? { edition: EDITION } : {}), ...(questions && storyBank ? {storyBank:1} : {}) },
     };
     if (learning) next[step].a = listenFlags(next[step].a, rows);
     latest.current = next;
@@ -369,7 +384,7 @@ export default function LessonStepFlow({
     notify('');
     if (current) save('draft', step, next[step]);
   };
-  const put = (i, v) => change({ a: { ...latest.current[step]?.a, [i]: v } });
+  const put = (i, v) => change({ a: { ...recallDraft(latest.current[step]).a, [i]: v } });
   useEffect(() => {
     live.current = true;
     return () => {
@@ -387,12 +402,15 @@ export default function LessonStepFlow({
   }
   // Show the closed-book vocabulary round before the old material/answer bank.
   // Review scopes and already-completed steps retain their original behaviour.
-  const vocabReady = !!review || !current || (vocabGate?.day === day && vocabGate?.step === step && vocabGate.ready === true);
+  const vocabReady = firstRecall || !!review || !current || (vocabGate?.day === day && vocabGate?.step === step && vocabGate.ready === true);
   const complete = vocabReady && (!current || (gate?.step === step && gate.ready));
   const recallWarmupDone = step !== 1 || day <= 1 || f.priorDayReviewed === true;
   const focused=!review&&current;
+  const answered=i=>a[i]!=null&&(!questions[i].audioText||f['heard'+i]===true);
+  const recallQuestionsReady=firstRecall||(!dailyRecall?false:recallWarmupDone&&recallIndices.every(answered));
+  const intervalReady=intervalIndices.every(answered);
   const teachingDone=learning&&studyComplete(day,{...f,a},rows);
-  const ready = questions
+  const ready = firstRecall ? true : questions
     ? recallWarmupDone && questions.every((q, i) => a[i] != null && (!focused || step!==4 || a[i]===q.answer) && (!q.audioText || f['heard' + i] === true))
     : step === 7
       ? studio?.stage === 5
@@ -434,7 +452,7 @@ export default function LessonStepFlow({
     if (!complete || !ready) return;
     wait(true);
     try {
-      const active = latest.current[step] || {};
+      const active = recallDraft(latest.current[step]);
       const payload = verified(active);
       if (learning && (rows.length !== 10 || !rows.every((_, i) => payload.a[i] === true))) {
         notify('যে বাক্যগুলোতে টিক নেই সেগুলো শেষ পর্যন্ত শুনুন।');
@@ -481,8 +499,9 @@ export default function LessonStepFlow({
       wait(false);
     }
   };
-  const appliedPractice = (review || step !== 5) && (current || [0, 1, 7].includes(step)) && (
+  const appliedPractice = (review || step !== 5) && (current || (!dailyRecall && [0, 1, 7].includes(step))) && (
     <div ref={anchor} className="m4-anchor">
+      {dailyRecall&&<p className="ls3-note">আলাদা নির্ধারিত বিরতির রিভিশন · রিকলের বাইরের পুরোনো নির্ধারিত কাজ ও বাকি বাধ্যতামূলক চর্চা।</p>}
       <AppliedEnglish
         key={scope + '-' + step}
         {...{ scope, step, uid, mastery, practice, speed, ctx, review, current }}
@@ -508,16 +527,19 @@ export default function LessonStepFlow({
     ? (gate.totalCount!=null?bn(gate.doneCount??0)+'/'+bn(gate.totalCount)+'টি চর্চা · ':'')+(gate.ready?'সার্ভারে সেভ হয়েছে।':gate.label)
     : 'চর্চা লোড করুন বা Vocabulary শেষ করে মূল চর্চা খুলুন।';
   const checks=[];
-  if (!review) checks.push({id:'vocab',title:step===5?'দিনের চাংক দিয়ে নিজস্ব বাক্য':vocabGate?.catchup?'দিনের প্রথম চাংক চর্চা':'চাংক পরীক্ষা',done:vocabReady,
+  if (!review && !firstRecall) checks.push({id:'vocab',title:step===5?'দিনের চাংক দিয়ে নিজস্ব বাক্য':vocabGate?.catchup?'দিনের প্রথম চাংক চর্চা':'চাংক পরীক্ষা',done:vocabReady,
     detail:step===5?(vocabReady?'সব চাংকের বাক্য ও রেকর্ডিং সম্পন্ন।':bn(vocabGate?.done??0)+'/'+bn(vocabGate?.total??(Number(day)===6?31:30))+'টি চাংক সম্পন্ন · দুটি বাক্য ও রেকর্ডিং আবশ্যক।'):vocabReady?'পরীক্ষার সব উত্তর সঠিক।':vocabGate?.catchup&&vocabGate?.phase==='done'?'বর্তমান ধাপের চাংক চর্চায় যান বাটন চাপুন।':vocabGate?.total?bn(vocabGate.done??0)+'/'+bn(vocabGate.total)+'টি সঠিক · বাকি প্রশ্ন শেষ করুন।':'প্রথম অনুচ্ছেদ বা এই ধাপের চাংক পরীক্ষা শেষ করুন।',go:jump(vocabAnchor)});
-  checks.push({id:'core',title:!review&&step===5?'চাংক ও সব প্যাটার্নের ফ্ল্যাশকার্ড':step===2?'মূল শ্যাডোয়িং চর্চা':'বাধ্যতামূলক মূল চর্চা',done:coreReady,detail:coreDetail,go:jump(anchor)});
+  checks.push({id:'core',title:dailyRecall?'নির্ধারিত বিরতির রিভিশন':!review&&step===5?'চাংক ও সব প্যাটার্নের ফ্ল্যাশকার্ড':step===2?'মূল শ্যাডোয়িং চর্চা':'বাধ্যতামূলক মূল চর্চা',done:coreReady,detail:coreDetail,go:jump(anchor)});
   if(step===2&&!review){
     checks.push({id:'patterns',title:'প্রতিটি প্যাটার্নের তিনটি বাক্য',done:ready===true,
       detail:patternGate?.total?bn(patternGate.done??0)+'/'+bn(patternGate.total)+'টি বাক্য · '+(ready?'সেভ হয়েছে।':'ধীরে শুনুন, ছন্দে বলুন ও রেকর্ড শুনে সেভ করুন।'):'প্যাটার্ন চর্চা লোড করুন।',go:jump(patternAnchor)});
   }else if(questions){
     const answeredCount=questions.filter((q,i)=>a[i]!=null&&(!focused||step!==4||a[i]===q.answer)&&(!q.audioText||f['heard'+i]===true)).length;
     if(step===1&&day>1&&!review)checks.push({id:'warmup',title:'আগের দিনের পাঠ পুনরালোচনা',done:recallWarmupDone,detail:recallWarmupDone?'সম্পন্ন।':'গতকালের পাঠ পড়ে ও শুনে নিশ্চিত করুন।',go:jump(mainAnchor)});
-    checks.push({id:'main',title:'মূল প্রশ্নের উত্তর',done:ready===true,detail:bn(answeredCount)+'/'+bn(questions.length)+'টি উত্তর ও প্রয়োজনীয় অডিও সম্পন্ন।',go:jump(mainAnchor)});
+    checks.push({id:'main',title:dailyRecall?'গতকালের রিকল প্রশ্ন':'মূল প্রশ্নের উত্তর',done:dailyRecall?recallQuestionsReady:ready===true,detail:dailyRecall?bn(recallIndices.filter(answered).length)+'/'+bn(recallIndices.length)+'টি উত্তর':bn(answeredCount)+'/'+bn(questions.length)+'টি উত্তর ও প্রয়োজনীয় অডিও সম্পন্ন।',go:jump(mainAnchor)});
+    if(intervalIndices.length)checks.push({id:'interval',title:'নির্ধারিত বিরতির প্রশ্ন',done:intervalReady,detail:bn(intervalIndices.filter(answered).length)+'/'+bn(intervalIndices.length)+'টি উত্তর',go:jump(anchor)});
+  }else if(firstRecall){
+    checks.push({id:'dayOne',title:'প্রথম দিন · আগের পাঠ নেই',done:true,detail:'রিকল পরীক্ষা প্রয়োজন নেই।'});
   }else if(step===7){
     checks.push({id:'studio',title:'স্টুডিওর পাঁচটি কাজ',done:ready===true,detail:bn(studio?.stage??0)+'/৫ · বক্তব্য, স্বমূল্যায়ন ও তিনটি রোল-প্লে চর্চা।',go:jump(studioAnchor)});
   }else if(step===5){
@@ -564,9 +586,10 @@ export default function LessonStepFlow({
 
   );
   const mainBody=<>
-{questions && (step !== 1 || day === 1 || f.priorDayReviewed) ? (
+{firstRecall ? <p className="ls3-note">প্রথম দিন · আগের পাঠ নেই। রিকল প্রয়োজন নেই।</p> : questions && (step !== 1 || day === 1 || f.priorDayReviewed) ? (
             <Test
               items={questions}
+              indices={recallIndices}
               form={f}
               put={put}
               set={change}
@@ -648,18 +671,24 @@ export default function LessonStepFlow({
           ) : null}
   </>;
   const vocabBody=<ContextVocabulary key={uid+':'+scope+':'+step} {...{day,step,uid,speak,current}} onStatus={setVocabGate}/>;
+  const intervalBody=intervalIndices.length>0?<Test items={questions} indices={intervalIndices} form={f} put={put} set={change} speak={speak} feedback={!!score||!current} focused={focused}/>:null;
   const flashcardBody=<div ref={anchor} className="m4-anchor"><DailyRecallCards key={uid+':'+scope+':recall'} {...{day,uid,current}} onStatus={status}/></div>;
   const coreBody=!review&&step===5?flashcardBody:appliedPractice;
   const warmupBody=<PreviousDayWarmup day={day} speak={speak} material={previousMaterial} materialReady={previousMaterialReady} materialError={previousMaterialError} onComplete={()=>change({priorDayReviewed:true})}/>;
   const patternBody=<PatternShadowing key={scope+':shadow'} day={day} speak={speak} sceneSpeak={sceneSpeak} onStatus={setPatternGate}/>;
   const studioBody=gate?.step===7&&(gate.ready||!current)?<FinalStudio key={scope} {...{ctx,scope,mastery,speed,current}} scenes={gate.scenes} book={gate.book} onStatus={setStudio}/>:null;
-  const stages=[{id:'vocab',title:step===5?'বাংলা অর্থ থেকে বাক্য তৈরি':'আজকের চাংক',done:vocabReady,ref:vocabAnchor,body:vocabBody}];
+  const stages=firstRecall?[]:[{id:'vocab',title:dailyRecall?'গতকালের চাংক পরীক্ষা':step===5?'বাংলা অর্থ থেকে বাক্য তৈরি':'আজকের চাংক',done:vocabReady,ref:vocabAnchor,body:vocabBody}];
   if(step===0)stages.push({id:'main',title:'আজকের প্যাটার্ন · পড়ুন, শুনুন ও বলুন',done:ready===true,ref:mainAnchor,body:mainBody});
   if(step===1&&day>1)stages.push({id:'warmup',title:'আগের দিনের পাঠ মনে করুন',done:recallWarmupDone,ref:mainAnchor,body:warmupBody});
-  stages.push({id:'core',title:step===0?'আজকের তিনটি পরিস্থিতির বাধ্যতামূলক চর্চা':step===2?'মূল বাক্যের শ্যাডোয়িং':step===5?'বাধ্যতামূলক ফ্ল্যাশকার্ড':'এই ধাপের মূল চর্চা',done:coreReady,ref:anchor,body:coreBody});
+  if(!dailyRecall)stages.push({id:'core',title:step===0?'আজকের তিনটি পরিস্থিতির বাধ্যতামূলক চর্চা':step===2?'মূল বাক্যের শ্যাডোয়িং':step===5?'বাধ্যতামূলক ফ্ল্যাশকার্ড':'এই ধাপের মূল চর্চা',done:coreReady,ref:anchor,body:coreBody});
   if(step===2)stages.push({id:'patterns',title:'আজ শেখা প্যাটার্নের তিনটি বাক্য',done:ready===true,ref:patternAnchor,body:patternBody});
   else if(step===7)stages.push({id:'studio',title:'স্টুডিও · পাঁচটি কাজ',done:ready===true,ref:studioAnchor,body:studioBody});
-  else if(step!==0&&step!==5)stages.push({id:'main',title:step===1?'রিকল প্রশ্ন':step===3?'শূন্যস্থান পূরণ':step===4?'সঠিক বাক্য নির্বাচন':'কুইজ প্রশ্ন',done:ready===true,ref:mainAnchor,body:mainBody});
+  else if(step!==0&&step!==5&&!firstRecall)stages.push({id:'main',title:step===1?'রিকল প্রশ্ন':step===3?'শূন্যস্থান পূরণ':step===4?'সঠিক বাক্য নির্বাচন':'কুইজ প্রশ্ন',done:dailyRecall?recallQuestionsReady:ready===true,ref:mainAnchor,body:mainBody});
+  if(dailyRecall){
+    if(firstRecall)stages.push({id:'dayOne',title:'প্রথম দিন · আগের পাঠ নেই',done:true,ref:mainAnchor,body:mainBody});
+    if(intervalIndices.length)stages.push({id:'interval',title:'আলাদা নির্ধারিত বিরতির প্রশ্ন',done:intervalReady,ref:anchor,body:intervalBody});
+    stages.push({id:'core',title:'আলাদা নির্ধারিত বিরতির রিভিশন',done:coreReady,ref:anchor,body:coreBody});
+  }
   let available=true;
   const focusedBlocks=stages.map(item=>{
     const active=available&&!item.done;
@@ -690,7 +719,7 @@ export default function LessonStepFlow({
           ))}
         </nav>
       )}
-      {!review&&!focused&&step!==7&&vocabReady&&<details className="lf-extra"><summary>পাঠের তথ্য</summary><Profile ctx={ctx}/></details>}
+      {!review&&!focused&&step!==7&&step!==1&&vocabReady&&<details className="lf-extra"><summary>পাঠের তথ্য</summary><Profile ctx={ctx}/></details>}
       <section className="ls-step-panel space-y-4" key={step}>
         <h2 className="ls-step-title">{review ? reviewName + ' রিভিউ · ' + (review.beforeDay ? 'দিন ' + review.beforeDay + ' শুরুর আগে' : review.deadline) : labels[step]}</h2>
         {!review && step === 6 && day % 60 === 0 && (
@@ -700,7 +729,7 @@ export default function LessonStepFlow({
         {!current && (
           <p className="ls-correct-box">এই ধাপটি শেষ হয়েছে। এখানে আবার চর্চা করলে আগের ফল অক্ষুণ্ণ থাকবে।</p>
         )}
-        {questions && (!focused||coreReady) && (
+        {questions && (!focused||coreReady||dailyRecall) && (
           <p className="ls3-note">
             {questions.filter((q, i) => a[i] != null).length}/{questions.length}টি উত্তর · পাস{' '}
             {review || step === 6 ? '৮০' : '১০০'}%
@@ -715,7 +744,7 @@ export default function LessonStepFlow({
         {bar}
         {vocabReady && <fieldset disabled={busy || !!score?.passed} className="space-y-4 min-w-0">
           {!review && !current && step === 3 && <ExtraGap ctx={ctx} f={f} change={change} />}
-          {!review && step > 0 && step < 7 && step !== 2 && (step !== 1 || day === 1 || f.priorDayReviewed) && <ReadListenBoundary key={scope+'-patterns-'+step}><DailyPatternPractice day={day} step={step} speak={speak} material={material} sceneSpeak={sceneSpeak}/></ReadListenBoundary>}
+          {!review && step > 0 && step < 7 && step !== 2 && step !== 1 && (step !== 1 || day === 1 || f.priorDayReviewed) && <ReadListenBoundary key={scope+'-patterns-'+step}><DailyPatternPractice day={day} step={step} speak={speak} material={material} sceneSpeak={sceneSpeak}/></ReadListenBoundary>}
           {!review && step === 7 && !(gate?.step === 7 && (gate.ready || !current)) && <ReadListenBoundary key={scope+"-studio-patterns"}><DailyPatternPractice day={day} step={7} speak={speak} material={material} sceneSpeak={sceneSpeak}/></ReadListenBoundary>}
           {!review && step === 5 ? flashcardBody : (review || step !== 0) && (step !== 1 || day === 1 || f.priorDayReviewed) && appliedPractice}
           {!review && step === 2 && current && <div ref={patternAnchor} style={{scrollMarginTop:110}}><PatternShadowing key={scope+':shadow'} day={day} speak={speak} sceneSpeak={sceneSpeak} onStatus={setPatternGate}/></div>}
@@ -727,6 +756,7 @@ export default function LessonStepFlow({
             <PreviousDayWarmup day={day} speak={speak} material={previousMaterial} materialReady={previousMaterialReady} materialError={previousMaterialError} onComplete={() => change({ priorDayReviewed: true })} />
           )}
           {mainBody}
+          {dailyRecall&&intervalBody&&<details className="lf-extra"><summary>আলাদা নির্ধারিত বিরতির প্রশ্ন</summary>{intervalBody}</details>}
           {!review && step === 0 && <ReadListenBoundary key={scope + "-teaching"}><TeachingLesson ctx={ctx} /></ReadListenBoundary>}
           {!review && step === 0 && <ReadListenBoundary key={scope + "-practice"}>{appliedPractice}</ReadListenBoundary>}
           {(review || step === 6) && <SpokenTest ctx={ctx} f={f} change={change} review={review} />}

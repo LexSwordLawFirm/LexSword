@@ -56,8 +56,8 @@ export function vocabularyQuestion(lesson, id, round) {
 export function validVocabularyState(data, day, step) {
   if(!data || data.version!==4 || data.day!==day || data.step!==step ||
       !['study','test','review','done'].includes(data.phase) || !Array.isArray(data.pending) ||
-      !Array.isArray(data.results) || data.total !== (step===0?2:1)*(vocabularyDay(day)?.items?.length||0)) return false;
-  const lesson=vocabularyDay(day);
+      !Array.isArray(data.results) || data.total !== (step===0?2:1)*(vocabularyDay(step===1?day-1:day)?.items?.length||0) || (step===1 && data.sourceDay!==day-1)) return false;
+  const lesson=vocabularyDay(step===1?day-1:day);
   if (!lesson || data.pending.some(id=>!vocabularyQuestion(lesson,id,Number(data.round)||0))) return false;
   if (new Set(data.pending).size!==data.pending.length || data.pending.length>data.total) return false;
   if (data.phase==='done' && (data.passed!==true || data.pending.length!==0)) return false;
