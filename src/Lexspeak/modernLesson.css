@@ -106,6 +106,29 @@
 .ls2-starter summary{color:#245b53;font-weight:700;cursor:pointer}
 .ls2-starter p{margin-top:8px;color:#294753;font-family:system-ui,sans-serif}
 
-/* Editorial article & inline gloss refinement */
-.ls2-story-paragraph{text-align:left;margin-bottom:4px}
+/* Editorial article & premium bilingual chunk highlight */
+.ls2-story-paragraph{text-align:left;margin-bottom:6px}
 .ls2-inline-gloss{color:#415968;font-size:.93em;font-weight:400}
+.ls2-chunk-pair{display:inline}
+.ls2-inline-bn{
+ color:#7c3a07;
+ background:linear-gradient(180deg,#fff7e2 0%,#fde9be 100%);
+ border-bottom:1.5px solid #e0a94c;
+ border-radius:5px;
+ padding:1px 6px;
+ font-weight:600;
+ box-decoration-break:clone;
+ -webkit-box-decoration-break:clone;
+}
+.ls2-inline-en-wrap{color:#5c7280;font-weight:500}
+.ls2-inline-chunk{
+ color:#094f47;
+ background:linear-gradient(180deg,#e9f7f2 0%,#d7efe6 100%);
+ border:1px solid #b6dfd0;
+ border-radius:5px;
+ padding:1px 6px;
+ box-decoration-break:clone;
+ -webkit-box-decoration-break:clone;
+ font-weight:750;
+ font-family:system-ui,sans-serif;
+}

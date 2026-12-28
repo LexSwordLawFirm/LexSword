@@ -48,9 +48,9 @@ export function StoryLine({item,blank=false,reveal=false}) {
  return <><span>{item.translation}</span> <span className="ls2-model" lang="en">({parts.map((p,i)=>p.highlight?(blank&&!reveal?<span key={i} className="ls2-cloze-blank">________</span>:<strong className="ls2-inline-chunk" key={i}>{p.text}</strong>):<React.Fragment key={i}>{p.text}</React.Fragment>)})</span></>;
 }
 function NarrativeChunk({item,gloss,blank,reveal}) {
- return <><span lang="bn">{gloss||item.meaning}</span>{' '}({blank&&!reveal
+ return <span className="ls2-chunk-pair"><span className="ls2-inline-bn" lang="bn">{gloss||item.meaning}</span>{' '}<span className="ls2-inline-en-wrap">({blank&&!reveal
    ?<span className="ls2-cloze-blank" aria-label="ইংরেজি চাংক বলুন">________</span>
-   :<strong className="ls2-inline-chunk" lang="en">{item.word}</strong>})</>;
+   :<strong className="ls2-inline-chunk" lang="en">{item.word}</strong>})</span></span>;
 }
 export function StorySection({lesson,section,blank=false,reveal=false}) {
  if(typeof section.narrative==='string'){
