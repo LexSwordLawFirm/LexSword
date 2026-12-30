@@ -39,8 +39,8 @@ export function LessonGuide({step,review,day}) {
   const science=!review&&scientificNeeded(day,step);
   if(science)instructions.push(practiceInstructions[step]);
   const ai=!review&&step===7;
-  if(ai)instructions.push('Speaking Partner-এ তিনটি প্রশ্নের উত্তর নিজের ভাষায় বলুন। ট্রান্সক্রিপ্ট বা নিজের বলা কথার লেখা যাচাই করে ভুল সংশোধন করুন; তারপর আবার রেকর্ড করে সম্পূর্ণ শুনে সেভ করুন। লোকাল AI এবং Kokoro ঐচ্ছিক, কিন্তু চর্চা বাধ্যতামূলক।');
-  return <details className="lf-extra" open><summary>এই ধাপে কীভাবে চর্চা করবেন</summary><LearningGuide title="চর্চার নির্দেশনা" steps={instructions} unlock={!review&&step===1&&day===1?'আগের পাঠ নেই। নির্ধারিত কাজ থাকলে শেষ করে এগিয়ে যান।':unlock+(science?' নতুন বিজ্ঞানভিত্তিক চর্চাও সেভ করতে হবে।':'')+(ai?' Speaking Partner-এর তিনটি কথোপকথনও সেভ করতে হবে।':'')} benefit={benefit}/>{!review&&<small>একটি কাজ শেষ হলে সেটি ভাঁজ হবে এবং পরেরটি খুলবে। সবুজ সম্পন্ন অংশ চাইলে আবার খুলে দেখতে পারবেন।</small>}</details>;
+  if(ai)instructions.push('LexSword AI-এর সঙ্গে আজকের পাঠ অথবা নিজের পছন্দের বিষয়ে ইংরেজিতে কথা বলুন। মাইক্রোফোন বা লেখা দিয়ে উত্তর দিন। পরামর্শ দেখে শিখুন; তিনটি অর্থপূর্ণ উত্তর দিতে হবে।');
+  return <details className="lf-extra" open><summary>এই ধাপে কীভাবে চর্চা করবেন</summary><LearningGuide title="চর্চার নির্দেশনা" steps={instructions} unlock={!review&&step===1&&day===1?'আগের পাঠ নেই। নির্ধারিত কাজ থাকলে শেষ করে এগিয়ে যান।':unlock+(science?' নতুন বিজ্ঞানভিত্তিক চর্চাও সেভ করতে হবে।':'')+(ai?' LexSword AI-এর কথোপকথনও সম্পন্ন করতে হবে।':'')} benefit={benefit}/>{!review&&<small>একটি কাজ শেষ হলে সেটি ভাঁজ হবে এবং পরেরটি খুলবে। সবুজ সম্পন্ন অংশ চাইলে আবার খুলে দেখতে পারবেন।</small>}</details>;
 }
 export function TaskGuide({t}) {
   if (t.type === 'quiz' || (t.type === 'final' && t.s === 3))

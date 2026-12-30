@@ -1,150 +1,175 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {Mic,Volume2,CheckCircle2,ChevronRight,RefreshCw} from 'lucide-react';
+import {BookOpen,MessageCircle,Mic,Square,Volume2,VolumeX,Send,CheckCircle2,ChevronDown,ChevronRight,Settings,RefreshCw,Headphones,Sparkles,ArrowLeft} from 'lucide-react';
 import {englishSupabase as supabase} from '../englishSupabaseClient';
-import {vocabularyDay} from './contextVocabulary';
+import {vocabularyDay} from './contextVocabulary.js';
 import {practicePatterns} from './patternPractice';
-import {inspectGrammar,applyGrammarSuggestion} from './grammarEngine';
+import {inspectGrammar} from './grammarEngine';
 import {startAudio,stopAudio} from './audioSession';
-import StudioRecorder from './StudioRecorder';
-import {levelFor,words,validReply,localPrompt,enableConversation,conversationName,coachReply,enableVoice,naturalClip,whisperClip} from './localSpeakingAI';
+import {levelFor,words,engineReady,enableConversation,opening,guidedReply,converse,voiceReady,enableVoice,naturalClip,whisperClip} from './localSpeakingAI';
 import './aiSpeakingPartner.css';
 
 const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
-const titles=['গল্প নিয়ে কথা','নিজের ভাষায় বলুন','বাস্তব কথোপকথন'];
+const message=(role,text,extra={})=>({role,text,...extra});
+const load=key=>{try{const x=JSON.parse(sessionStorage.getItem(key));return x&&['lesson','free'].includes(x.mode)&&Array.isArray(x.history)?{mode:x.mode,history:x.history.filter(m=>['assistant','user'].includes(m?.role)&&typeof m.text==='string').slice(-30)}:null;}catch{return null;}};
+const store=(key,data)=>{try{sessionStorage.setItem(key,JSON.stringify(data));}catch{}};
+const pref=()=>{try{return JSON.parse(localStorage.getItem('lexsword-chat-voice')||'{}');}catch{return {};}};
 export default function AISpeakingPartner({day,uid,speak,onStatus}){
- const lesson=vocabularyDay(day),level=levelFor(day);
- const [data,setData]=useState(null),[busy,setBusy]=useState(false),[err,setErr]=useState('');
- const [reply,setReply]=useState(''),[review,setReview]=useState(null),[prepared,setPrepared]=useState(false);
- const [nextQuestion,setNextQuestion]=useState(''),[model,setModel]=useState(conversationName()),[natural,setNatural]=useState(false),[setup,setSetup]=useState(''),[progress,setProgress]=useState(0);
- const [playing,setPlaying]=useState(false),[heard,setHeard]=useState(false),[capture,setCapture]=useState(''),[captureSecs,setCaptureSecs]=useState(0);
- const [feedback,setFeedback]=useState(null),[retry,setRetry]=useState(false);
- const latest=useRef(null),lock=useRef(false),alive=useRef(false),status=useRef(onStatus),draft=useRef(null),player=useRef(0),generation=useRef(0),captureText=useRef('');
+ const lesson=vocabularyDay(day),level=levelFor(day),key='lexsword-chat-v2:'+uid+':'+day;
+ const [saved]=useState(()=>load(key)),[mode,setMode]=useState(saved?.mode||''),[history,setHistory]=useState(saved?.history||[]);
+ const [data,setData]=useState(null),[loading,setLoading]=useState(true),[sending,setSending]=useState(false),[err,setErr]=useState('');
+ const [text,setText]=useState(''),[setup,setSetup]=useState(engineReady()?'ready':'idle'),[pct,setPct]=useState(null),[voiceSetup,setVoiceSetup]=useState(false);
+ const [settings,setSettings]=useState(false),[chooser,setChooser]=useState(!saved?.mode),[auto,setAuto]=useState(pref().auto!==false),[gender,setGender]=useState(pref().gender||'female'),[natural,setNatural]=useState(voiceReady());
+ const [playing,setPlaying]=useState(-1),[capture,setCapture]=useState(''),[captureSecs,setCaptureSecs]=useState(0),[consent,setConsent]=useState(false),[speechChoice,setSpeechChoice]=useState(pref().voiceURI||''),[voices,setVoices]=useState([]);
+ const alive=useRef(false),latest=useRef(null),status=useRef(onStatus),rpcLock=useRef(false),sendLock=useRef(false),setupCtl=useRef(null),promptCtl=useRef(null),playToken=useRef(0),captureJob=useRef(null),end=useRef(null),loadRef=useRef(0),voiceToken=useRef(0),micToken=useRef(0),input=useRef(null);
  status.current=onStatus;
- const pos=data?.position??0;
- const q=localPrompt(day,Math.min(pos,2),lesson);
- const question=nextQuestion||q.question;
- const reset=()=>{setReply('');setReview(null);setPrepared(false);setHeard(false);setFeedback(null);setRetry(false);};
+ const pos=data?.position??0,ready=!!data?.ready;
+ const title=lesson?.articleTitle||'আজকের পাঠ';
  async function rpc(action='get',payload={}){
-  if(lock.current)return null;lock.current=true;setBusy(true);setErr('');
+  if(rpcLock.current)return null;rpcLock.current=true;
   try{
    const {data:s,error}=await supabase.rpc('lexspeak_ai_speaking_v1',{p_day:day,p_action:action,p_payload:action==='get'?{}:{position:latest.current?.position,...payload}});
    if(error)throw error;
-   if(!s||s.day!==day||!Number.isInteger(s.position)||s.position<0||s.position>3||s.ready!==(s.position===3))throw Error('Invalid progress response');
-   if(!alive.current)return null;
-   if(latest.current?.position!==s.position)reset();
-   latest.current=s;setData(s);status.current?.({day,ready:s.ready,done:s.position,total:3});return s;
-  }catch(e){if(alive.current)setErr('সেভ/লোড হয়নি। '+(e.message||'আবার চেষ্টা করুন।'));return null;}
-  finally{lock.current=false;if(alive.current)setBusy(false);}
+   if(!s||s.day!==day||!Number.isInteger(s.position)||s.position<0||s.position>3||s.ready!==(s.position===3))throw Error('Invalid progress');
+   if(alive.current){latest.current=s;setData(s);if(action!=='chat')status.current?.({day,ready:s.ready,done:s.position,total:3});}return s;
+  }catch{if(alive.current)setErr('অগ্রগতি সেভ হয়নি। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।');return null;}
+  finally{rpcLock.current=false;}
  }
- useEffect(()=>{alive.current=true;latest.current=null;status.current?.({day,ready:false});rpc();return()=>{alive.current=false;generation.current++;player.current++;draft.current?.finish?.();stopAudio();};},[day,uid]);
- useEffect(()=>{if(!capture||capture==='transcribing')return;const t=setInterval(()=>setCaptureSecs(s=>s+1),1000);return()=>clearInterval(t);},[capture]);
- async function setupEngine(kind){
-  if(setup||capture||playing||busy)return;setSetup(kind);setProgress(0);setErr('');
-  try{if(kind==='voice'){await enableVoice(setProgress);if(alive.current)setNatural(true);}else{const name=await enableConversation(setProgress,kind==='web');if(alive.current)setModel(name);}}
-  catch{if(alive.current)setErr('এই ডিভাইসে মডেল চালু হয়নি। বিনামূল্যের সাধারণ চর্চা ও বিদ্যমান ভয়েস চালু থাকবে।');}
-  finally{if(alive.current)setSetup('');}
- }
- function cancelPlay(){player.current++;stopAudio();setPlaying(false);}
- async function play(){
-  if(playing||capture||setup||busy)return;
-  const token=++player.current;setPlaying(true);
-  const finish=()=>{if(alive.current&&token===player.current){setPlaying(false);setHeard(true);}};
-  const fail=()=>{if(alive.current&&token===player.current){setPlaying(false);setErr('অডিও শোনা যায়নি। আবার শুনুন অথবা প্রশ্নটি পড়ে এগোন।');}};
-  const fallback=()=>{if(alive.current&&token===player.current)speak(question,finish,fail,0.8);};
-  if(!natural)return fallback();
-  try{
-   const clip=await naturalClip(question);if(!alive.current||token!==player.current)return;
-   const url=URL.createObjectURL(clip),audio=new Audio(url);let release;
-   const cleanup=()=>{audio.onended=audio.onerror=null;audio.pause();URL.revokeObjectURL(url);release?.();};
-   release=startAudio(cleanup);audio.onended=()=>{cleanup();finish();};audio.onerror=()=>{cleanup();fallback();};
-   await audio.play().catch(()=>{cleanup();fallback();});
-  }catch{fallback();}
- }
- const change=v=>{setReply(v);setReview(null);setFeedback(null);setPrepared(false);};
- async function listenDraft(remote=false){
-  if(capture||busy||setup||playing||prepared)return;
-  const SR=globalThis.SpeechRecognition||globalThis.webkitSpeechRecognition;
-  if(!SR){setErr('লাইভ ট্রান্সক্রিপ্ট এই ব্রাউজারে নেই। লোকাল Whisper বা লেখা ব্যবহার করুন।');return;}
-  try{
-   const r=new SR();r.lang='en-US';r.interimResults=true;r.continuous=true;
-   if(!remote){
-    if(!('processLocally' in r)||typeof SR.available!=='function'||await SR.available({langs:['en-US'],processLocally:true})!=='available'){
-     setErr('ডিভাইসের লোকাল পরিচিতি মডেল প্রস্তুত নয়। Whisper, লেখা অথবা সম্মতি দিয়ে অনলাইন ট্রান্সক্রিপ্ট ব্যবহার করুন।');return;}
-    r.processLocally=true;
-   }
-   if(!alive.current)return;
-   captureText.current='';const prefix=reply.trim()?reply.trim()+' ':'';
-   let release,timer;const finish=()=>{try{r.stop();}catch{}};
-   draft.current={finish};release=startAudio(finish);
-   r.onresult=e=>{let t='';for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript+' ';captureText.current=t;if(alive.current)change((prefix+t).slice(0,1500));};
-   r.onerror=()=>{if(alive.current)setErr('ট্রান্সক্রিপ্ট পাওয়া যায়নি। আবার চেষ্টা করুন বা লিখুন।');};
-   r.onend=()=>{clearTimeout(timer);release?.();draft.current=null;if(alive.current)setCapture('');};
-   r.start();setCapture(remote?'online':'live');setCaptureSecs(0);timer=setTimeout(finish,45000);
-  }catch{draft.current?.finish?.();draft.current=null;setCapture('');setErr('মাইক্রোফোন/ট্রান্সক্রিপ্ট চালু হয়নি।');}
- }
- async function whisper(){
-  if(capture||busy||setup||playing||prepared)return;
-  let stream,release,timer;setCapture('requesting');
-  try{
-   stream=await navigator.mediaDevices.getUserMedia({audio:true});if(!alive.current){stream.getTracks().forEach(t=>t.stop());return;}
-   const rec=new MediaRecorder(stream),chunks=[];let done=false;
-   const finish=()=>{if(done)return;done=true;clearTimeout(timer);if(rec.state!=='inactive')rec.stop();stream.getTracks().forEach(t=>t.stop());release?.();};
-   draft.current={finish};release=startAudio(finish);
-   rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
-   rec.onstop=async()=>{finish();draft.current=null;if(!alive.current)return;setCapture('transcribing');setProgress(0);
-    try{const t=await whisperClip(new Blob(chunks,{type:rec.mimeType}),setProgress);if(alive.current){if(t)change(t.slice(0,1500));else setErr('কথা বোঝা যায়নি। আবার বলুন।');}}
-    catch{if(alive.current)setErr('Whisper চালু হয়নি। নিজের বলা কথা লিখুন।');}
-    finally{if(alive.current)setCapture('');}
-   };
-   rec.start();setCapture('whisper');setCaptureSecs(0);timer=setTimeout(finish,45000);
-  }catch{stream?.getTracks().forEach(t=>t.stop());release?.();draft.current=null;setCapture('');setErr('মাইক্রোফোন চালু হয়নি।');}
- }
- async function check(){
-  if(!validReply(reply,day)||busy||capture||setup)return;
-  const own=reply.trim(),issues=inspectGrammar(own);setReview({text:own,issues});setRetry(false);
-  if(model){const token=++generation.current;setSetup('coach');const advice=await coachReply({day,pos,lesson,patterns:practicePatterns(day).map(p=>p.displayPattern||p.pattern||p.formula).filter(Boolean),reply:own});
-   if(alive.current&&generation.current===token){setFeedback(advice);setSetup('');}}
- }
+ async function refresh(){setLoading(true);setErr('');await rpc();if(alive.current)setLoading(false);}
+ useEffect(()=>{alive.current=true;status.current?.({day,ready:false});refresh();return()=>{alive.current=false;loadRef.current++;voiceToken.current++;micToken.current++;setupCtl.current?.abort();promptCtl.current?.abort();playToken.current++;captureJob.current?.cancel?.();stopAudio();};},[day,uid]);
+ useEffect(()=>{if(mode)store(key,{mode,history:history.slice(-30)});},[mode,history,key]);
+ useEffect(()=>{end.current?.scrollIntoView?.({block:'nearest',behavior:'auto'});},[history,sending]);
+ useEffect(()=>{try{localStorage.setItem('lexsword-chat-voice',JSON.stringify({auto,gender,voiceURI:speechChoice}));}catch{}},[auto,gender,speechChoice]);
+ useEffect(()=>{if(!globalThis.speechSynthesis)return;const update=()=>setVoices(speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)));update();speechSynthesis.addEventListener('voiceschanged',update);return()=>speechSynthesis.removeEventListener('voiceschanged',update);},[]);
+ useEffect(()=>{if(capture!=='listening'&&capture!=='recording')return;const t=setInterval(()=>setCaptureSecs(n=>n+1),1000);return()=>clearInterval(t);},[capture]);
+ function stopPlay(){playToken.current++;stopAudio();setPlaying(-1);}
+ function choose(next){if(sending||capture)return;stopPlay();setMode(next);setChooser(false);setText('');if(next!==mode||!history.length)setHistory([message('assistant',opening(next,lesson,day))]);}
  async function prepare(){
-  if(!review||review.text!==reply.trim()||busy||capture||setup)return;
-  if(review.issues.some(i=>i.certainty==='rule')&&!retry)return;
-  const s=await rpc('begin',{reply:reply.trim(),heard,reviewed:true});if(s)setPrepared(true);
+  if(setup==='loading'||sending||capture)return;
+  const id=++loadRef.current,ctl=new AbortController();setupCtl.current=ctl;setSetup('loading');setPct(null);setErr('');
+  try{await enableConversation(n=>{if(alive.current&&id===loadRef.current)setPct(n>0?Math.min(100,n):null);},ctl.signal);if(alive.current&&id===loadRef.current)setSetup('ready');}
+  catch{if(alive.current&&id===loadRef.current)setSetup('guided');}
  }
- async function record(ev){
-  if(!prepared)return;
-  const follow=feedback?.question||(pos===0&&words(reply).length>=level.words*2?"What did you learn from that part of the story, and why?":pos===1&&words(reply).length>=level.words*2?"Imagine someone asks you for advice about this situation. What would you tell them?":"");
-  const s=await rpc('record',{pcm:ev.pcm,reviewed:ev.reviewed});
-  if(s)setNextQuestion(s.ready?'':(follow||''));
+ function cancelSetup(){++loadRef.current;setupCtl.current?.abort();setSetup('guided');setPct(null);}
+ async function prepareNatural(){
+  if(voiceSetup||sending||capture)return;const id=++voiceToken.current;setVoiceSetup(true);setErr('');
+  let timer;try{await Promise.race([enableVoice(()=>{}),new Promise((_,rej)=>timer=setTimeout(()=>rej(Error('timeout')),90000))]);if(alive.current&&id===voiceToken.current)setNatural(true);}
+  catch{if(alive.current&&id===voiceToken.current)setErr('নতুন কণ্ঠ প্রস্তুত হয়নি। বর্তমান কণ্ঠ ব্যবহার করতে পারবেন।');}
+  finally{clearTimeout(timer);if(alive.current&&id===voiceToken.current)setVoiceSetup(false);}
  }
- const issueList=review?.issues||[];
- return <section className="ls-ai" aria-label="Speaking Partner">
-  <header className="ls-ai-head"><div><h3>Speaking Partner</h3><p>দিন {bn(day)} · {level.name} · {model||'নিয়মভিত্তিক চর্চা'}</p></div><span>{data?.ready?'সম্পন্ন':'বাধ্যতামূলক'}</span></header>
-  <progress max={3} value={pos} aria-label="কথোপকথনের অগ্রগতি"/>
-  <p className="ls-ai-muted">{bn(pos)}/৩টি কথোপকথন সম্পন্ন · আজকের গল্প অপরিবর্তিত</p>
-  {err&&<div className="ls-ai-error" role="alert">{err}<button type="button" disabled={busy||!!capture||!!setup} onClick={()=>rpc()}>আবার লোড</button></div>}
-  {!data&&<p role="status">{busy?'চর্চা লোড হচ্ছে…':'চর্চা লোড করুন।'}</p>}
-  {data?.ready?<div className="ls-ai-done"><CheckCircle2 size={25}/><div><strong>আজকের কথা বলার চর্চা সম্পন্ন</strong><p>৩টি রেকর্ডিং, {bn(data.seconds||0)} সেকেন্ড যাচাইকৃত রেকর্ডিং এবং {bn(data.words||0)}টি লিখিত/ট্রান্সক্রিপ্ট শব্দ। এটি উচ্চারণ বা CEFR স্কোর নয়।</p></div></div>:data&&<>
-   <details className="ls-ai-fold"><summary>ভয়েস ও লোকাল AI সেটিংস</summary><p>মডেল ডাউনলোড ঐচ্ছিক। প্রথমবার ইন্টারনেট ও পর্যাপ্ত ডিভাইস মেমোরি লাগবে। মডেল না চললেও তিনটি চর্চা বাধ্যতামূলক। কোনো পেইড API নেই।</p>
-    <div className="ls-ai-actions"><button type="button" disabled={!!setup||!!capture||busy||!!model||playing} onClick={()=>setupEngine('chrome')}>Chrome AI</button><button type="button" disabled={!!setup||!!capture||busy||model==='WebLLM'||playing} onClick={()=>setupEngine('web')}>WebLLM</button><button type="button" disabled={!!setup||!!capture||busy||natural||playing} onClick={()=>setupEngine('voice')}>{natural?'Kokoro প্রস্তুত':'Kokoro ভয়েস'}</button></div>
-    <small>ভয়েস: Kokoro পুরুষ, ০.৮ গতি; না চললে আগের কাস্টম/ব্রাউজার ভয়েস।</small></details>
-   {setup&&<p role="status">{setup==='coach'?'লোকাল AI উত্তর যাচাই করছে…':'মডেল প্রস্তুত হচ্ছে · '+bn(progress)+'%'}</p>}
-   <div className="ls-ai-turn"><h4>{bn(pos+1)}. {titles[pos]}</h4><p lang="en" className="ls-ai-question">{question}</p>
-    <div className="ls-ai-actions"><button type="button" disabled={!!capture||!!setup||busy||prepared} onClick={playing?cancelPlay:play}><Volume2 size={17}/>{playing?'থামান':heard?'আবার শুনুন':'প্রশ্ন শুনুন'}</button></div>
-    {level.support>0&&<details className="ls-ai-fold" open={level.support===3}><summary>বাংলা সহায়তা</summary><p>{nextQuestion?'প্রশ্নটি বুঝে নিজের ভাষায় ইংরেজিতে উত্তর দিন।':q.bn}</p>{level.support>=2&&<small>চাংকের সূত্র: {q.hint}</small>}</details>}
-    <p>{level.support>=2?'আগে মুখে বলুন, তারপর নিজের বলা কথা লিখুন বা ট্রান্সক্রিপ্ট নিন।':'Answer aloud, then review your transcript.'} · অন্তত {bn(level.words)} শব্দ</p>
-    {!prepared&&<><div className="ls-ai-actions"><button type="button" disabled={busy||!!setup||playing||!!capture} onClick={()=>listenDraft(false)}><Mic size={16}/> লোকাল লাইভ</button><button type="button" disabled={busy||!!setup||playing||!!capture} onClick={whisper}>Whisper</button>{capture&&capture!=='transcribing'&&capture!=='requesting'&&<button type="button" onClick={()=>draft.current?.finish?.()}>থামান · {bn(captureSecs)}s</button>}</div>
-    {capture==='transcribing'&&<p role="status">লোকাল ট্রান্সক্রিপ্ট হচ্ছে · {bn(progress)}%</p>}
-    <details className="ls-ai-fold"><summary>অনলাইন ট্রান্সক্রিপ্ট (ঐচ্ছিক)</summary><p>এই বিকল্পে ব্রাউজার নির্মাতার সার্ভারে আপনার কণ্ঠ পাঠানো হতে পারে। সম্মতি না থাকলে Whisper বা লেখা ব্যবহার করুন।</p><button type="button" disabled={busy||!!setup||playing||!!capture} onClick={()=>listenDraft(true)}>সম্মতি দিয়ে চালু</button></details>
-    <label htmlFor={'ls-ai-reply-'+day}>নিজের কথার ইংরেজি</label><textarea id={'ls-ai-reply-'+day} lang="en" rows={4} maxLength={1500} value={reply} disabled={!!setup||busy||!!capture} onChange={e=>change(e.target.value)} placeholder="Write what you said…"/>
-    <div className="ls-ai-actions"><small>{bn(words(reply).length)} শব্দ</small><button type="button" disabled={!validReply(reply,day)||busy||!!capture||!!setup} onClick={check}>যাচাই করুন</button></div></>}
-    {review&&<div className="ls-ai-coach"><strong>English Coach</strong>
-     {issueList.length?issueList.map((i,n)=><div key={n}><p><s>{i.original}</s> <b>{i.replacement}</b> · {i.message}</p>{!prepared&&<button type="button" onClick={()=>change(applyGrammarSuggestion(reply,i))}>সংশোধন</button>}</div>):<p>স্থানীয় নিয়মে নির্দিষ্ট সমস্যা ধরা পড়েনি।</p>}
-     {feedback?.feedback&&<p lang="en">{feedback.feedback}</p>}{feedback?.correction&&<p lang="en">AI suggestion: {feedback.correction}</p>}
-     <small>AI ও নিয়মভিত্তিক পরামর্শ ভুলও হতে পারে; অর্থ মিলিয়ে নিন।</small>
-     {!prepared&&issueList.some(i=>i.certainty==='rule')&&<label className="ls-ai-review"><input type="checkbox" checked={retry} onChange={e=>setRetry(e.target.checked)}/> আবার যাচাই করেছি; প্রস্তাবটি এ প্রসঙ্গে প্রযোজ্য নয়</label>}
-     {!prepared&&<button type="button" className="ls-ai-primary" disabled={busy||!!setup||(issueList.some(i=>i.certainty==='rule')&&!retry)} onClick={prepare}>সঠিক করে বলুন <ChevronRight size={16}/></button>}
-    </div>}
-    {prepared&&<><p>নিজের সংশোধিত উত্তর অন্তত {bn(level.seconds)} সেকেন্ড ধরে বলুন, সম্পূর্ণ রেকর্ড শুনে সেভ করুন।</p><StudioRecorder key={day+':'+pos} minimum={level.seconds} maximum={45} busy={busy} onPass={record}/></>}
-   </div></>}
+ function cancelNatural(){voiceToken.current++;setVoiceSetup(false);}
+ async function play(value,index){
+  if(capture||!value)return;if(playing===index){stopPlay();return;}
+  stopPlay();const token=++playToken.current;setPlaying(index);
+  const ok=()=>alive.current&&token===playToken.current;
+  const done=()=>{if(ok())setPlaying(-1);};
+  const oldFallback=()=>{if(ok())speak(value,done,()=>{done();if(ok())setErr('কণ্ঠ শোনা যাচ্ছে না। আবার চেষ্টা করুন।');},.9);};
+  const browser=()=>{
+   if(!ok())return;
+   if(!globalThis.speechSynthesis||!globalThis.SpeechSynthesisUtterance){oldFallback();return;}
+   try{
+    const utter=new SpeechSynthesisUtterance(value);utter.lang='en-US';utter.rate=.9;
+    const v=voices.find(v=>v.voiceURI===speechChoice)||voices.find(v=>/en-US/i.test(v.lang)&&v.localService)||voices.find(v=>/en-US/i.test(v.lang));if(v)utter.voice=v;
+    let release,timer;const cleanup=()=>{clearTimeout(timer);utter.onend=utter.onerror=null;release?.();};
+    release=startAudio(()=>{cleanup();speechSynthesis.cancel();done();});utter.onend=()=>{cleanup();done();};utter.onerror=()=>{cleanup();oldFallback();};
+    timer=setTimeout(()=>{cleanup();speechSynthesis.cancel();done();},60000);speechSynthesis.speak(utter);
+   }catch{oldFallback();}
+  };
+  if(!natural)return browser();
+  let timer;try{
+   const blob=await Promise.race([naturalClip(value,gender),new Promise((_,rej)=>timer=setTimeout(()=>rej(Error('voice timeout')),15000))]);
+   if(!ok())return;const url=URL.createObjectURL(blob),a=new Audio(url);let release;
+   const cleanup=()=>{a.onended=a.onerror=null;a.pause();URL.revokeObjectURL(url);release?.();};
+   release=startAudio(()=>{cleanup();done();});a.onended=()=>{cleanup();done();};a.onerror=()=>{cleanup();browser();};await a.play().catch(()=>{cleanup();browser();});
+  }catch{browser();}finally{clearTimeout(timer);}
+ }
+ async function send(e){
+  e?.preventDefault?.();const own=text.trim();
+  if(!own||own.length>1500||!mode||!data||loading||capture||sendLock.current)return;
+  sendLock.current=true;setSending(true);setErr('');stopPlay();
+  const prev=history;const user=message('user',own);setHistory([...prev,user]);setText('');
+  const ctl=new AbortController();promptCtl.current=ctl;
+  try{
+   // Continue chat even after the mandatory three turns; do not overwrite completed progress.
+   let state=data;
+   if(!state.ready){state=await rpc('chat',{reply:own});if(!state){if(alive.current){setHistory(prev);setText(own);}return;}}
+   if(!alive.current)return;
+   const result=setup==='ready'&&engineReady()?await converse({mode,history:prev,reply:own,day,lesson,patterns:practicePatterns(day).map(p=>p.displayPattern||p.pattern||p.formula).filter(Boolean),signal:ctl.signal}):null;
+   if(!alive.current||ctl.signal.aborted)return;
+   const reply= result||guidedReply({mode,history:prev,reply:own,day});
+   const issues=inspectGrammar(own).slice(0,3).map(x=>({original:x.original,replacement:x.replacement,message:x.message}));
+   const item=message('assistant',reply.answer,{correction:reply.correction,tip:reply.tip,issues,guided:!result,reason:state.reason||null});
+   const updated=[...prev,user,item].slice(-30);setHistory(updated);
+   status.current?.({day,ready:state.ready,done:state.position,total:3});
+   if(!result&&setup==='ready')setSetup('guided');
+   if(auto)play(reply.answer,updated.length-1);
+  }catch{if(alive.current){setErr('উত্তর প্রস্তুত হয়নি। আবার চেষ্টা করুন।');setText(own);setHistory(prev);}}
+  finally{sendLock.current=false;if(alive.current)setSending(false);}
+ }
+ function stopMic(){captureJob.current?.finish?.();}
+ function cancelMic(){micToken.current++;captureJob.current?.cancel?.();captureJob.current=null;setCapture('');}
+ async function microphone(){
+  if(capture){stopMic();return;}if(sending||chooser)return;
+  const SR=globalThis.SpeechRecognition||globalThis.webkitSpeechRecognition;
+  if(!SR){await recordLocal();return;}
+  const token=++micToken.current;stopPlay();setErr('');setCapture('requesting');
+  const r=new SR();r.lang='en-US';r.interimResults=true;r.continuous=true;
+  let local=false;
+  try{if('processLocally' in r&&typeof SR.available==='function')local=await Promise.race([SR.available({langs:['en-US'],processLocally:true}),new Promise(resolve=>setTimeout(()=>resolve('unavailable'),3000))])==='available';}catch{}
+  if(!alive.current||token!==micToken.current)return;
+  if(!local&&consent!==true){setCapture('');setConsent('ask');return;}
+  if(local)r.processLocally=true;
+  const prefix=text.trim()?text.trim()+' ':'';
+  let timer,release;
+  const active=()=>alive.current&&token===micToken.current;
+  const clear=()=>{clearTimeout(timer);release?.();if(active()){captureJob.current=null;setCapture('');}};
+  const finish=()=>{try{r.stop();}catch{clear();}};
+  const cancel=()=>{try{r.abort();}catch{}clear();};
+  captureJob.current={finish,cancel};release=startAudio(cancel);
+  r.onresult=e=>{let t='';for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript+' ';if(active())setText((prefix+t).slice(0,1500));};
+  r.onerror=()=>{if(active())setErr('কথা ধরা যায়নি। আবার বলুন, অথবা লিখুন।');clear();};r.onend=clear;
+  try{r.start();setCapture('listening');setCaptureSecs(0);timer=setTimeout(finish,45000);}catch{clear();setErr('মাইক্রোফোন চালু হয়নি। আবার চেষ্টা করুন বা লিখুন।');}
+ }
+ async function recordLocal(){
+  if(capture||sending)return;const token=++micToken.current;stopPlay();setCapture('requesting');setErr('');let stream,release,timer;
+  const active=()=>alive.current&&token===micToken.current;
+  try{
+   stream=await navigator.mediaDevices.getUserMedia({audio:true});if(!active()){stream.getTracks().forEach(t=>t.stop());return;}
+   const rec=new MediaRecorder(stream),chunks=[];let stopped=false;
+   const finish=()=>{if(stopped)return;stopped=true;clearTimeout(timer);if(rec.state!=='inactive')rec.stop();stream.getTracks().forEach(t=>t.stop());release?.();};
+   const cancel=()=>{finish();};captureJob.current={finish,cancel};release=startAudio(cancel);
+   rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+   rec.onstop=async()=>{finish();if(!active())return;setCapture('transcribing');let tmr;try{const transcript=await Promise.race([whisperClip(new Blob(chunks,{type:rec.mimeType}),()=>{}),new Promise((_,rej)=>tmr=setTimeout(()=>rej(Error('timeout')),90000))]);if(active()&&transcript)setText(((text?text+' ':'')+transcript).slice(0,1500));else if(active())setErr('কথা ধরা যায়নি। আবার বলুন।');}catch{if(active())setErr('কথা লেখায় রূপান্তর হয়নি। লিখেও চ্যাট চালাতে পারেন।');}finally{clearTimeout(tmr);if(active()){captureJob.current=null;setCapture('');}}};
+   rec.start();setCapture('recording');setCaptureSecs(0);timer=setTimeout(finish,45000);
+  }catch{stream?.getTracks().forEach(t=>t.stop());release?.();if(active()){setCapture('');setErr('মাইক্রোফোন চালু হয়নি। অনুমতি পরীক্ষা করুন অথবা লিখুন।');}}
+ }
+ const disableInput=loading||!data||sending||!!capture||chooser;
+ return <section className="lxchat" aria-label="LexSword AI কথোপকথন">
+  <header className="lxchat-head"><div className="lxchat-avatar" aria-hidden="true"><Sparkles size={24}/></div><div className="lxchat-identity"><h3>LexSword <span>AI</span></h3><p><i className={setup==='ready'?'is-ready':''}/>{setup==='ready'?'কথোপকথনের জন্য প্রস্তুত':setup==='loading'?'প্রস্তুত হচ্ছে':setup==='guided'?'সহায়ক চর্চা':'আপনার ইংরেজি সঙ্গী'}</p></div><button type="button" className="lxchat-icon" aria-label="কণ্ঠ ও সেটিংস" aria-expanded={settings} onClick={()=>setSettings(x=>!x)}><Settings size={19}/></button></header>
+  <div className="lxchat-progress"><div><span>দিন {bn(day)} · {level.name}</span><strong>{ready?<><CheckCircle2 size={15}/> সম্পন্ন</>:bn(pos)+'/৩ উত্তর'}</strong></div><div className="lxchat-track" role="progressbar" aria-label="আজকের চর্চা" aria-valuemin={0} aria-valuemax={3} aria-valuenow={pos}><span style={{width:(pos/3*100)+'%'}}/></div></div>
+  {settings&&<div className="lxchat-settings"><div className="lxchat-settings-row"><span>উত্তর স্বয়ংক্রিয়ভাবে শুনুন</span><button type="button" role="switch" aria-checked={auto} className={'lxchat-switch '+(auto?'on':'')} onClick={()=>setAuto(!auto)} aria-label="স্বয়ংক্রিয় কণ্ঠ"><i/></button></div>
+   <label>কণ্ঠের ধরন<select value={gender} onChange={e=>setGender(e.target.value)}><option value="female">নারী কণ্ঠ</option><option value="male">পুরুষ কণ্ঠ</option></select></label>
+   {!natural&&voices.length>0&&<label>বর্তমান ডিভাইসের কণ্ঠ<select value={speechChoice} onChange={e=>setSpeechChoice(e.target.value)}><option value="">স্বয়ংক্রিয় নির্বাচন</option>{voices.map(v=><option key={v.voiceURI} value={v.voiceURI}>{v.name} · {v.lang}</option>)}</select></label>}
+   <div className="lxchat-settings-row"><span>স্বাভাবিক কণ্ঠ প্রস্তুত করুন <small>গতি ৯০%</small></span>{natural?<span className="lxchat-green">প্রস্তুত</span>:voiceSetup?<button type="button" onClick={cancelNatural}>অপেক্ষা বন্ধ</button>:<button type="button" onClick={prepareNatural}>চালু করুন</button>}</div>
+   <button type="button" disabled={!!capture||sending} onClick={()=>play('Hello! I am LexSword, your English conversation partner.',-2)}><Volume2 size={16}/> কণ্ঠ শুনুন</button><small>নতুন কণ্ঠ প্রস্তুত না থাকলে ডিভাইসের নির্বাচিত কণ্ঠ শোনা যাবে।</small><button type="button" disabled={!!capture||sending||chooser} onClick={recordLocal}><Mic size={16}/> ডিভাইসে রেকর্ড করে লিখুন</button>
+  </div>}
+  {setup!=='ready'&&<div className="lxchat-setup">
+    {setup==='loading'?<><div className="lxchat-setup-line"><span className="lxchat-spinner"/><div><strong>LexSword প্রস্তুত হচ্ছে</strong><p>{pct===null?'প্রথমবার কিছুটা সময় লাগতে পারে।':pct>=100?'শেষ ধাপ প্রস্তুত হচ্ছে…':'প্রস্তুতি '+bn(pct)+'%'}</p></div></div><div className={'lxchat-load '+(pct===null?'indeterminate':'')}><i style={pct===null?{}:{width:pct+'%'}}/></div><button type="button" onClick={cancelSetup}>এখন সহায়ক চর্চায় শুরু করুন</button></>:<>
+     <div className="lxchat-setup-line"><div className="lxchat-setup-icon"><Sparkles size={20}/></div><div><strong>{setup==='guided'?'সহায়ক চর্চা চালু আছে':'প্রথমবারের প্রস্তুতি'}</strong><p>{setup==='guided'?'স্বাভাবিক AI কথোপকথন এখন প্রস্তুত নয়। ব্রাউজার হালনাগাদ করে আবার চেষ্টা করুন। এর মধ্যেও চর্চা চলবে।':'স্বাভাবিক কথোপকথনের জন্য একবার প্রস্তুত করুন। প্রথমবার ইন্টারনেট চালু রাখুন ও কিছুটা সময় দিন।'}</p></div></div><div className="lxchat-setup-actions"><button type="button" className="lxchat-primary" onClick={prepare} disabled={sending||!!capture}>{setup==='guided'?'আবার চেষ্টা':'LexSword চালু করুন'}<ChevronRight size={16}/></button>{setup==='idle'&&<button type="button" onClick={()=>setSetup('guided')}>সহায়ক চর্চা</button>}</div></>}
+  </div>}
+  {err&&<div className="lxchat-error" role="alert">{err}{!data&&<button type="button" disabled={loading} onClick={refresh}><RefreshCw size={15}/> আবার চেষ্টা</button>}</div>}
+  {chooser?<div className="lxchat-welcome"><h4>আজ কী নিয়ে কথা বলবেন?</h4><p>একটি বিষয় বেছে নিন। ইংরেজিতে কথা শুরু করুন।</p><button type="button" className="lxchat-topic" onClick={()=>choose('lesson')}><span className="lxchat-topic-icon"><BookOpen size={22}/></span><span><strong>আজকের গল্প বা প্রবন্ধ</strong><small>{title}</small></span><ChevronRight size={19}/></button><button type="button" className="lxchat-topic" onClick={()=>choose('free')}><span className="lxchat-topic-icon alt"><MessageCircle size={22}/></span><span><strong>নিজের পছন্দের বিষয়</strong><small>দৈনন্দিন জীবন, আগ্রহ বা যেকোনো প্রশ্ন</small></span><ChevronRight size={19}/></button></div>:<>
+   <div className="lxchat-topicbar"><span>{mode==='lesson'?<BookOpen size={15}/>:<MessageCircle size={15}/>} {mode==='lesson'?'আজকের পাঠ':'নিজের পছন্দের বিষয়'}</span><button type="button" disabled={sending||!!capture} onClick={()=>setChooser(true)}>বিষয় বদলান <ChevronDown size={14}/></button></div>
+   <div className="lxchat-feed" role="log" aria-live="polite" aria-label="কথোপকথন">
+    {history.map((m,i)=><div key={i} className={'lxchat-msg '+(m.role==='user'?'user':'assistant')}>{m.role==='assistant'&&<span className="lxchat-mini-avatar"><Sparkles size={15}/></span>}<div className="lxchat-msg-content"><div className="lxchat-name">{m.role==='user'?'আপনি':'LexSword'}{m.guided&&<small>সহায়ক উত্তর</small>}</div><div lang="en" className="lxchat-bubble">{m.text}</div>{m.role==='assistant'&&<><button type="button" className="lxchat-listen" disabled={!!capture} onClick={()=>play(m.text,i)}>{playing===i?<VolumeX size={15}/>:<Volume2 size={15}/>} {playing===i?'থামান':'শুনুন'}</button>{(m.correction||m.tip||m.issues?.length>0)&&<details className="lxchat-coach"><summary><Sparkles size={14}/> ইংরেজি পরামর্শ <ChevronDown size={14}/></summary>{m.correction&&<p lang="en"><strong>Better phrasing</strong><br/>{m.correction}</p>}{m.tip&&<p lang="en">{m.tip}</p>}{m.issues?.map((x,j)=><p key={j}><s>{x.original}</s> → <b>{x.replacement}</b><br/><small>{x.message}</small></p>)}<small>পরামর্শটি আপনার অভিপ্রায়ের সঙ্গে মিলিয়ে নিন।</small></details>}{m.reason&&<small className="lxchat-hint">{m.reason==='short'?'আরও একটু বিস্তারিত ইংরেজিতে বলুন, তাহলে অগ্রগতি গণনা হবে।':'নতুন কিছু বললে অগ্রগতি গণনা হবে।'}</small>}</>}</div></div>)}
+    {sending&&<div className="lxchat-msg assistant"><span className="lxchat-mini-avatar"><Sparkles size={15}/></span><div className="lxchat-typing" role="status"><i/><i/><i/><span>LexSword উত্তর দিচ্ছে</span></div></div>}<div ref={end}/>
+   </div>
+   {ready&&<div className="lxchat-complete"><CheckCircle2 size={20}/><div><strong>আজকের কথোপকথন সম্পন্ন</strong><small>ইচ্ছা হলে কথা চালিয়ে যান। দিনের পরবর্তী কাজ করতে পারবেন।</small></div></div>}
+   {consent==='ask'&&<div className="lxchat-consent"><p>কথা লেখায় রূপান্তরের জন্য ব্রাউজারের স্বীকৃতি সেবায় কণ্ঠ পাঠানো হতে পারে। সম্মতি দিয়ে ব্যবহার করুন অথবা ডিভাইসে রেকর্ড করুন।</p><div><button type="button" onClick={()=>{setConsent(true);}}>সম্মতি দিন</button><button type="button" onClick={()=>{setConsent(false);recordLocal();}}>ডিভাইসে রেকর্ড</button><button type="button" onClick={()=>setConsent(false)}>বাতিল</button></div><small>সম্মতি দিলে আবার মাইক্রোফোন চাপুন।</small></div>}
+   <form className="lxchat-composer" onSubmit={send}>
+    {capture&&<div className="lxchat-record"><span className={capture==='recording'||capture==='listening'?'rec-dot':'lxchat-spinner'}/>{capture==='transcribing'?'কথা লেখায় রূপান্তর হচ্ছে…':capture==='requesting'?'মাইক্রোফোন প্রস্তুত হচ্ছে…':'শুনছি · '+bn(captureSecs)+' সেকেন্ড'}<button type="button" onClick={capture==='listening'||capture==='recording'?stopMic:cancelMic}>{capture==='listening'||capture==='recording'?'শেষ করুন':'বাতিল'}</button></div>}
+    <div className="lxchat-input-row"><button type="button" className={'lxchat-mic '+(capture?'active':'')} title="মাইক্রোফোন" aria-label={capture?'মাইক্রোফোন বন্ধ করুন':'কথা বলুন'} disabled={loading||!data||sending||capture==='requesting'||capture==='transcribing'} onClick={microphone}>{capture?<Square size={19}/>:<Mic size={21}/>}</button><textarea ref={input} rows={2} aria-label="ইংরেজি বার্তা" lang="en" maxLength={1500} placeholder="Type or speak in English…" value={text} disabled={disableInput} onChange={e=>setText(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();send();}}}/><button type="submit" title="পাঠান" aria-label="পাঠান" className="lxchat-send" disabled={disableInput||!text.trim()}><Send size={20}/></button></div>
+    <div className="lxchat-composer-note"><span>{level.support>0?'সহজ ইংরেজিতে নিজের কথা বলুন।':'Speak naturally and keep the conversation going.'}</span>{!ready&&<span>প্রতি উত্তরে অন্তত {bn(level.words)} শব্দ</span>}</div>
+   </form>
+  </>}
  </section>;
 }

@@ -7,10 +7,10 @@ import './focusedLesson.css';
 const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 
 // Native disclosure keeps finished progress mounted but out of sight.
-export function FocusBlock({id,title,done,active,sectionRef,detail,children,sealed=false}){
+export function FocusBlock({id,title,done,active,sectionRef,detail,children,sealed=false,keepOpenOnDone=false}){
  const [expanded,setExpanded]=useState(false);
  const previous=useRef(done);
- useEffect(()=>{if(done!==previous.current){setExpanded(false);previous.current=done;}},[done]);
+ useEffect(()=>{if(done!==previous.current){setExpanded(!!(done&&keepOpenOnDone));previous.current=done;}},[done,keepOpenOnDone]);
  useEffect(()=>{if(sealed)setExpanded(false);},[sealed]);
  if(!active&&!done)return null;
  return <section ref={sectionRef} data-focus-id={id} data-focus-active={active&&!done?'yes':undefined} className="lf-focus-block">

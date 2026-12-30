@@ -466,7 +466,7 @@ export default function LessonStepFlow({
         navigate(res.n);
       }
     } catch (err) {
-      notify(/Speaking partner pending/i.test(err.message)?'Speaking Partner-এর তিনটি চর্চা সার্ভারে সেভ করুন।':/Scientific practice pending/i.test(err.message)?'নতুন বৈজ্ঞানিক চর্চাটি সার্ভারে সম্পন্ন হয়নি। নিচের চর্চা আবার লোড করে সেভ করুন।':err.message);
+      notify(/Speaking partner pending/i.test(err.message)?'LexSword AI-এর সঙ্গে কথোপকথন সম্পন্ন করুন।':/Scientific practice pending/i.test(err.message)?'নতুন বৈজ্ঞানিক চর্চাটি সার্ভারে সম্পন্ন হয়নি। নিচের চর্চা আবার লোড করে সেভ করুন।':err.message);
     } finally {
       wait(false);
     }
@@ -679,8 +679,8 @@ export default function LessonStepFlow({
       body:<ScientificPractice key={uid+':'+scope+':scientific:'+step} {...{day,step,uid,speak}} onStatus={setScientificGate}/>});
   }
   if(aiRequired){
-    checks.push({id:'ai',title:'Speaking Partner · ৩টি কথোপকথন',done:aiReady,detail:aiReady?'সার্ভারে চর্চা সেভ হয়েছে।':'নিজের উত্তর যাচাই, রেকর্ড ও সেভ করুন।',go:jump(aiAnchor)});
-    stages.push({id:'ai',title:'Speaking Partner',done:aiReady,ref:aiAnchor,body:<AISpeakingPartner key={uid+':'+scope+':ai'} {...{day,uid,speak}} onStatus={setAIGate}/>});
+    checks.push({id:'ai',title:'LexSword AI · কথোপকথন',done:aiReady,detail:aiReady?'সার্ভারে চর্চা সেভ হয়েছে।':'ভয়েস বা লেখায় তিনটি অর্থপূর্ণ উত্তর দিন।',go:jump(aiAnchor)});
+    stages.push({id:'ai',title:'LexSword AI',done:aiReady,ref:aiAnchor,body:<AISpeakingPartner key={uid+':'+scope+':ai'} {...{day,uid,speak}} onStatus={setAIGate}/>});
   }
   const sealEarlier=scientificRequired&&!scientificReady&&step!==1&&stages.filter(item=>item.id!=='scientific'&&item.id!=='ai').every(item=>item.done);
   let available=true;
@@ -689,7 +689,7 @@ export default function LessonStepFlow({
     const visible=available||item.done;
     available=available&&item.done;
     if(!visible)return null;
-    return <FocusBlock key={item.id} id={item.id} title={item.title} done={item.done} active={active} sealed={sealEarlier&&item.id!=='scientific'&&item.id!=='ai'} sectionRef={item.id==='core'?undefined:item.ref} detail={item.id==='main'&&questions&&item.done?'উত্তর দেওয়া হয়েছে · জমা বাকি':undefined}>{item.body}</FocusBlock>;
+    return <FocusBlock key={item.id} id={item.id} title={item.title} done={item.done} active={active} keepOpenOnDone={item.id==='ai'} sealed={sealEarlier&&item.id!=='scientific'&&item.id!=='ai'} sectionRef={item.id==='core'?undefined:item.ref} detail={item.id==='main'&&questions&&item.done?'উত্তর দেওয়া হয়েছে · জমা বাকি':undefined}>{item.body}</FocusBlock>;
   });
   const focusedPending=stages.filter(item=>!item.done).length;
   const sortedChecks=focused?stages.map(item=>checks.find(c=>c.id===item.id)).filter(Boolean):checks;
@@ -754,7 +754,7 @@ export default function LessonStepFlow({
           {!review && step === 0 && <ReadListenBoundary key={scope + "-teaching"}><TeachingLesson ctx={ctx} /></ReadListenBoundary>}
           {!review && step === 0 && <ReadListenBoundary key={scope + "-practice"}>{appliedPractice}</ReadListenBoundary>}
           {!review&&!current&&scientificNeeded(day,step)&&<ScientificPracticeReview key={uid+':'+scope+':scientific-revisit:'+step} {...{day,step,uid,speak}}/>}
-          {!review&&!current&&step===7&&<details className="lf-extra"><summary>Speaking Partner · অতিরিক্ত চর্চা</summary><AISpeakingPartner key={uid+':'+scope+':ai-revisit'} {...{day,uid,speak}}/></details>}
+          {!review&&!current&&step===7&&<details className="lf-extra"><summary>LexSword AI · কথোপকথন</summary><AISpeakingPartner key={uid+':'+scope+':ai-revisit'} {...{day,uid,speak}}/></details>}
           {(review || step === 6) && <SpokenTest ctx={ctx} f={f} change={change} review={review} />}
         </fieldset>}
         </>}
