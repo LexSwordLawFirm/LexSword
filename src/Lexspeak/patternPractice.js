@@ -125,6 +125,8 @@ function commonFrame(examples) {
   return {prefix,suffix,chunks:a.map(x=> (start||end?x.slice(start,end?-end:undefined):x.slice(-Math.min(4,Math.max(1,x.length-1)))).join(' '))};
 }
 const overrides={
+ 'supp-65-1':{trigger:'দুটি কাজের মধ্যে কোনটি পছন্দ করেন তা বলতে।',formula:'I prefer + [কাজ+ing] + rather than + [কাজ+ing]',smartTip:'I prefer walking rather than waiting. এখানে prefer-এর পরে প্রথম কাজ + ing এবং rather than-এর পরে বিকল্প কাজ + ing বসে।'},
+ 'supp-65-2':{trigger:'একটি কাজ না করে তার বদলে অন্য কাজ করেছেন—এ কথা বলতে।',formula:'Rather than + [কাজ+ing], + [কর্তা + কাজ]',smartTip:'Rather than waiting, we walked home. প্রথমে যে কাজটি করেননি তা বলুন; কমার পরে যে কাজটি করেছেন তা বলুন।'},
  'supp-01-1':{trigger:'কোনো কাজ করলে কী উপকার বা ফল হয় তা বলতে।',formula:'[কাজ+ing] + [ফলাফল]',smartTip:'Reading books / Walking every morning — কাজকে বাক্যের বিষয় বানালে -ing রূপ নিন।'},
  'supp-01-2':{trigger:'কোনো কাজ না করলে কী হয় তা জানাতে।',formula:'Not + [কাজ+ing] + [ফলাফল]',smartTip:'Not sleeping বলুন, No sleeping enough নয়।'},
  'supp-02-1':{trigger:'আপনি কী করতে চান তা জানাতে।',formula:'I want to + [কাজ]',smartTip:'want to-এর পর learn/read/visit বলুন; learning নয়।'},
@@ -278,8 +280,8 @@ function getPatternStory(p, lesson) {
     scenes:['সকালে প্রতিবেশী বা পরিচিত কারও সঙ্গে দেখা হলে।','ক্লাস বা অফিসে ঢুকে সবাইকে শুভেচ্ছা জানাতে।','কথা শেষে আবার দেখা করার কথা বলে বিদায় নিতে।']
   };
   if (has('spell') || hasMeaning('বানান')) return {
-    intro:'কোনো ইংরেজি শব্দের বানান জানতে বা অন্য কাউকে বানান বলতে বলার সময় এই প্যাটার্নটি ব্যবহার করুন। নাম, ঠিকানা, ই-মেইল বা ফর্ম পূরণের সময় এটি খুব কাজে লাগে।',
-    scenes:['কোনো নতুন শব্দের বানান বুঝতে না পারলে।','ফর্মে নাম বা ঠিকানা লেখার আগে বানান নিশ্চিত করতে।','ফোনে কারও নামের অক্ষরগুলো আলাদা করে জানতে চাইলে।']
+    intro:'কোনো ইংরেজি শব্দের বানান জানতে বা কাউকে বানান বলে দিতে অনুরোধ করতে “Spell …, please” ব্যবহার করুন। সহজ সূত্র: Spell + যে শব্দটির বানান জানতে চান + please। যেমন, “Spell book, please.” অর্থাৎ “book” শব্দটির বানান অক্ষর ধরে বলুন। এখানে Spell-এর পরে একটি শব্দ বা ছোট নাম বসে; অনুভূতি বা কাজ বোঝানো চাংক (যেমন feel nervous বা take a deep breath) বসবে না।',
+    scenes:['কোনো নতুন ইংরেজি শব্দের বানান জানতে চাইলে।','ফর্মে নিজের নাম, ঠিকানা বা ই-মেইল লেখার আগে বানান নিশ্চিত করতে চাইলে।','কাউকে একটি শব্দের বানান ধীরে ধীরে অক্ষর ধরে বলে দিতে অনুরোধ করলে।']
   };
   if (has('thank you','thank you for')) return {
     intro:'কেউ আপনার উপকার করলে বা সময় দিলে আন্তরিকভাবে ধন্যবাদ জানানো ভালো সম্পর্ক গড়ে তোলে। এই প্যাটার্ন দিয়ে কী কারণে কৃতজ্ঞ, তা স্পষ্ট করে ভদ্রভাবে বলতে পারবেন।',

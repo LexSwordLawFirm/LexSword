@@ -8,17 +8,28 @@ import VoiceAnswer from './VoiceAnswer';
 import { audioEvidence } from './recording';
 import { englishSupabase as supabase } from '../englishSupabaseClient';
 import { patternKey } from './dailyMaterial';
-import { preparePackedAudio } from './audioPack';
-import audioIndex from './audioIndex.json';
-import patternAudioIndex from './patternAudioIndex.json';
 import SituationPatternLesson from './SituationPatternLesson';
 import './dailyPatternPractice.css';
 
 const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 const normal=s=>String(s||'').toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z0-9' ]+/g,' ').replace(/\s+/g,' ').trim();
 
-function SituationPatternLessons({material=[],speak,compact=false}) {
-  const scenes=material.filter(item=>item?.scene&&item.pattern&&((item.examples||[]).length));
+function patternIdentity(value) {
+  return normal(value).replace(/\s+/g,' ').trim();
+}
+function SituationPatternLessons({day,material=[],speak,compact=false}) {
+  // A situation card must not repeat a pattern already taught in the main deck.
+  // Compare normalized labels so punctuation/ellipsis differences do not create
+  // a second copy of the same lesson.
+  const alreadyTaught=new Set(practicePatterns(day).map(p=>patternIdentity(p.displayPattern||p.pattern)));
+  const scenes=[];
+  for (const item of material) {
+    if (!item?.scene || !item.pattern || !(item.examples||[]).length) continue;
+    const key=patternIdentity(item.pattern);
+    if (!key || alreadyTaught.has(key)) continue;
+    alreadyTaught.add(key);
+    scenes.push(item);
+  }
   if(!scenes.length)return null;
   return <section className="dpp-situation-lessons" aria-label="আজকের তিনটি পরিস্থিতির প্যাটার্ন">
     <header><h3>আজকের পরিস্থিতির প্যাটার্ন ও বাক্য</h3>
@@ -39,34 +50,31 @@ export function PatternHear({text,speak}) {
 }
 
 function VerifiedExample({row,speak,day,itemKey,onSentenceHeard,children}) {
-  const [stage,setStage]=useState(0),[busy,setBusy]=useState(false),[playState,setPlayState]=useState(''),[error,setError]=useState('');
+  const [stage,setStage]=useState(0),[busy,setBusy]=useState(false),[error,setError]=useState('');
   const [counts,setCounts]=useState({completed:0,total:0});
   const [loaded,setLoaded]=useState(false);
   React.useEffect(()=>{
     let live=true;
-    const clip=(Object.hasOwn(audioIndex,row.example)&&audioIndex[row.example])||(Object.hasOwn(patternAudioIndex,row.example)&&patternAudioIndex[row.example]);
-    if(clip)preparePackedAudio(clip).catch(()=>{});
     supabase.rpc('lexspeak_example_practice_v1',{p_scope:String(day),p_item:itemKey,p_action:null})
       .then(({data,error:err})=>{if(!live)return;if(err)throw err;setStage(Number(data?.stage)||0);setCounts({completed:Number(data?.completed)||0,total:Number(data?.total)||0});setLoaded(true);})
       .catch(err=>{if(live){setError(err?.message||'অনুশীলনের অবস্থা লোড হয়নি।');setLoaded(true);}});
     return ()=>{live=false;};
-  },[day,itemKey,row.example]);
+  },[day,itemKey]);
   const listen=()=>{
     if(busy||!loaded)return;
-    setBusy(true);setPlayState('loading');setError('');
+    setBusy(true);setError('');
     speak?.(row.example,async()=>{
-      setPlayState('saving');
       try{
         // One completed playback fulfils the original core-row listening too,
         // when this exact sentence is also a required lesson row.
         onSentenceHeard?.();
-        if(stage>=1){setPlayState('');return;}
+        if(stage>=1)return;
         const {data,error:err}=await supabase.rpc('lexspeak_example_practice_v1',{p_scope:String(day),p_item:itemKey,p_action:{heard:true}});
         if(err)throw err;
-        setStage(Number(data?.stage)||1);setCounts({completed:Number(data?.completed)||0,total:Number(data?.total)||0});setPlayState('');
-      }catch(e){setError(e?.message||'শোনা সম্পন্ন সেভ হয়নি। আবার শুনুন।');setPlayState('');}
+        setStage(Number(data?.stage)||1);setCounts({completed:Number(data?.completed)||0,total:Number(data?.total)||0});
+      }catch(e){setError(e?.message||'শোনা সম্পন্ন সেভ হয়নি। আবার শুনুন।');}
       finally{setBusy(false);}
-    },()=>{setError('অডিও শেষ পর্যন্ত চালানো যায়নি। আবার চেষ্টা করুন।');setPlayState('');setBusy(false);},undefined,()=>setPlayState('playing'));
+    },()=>{setError('অডিও শেষ পর্যন্ত চালানো যায়নি। আবার চেষ্টা করুন।');setBusy(false);},undefined,true);
   };
   const saveRecording=async clip=>{
     if(busy)return;
@@ -85,7 +93,7 @@ function VerifiedExample({row,speak,day,itemKey,onSentenceHeard,children}) {
     <div className="dpp-example-copy"><strong lang="en">{row.example}</strong><p>{row.translationBn}</p>{row.situation&&<small className="dpp-situation">পরিস্থিতি: {row.situation}</small>}{children}</div>
     <div className="dpp-verified-actions">
       <button type="button" className="ls-secondary" onClick={listen} disabled={!loaded||busy}>
-        <Volume2 size={16}/>{busy?(playState==='loading'?'অডিও লোড হচ্ছে…':playState==='playing'?'অডিও চলছে…':'শোনা সংরক্ষণ হচ্ছে…'):stage>=1?'✓ শুনেছেন · আবার শুনুন':'প্রথমে সম্পূর্ণ শুনুন'}
+        <Volume2 size={16}/>{busy?'অডিও চলছে…':stage>=1?'✓ শুনেছেন · আবার শুনুন':'প্রথমে সম্পূর্ণ শুনুন'}
       </button>
       {stage>=1&&stage<2&&<div className="dpp-record-step"><p>এবার বাক্যটি নিজে বলুন, রেকর্ডটি সংরক্ষণ করুন এবং নিজের রেকর্ড সম্পূর্ণ শুনুন।</p>
         <fieldset disabled={busy}><VoiceAnswer key={itemKey} recordOnly value={{}} onChange={()=>{}} onRecordStart={()=>setError('')} minPlaybackRatio={0.995} maxRecordSeconds={30} onReviewed={saveRecording}/></fieldset>
@@ -129,7 +137,7 @@ export function DailyPatternPanel({day,speak,requiredRows,renderRequiredRow,rend
   if(!patterns.length&&!material.some(item=>item?.scene&&item.pattern))return null;
   return <section id={'daily-patterns-'+day} className="ls-step-panel dpp" aria-label="আজকের প্যাটার্ন">
     <header><h2>আজকের Sentence Patterns</h2><p>দিন {bn(day)} · {bn(new Set(patterns.map(p=>patternKey(p.displayPattern||p.pattern)).filter(Boolean)).size)}টি প্যাটার্ন</p><p>উদাহরণগুলো শুনে বলুন। ইঙ্গিতের শব্দ বা চাংক দিয়ে নিজের বাক্য বলুন; দরকার হলে নমুনা খুলুন। মূল পাঠের বাধ্যতামূলক বাক্যগুলো সম্পূর্ণ শুনুন। নতুন বাক্যের জন্য ডিভাইসের ইংরেজি কণ্ঠ ব্যবহৃত হতে পারে।</p></header>
-    <SituationPatternLessons material={material} speak={sceneSpeak||speak}/>
+    <SituationPatternLessons day={day} material={material} speak={sceneSpeak||speak}/>
     <div className="dpp-grid">{patterns.map((p,i)=><LearnCard key={p.id} {...{p,i,speak,day,renderRequiredRow,onRequiredHeard}} requiredItems={requiredRows?requiredForPattern(p,requiredRows):[]} required={requiredRows?null:renderRequired?.(p)}/>)}</div>
   </section>;
 }
@@ -223,8 +231,8 @@ export function DailyPatternPractice({day,step,speak,compact=false,material=[],s
     <header><h2>{headings[step]} · {bn(new Set(patterns.map(p=>patternKey(p.displayPattern||p.pattern)).filter(Boolean)).size)}টি</h2><p>{instructions[step]}</p>{step!==7&&<small>অনুশীলনটি মূল সার্ভার-যাচাইয়ের অতিরিক্ত; নিচের বাধ্যতামূলক ধাপও সম্পন্ন করুন।</small>}</header>
     {compact ? <details className="m4-panel recall-reveal">
       <summary><b>পরিস্থিতিভিত্তিক প্যাটার্ন ও বাক্য</b><span className="recall-hint">আগে মনে করুন · খুলে দেখুন</span></summary>
-      <div className="recall-reveal-body"><SituationPatternLessons material={material} speak={sceneSpeak||speak} compact={compact}/></div>
-    </details> : <SituationPatternLessons material={material} speak={sceneSpeak||speak} compact={compact}/>}
+      <div className="recall-reveal-body"><SituationPatternLessons day={day} material={material} speak={sceneSpeak||speak} compact={compact}/></div>
+    </details> : <SituationPatternLessons day={day} material={material} speak={sceneSpeak||speak} compact={compact}/>}
     <div className="dpp-grid">{patterns.map((p,i)=>{
       const body=<>
         <p>{storyPatternContext(day,i,'')}</p>

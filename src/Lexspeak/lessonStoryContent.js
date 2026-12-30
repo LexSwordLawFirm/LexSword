@@ -23,9 +23,14 @@ export function storyContent(day) {
 
 export function storyPatternContext(day, index, original) {
   const s = storyContent(day);
-  if (!s || !s.prompts.length) return original;
-  const task = s.prompts[index % s.prompts.length];
-  return (original ? original+' ' : '') + 'আজকের “' + s.title + '” গল্পের ঘটনা বা নিজের অনুরূপ অভিজ্ঞতা নিয়ে এই গঠনে একটি বাক্য বলুন। প্রসঙ্গের চাংক: ' + task.words.map(r=>r.word).join(' · ') + '। অর্থের সঙ্গে মানালে ব্যবহার করুন।';
+  if (!s) return original;
+  // Story-generation prompts are independent vocabulary groups, not pattern
+  // substitutions. Do not attach a prompt's chunks to a grammar pattern merely
+  // because the pattern and prompt share the same array index. That caused
+  // mismatches such as “Spell ..., please” being paired with “feel nervous”.
+  // The story remains unchanged and is practised in its own mandatory steps.
+  const base = original ? original + ' ' : '';
+  return base + 'আজকের “' + s.title + '” গল্পটি আলাদা করে বুঝুন। গল্পের কোনো চাংক কেবল তখনই এই প্যাটার্নে বসাবেন, যখন তার অর্থ ও বাক্যে কাজ করার ধরন মেলে। না মিললে জোর করে ব্যবহার করবেন না; এই প্যাটার্নের নিচের মিলযুক্ত উদাহরণ থেকেই নতুন বাক্য তৈরি করুন।';
 }
 
 // Use the same answer-slot layout as the existing server grader. Never alter
