@@ -61,10 +61,6 @@ export function suspendColdAIVoice(){
 export function suspendRolePlayAIVoice(){
  if(worker)resetWorker(Error('AI worker released for native role-play'),'idle');
 }
-// A role preflight may reuse an already loaded model, but no running
-// synthesis is allowed to carry across the microphone boundary.
-export function roleVoiceModelReady(){return ready;}
-export async function waitForVoiceIdle(){if(inference)await inference.catch(()=>{});}
 async function naturalClip(text,gender,rate){
  if(!ready||inference)throw Error('AI voice not available immediately');
  const job=runWorker('generate',{text,gender,rate},6000);

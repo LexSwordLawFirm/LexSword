@@ -31,11 +31,10 @@ export function prepareRolePlayAudio(day){
  return promise;
 }
 
-// Pre-rendered Kokoro first, then native speech, then emergency MP3.
-// Never load or run a model from a conversation turn.
+// Native speech first. The old synthetic MP3 is emergency fallback only.
 // Native output is not exposed as PCM by Web Speech; remember its exact
 // voice descriptor for the conversation's replay.
-export function playRolePlayLine({day,index,text,speed=.9,done,failed,interrupted,onSource,onClip,audioElement,managedSession=false,fast=false,voiceSession,voicePreference,preparedBlob}){
+export function playRolePlayLine({day,index,text,speed=.9,done,failed,interrupted,onSource,onClip,audioElement,managedSession=false,fast=false,voiceSession,voicePreference}){
  let live=true,release,stopVoice,player,url,timer,generation=0;
  function clear(){
    clearTimeout(timer);timer=null;
@@ -66,8 +65,6 @@ export function playRolePlayLine({day,index,text,speed=.9,done,failed,interrupte
      player.play()?.catch(reject);
    }).catch(reject);
  }
- function native(){
-   if(!live)return;clear();
  const token=++generation,valid=()=>live&&generation===token;
  stopVoice=playNaturalBrowserVoice(text,speed,voice=>{
    if(valid())finish(()=>{onClip?.({device:true,voice,text,rate:speed,source:'device',day,index});done?.();});
@@ -75,23 +72,5 @@ export function playRolePlayLine({day,index,text,speed=.9,done,failed,interrupte
    session:voiceSession||createRoleVoiceSession(),preferred:voicePreference,
    onStarted:voice=>{if(valid())onSource?.(voice.source==='natural'?'ন্যাচারাল ভয়েস':voice.source==='google'?'Google ভয়েস':'ডিভাইস ভয়েস');}
  });
-
- }
- function prepared(){
-   if(!live)return;
-   const token=++generation;clear();const valid=()=>live&&generation===token;
-   const reject=()=>{if(valid())native();};
-   try{
-     url=URL.createObjectURL(preparedBlob);player=audioElement||new Audio();player.src=url;
-     player.defaultPlaybackRate=player.playbackRate=1;player.preservesPitch=true;
-     let began=false;
-     player.onplaying=()=>{if(!valid()||began)return;began=true;clearTimeout(timer);onSource?.('Kokoro AI ভয়েস');timer=setTimeout(reject,Math.max(30000,text.split(/\s+/).length*1800+10000));};
-     player.onerror=reject;
-     player.onended=()=>{if(valid())began?finish(()=>{onClip?.({blob:preparedBlob,rate:1,source:'AI'});done?.();}):reject();};
-     timer=setTimeout(reject,650);
-     player.play()?.catch(reject);
-   }catch{reject();}
- }
- if(preparedBlob?.size)queueMicrotask(prepared);else native();
  return cancel;
 }
