@@ -523,43 +523,40 @@ export default function LessonStepFlow({
     const doneCount=rows.filter((r,i)=>step===0 ? a[i]===true : step===3 ? normal(a[i]||'')===l.fills[i].answer&&(!focused||f['check'+i]===true) : step===5 && a[i]?.seen && heard(a[i].text,r.en)).length;
     checks.push({id:'main',title:step===0?'আজকের প্যাটার্ন ও মূল বাক্য':'শূন্যস্থান পূরণ',done:ready===true,detail:step===0?bn(practicePatterns(day).filter(p=>f.patternStudy?.[p.id]===true).length)+'/'+bn(practicePatterns(day).length)+'টি প্যাটার্ন · '+bn(doneCount)+'/'+bn(rows.length)+'টি মূল বাক্য':bn(doneCount)+'/'+bn(rows.length)+'টি সম্পন্ন।',go:jump(mainAnchor)});
   }
-  const renderRequiredRow=({row:r,index:i})=>(
-                      <div className="ls3-line" key={i}>
-                        <div>
-                          <b>{r.en}</b>
-                          <p>{r.bn}</p>
-                          <button className="ls3-word" onClick={() => speak(r.word)}>
-                            <Volume2 size={14} />
-                            {r.word} · {r.meaning}
-                          </button>
-                          {day === 1 && (
-                            <button
-                              className="ls-secondary ls-spell"
-                              onClick={() => speak(r.word.toUpperCase().split('').join(', '))}
-                            >
-                              বানান
-                            </button>
-                          )}
-                        </div>
-                        <div>
-                          <button
-                            aria-label={'Listen ' + r.en}
-                            className={'ls-secondary ' + (a[i] ? 'bg-emerald-50' : '')}
-                            onClick={() =>
-                              speak(
-                                r.en,
-                                () => put(i, true),
-                                () => notify('অডিও চালানো যায়নি। আবার চেষ্টা করুন।'),
-                              )
-                            }
-                          >
-                            {a[i] ? <Check size={18} /> : <Volume2 size={18} />}
-                            শুনুন
-                          </button>
-                        </div>
-                      </div>
-
-  );
+  // Update the existing listening flags together only after the shared full
+  // sentence audio has finished. Keep every original row index and gate.
+  const markRequiredHeard=(items)=>{
+    const flags=listenFlags(latest.current[step]?.a,rows);
+    let changed=false;
+    for(const {index} of items){
+      if(Number.isInteger(index)&&index>=0&&index<rows.length&&flags[index]!==true){
+        flags[index]=true;
+        changed=true;
+      }
+    }
+    if(changed)change({a:flags});
+  };
+  const renderRequiredRow=({row:r,index:i},{embedded=false,sharedListen=false}={})=>{
+    const wordTools=<>
+      <button type="button" className="ls3-word" onClick={()=>speak(r.word)}>
+        <Volume2 size={14}/>{r.word} · {r.meaning}
+      </button>
+      {day===1&&<button type="button" className="ls-secondary ls-spell" onClick={()=>speak(r.word.toUpperCase().split('').join(', '))}>বানান</button>}
+    </>;
+    const listenControl=<button type="button" aria-label={'Listen '+r.en}
+      className={'ls-secondary '+(a[i]?'bg-emerald-50':'')} onClick={()=>speak(r.en,()=>put(i,true),()=>notify('অডিও চালানো যায়নি। আবার চেষ্টা করুন।'))}>
+      {a[i]?<Check size={18}/>:<Volume2 size={18}/>} শুনুন
+    </button>;
+    // The verified-example card already contains the English/Bengali model.
+    // Embed just the word/spelling controls and reuse its full-sentence audio.
+    if(embedded)return <div key={i} className="dpp-core-tools" style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center',marginTop:8}}>
+      {wordTools}{sharedListen?(a[i]&&<small className="dpp-core-heard" role="status"><Check size={14} style={{display:'inline',verticalAlign:'middle'}}/> মূল পাঠ শোনা হয়েছে</small>):listenControl}
+    </div>;
+    return <div className="ls3-line" key={i}>
+      <div><b>{r.en}</b><p>{r.bn}</p>{wordTools}</div>
+      <div>{listenControl}</div>
+    </div>;
+  };
   const mainBody=<>
 {firstRecall ? <p className="ls3-note">প্রথম দিন · আগের পাঠ নেই। রিকল প্রয়োজন নেই।</p> : questions && (step !== 1 || day === 1 || f.priorDayReviewed) ? (
             <Test
@@ -603,7 +600,7 @@ export default function LessonStepFlow({
                 </div>
               )}
               {l.custom && <div className="ls-explanation-box">{l.rule}</div>}
-              {focused?<FocusedPatternStudy {...{day,rows,form:f,flags:a,change,renderRequiredRow,speak,notify}}/>:<ReadListenBoundary key={scope+"-daily-patterns"}><DailyPatternPanel day={day} speak={speak} material={material} sceneSpeak={sceneSpeak} requiredRows={rows} renderRequiredRow={renderRequiredRow}/></ReadListenBoundary>}
+              {focused?<FocusedPatternStudy {...{day,rows,form:f,flags:a,change,renderRequiredRow,speak,notify}}/>:<ReadListenBoundary key={scope+"-daily-patterns"}><DailyPatternPanel day={day} speak={speak} material={material} sceneSpeak={sceneSpeak} requiredRows={rows} renderRequiredRow={renderRequiredRow} onRequiredHeard={markRequiredHeard}/></ReadListenBoundary>}
               <p className="ls3-note">
                 {rows.filter((_, i) => a[i] === true).length}/{rows.length}টি বাক্য সম্পন্ন।
               </p>

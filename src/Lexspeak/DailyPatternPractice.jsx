@@ -35,7 +35,7 @@ export function PatternHear({text,speak}) {
   return <span className="dpp-hear"><button type="button" className="ls-secondary" onClick={()=>{setFailed(false);speak?.(text,undefined,()=>setFailed(true),undefined,true);}} aria-label={'শুনুন: '+text}><Volume2 size={16}/> শুনুন</button>{failed&&<small role="alert">অডিও চালু হয়নি। ইংরেজি ডিভাইস কণ্ঠ বা ব্রাউজারের সাউন্ড সেটিংস পরীক্ষা করুন।</small>}</span>;
 }
 
-function VerifiedExample({row,speak,day,itemKey}) {
+function VerifiedExample({row,speak,day,itemKey,onSentenceHeard,children}) {
   const [stage,setStage]=useState(0),[busy,setBusy]=useState(false),[error,setError]=useState('');
   const [counts,setCounts]=useState({completed:0,total:0});
   const [loaded,setLoaded]=useState(false);
@@ -47,10 +47,14 @@ function VerifiedExample({row,speak,day,itemKey}) {
     return ()=>{live=false;};
   },[day,itemKey]);
   const listen=()=>{
-    if(busy||stage>=1)return;
+    if(busy||!loaded)return;
     setBusy(true);setError('');
     speak?.(row.example,async()=>{
       try{
+        // One completed playback fulfils the original core-row listening too,
+        // when this exact sentence is also a required lesson row.
+        onSentenceHeard?.();
+        if(stage>=1)return;
         const {data,error:err}=await supabase.rpc('lexspeak_example_practice_v1',{p_scope:String(day),p_item:itemKey,p_action:{heard:true}});
         if(err)throw err;
         setStage(Number(data?.stage)||1);setCounts({completed:Number(data?.completed)||0,total:Number(data?.total)||0});
@@ -72,10 +76,10 @@ function VerifiedExample({row,speak,day,itemKey}) {
     finally{setBusy(false);}
   };
   return <div className="dpp-example dpp-verified-example">
-    <div className="dpp-example-copy"><strong lang="en">{row.example}</strong><p>{row.translationBn}</p>{row.situation&&<small className="dpp-situation">পরিস্থিতি: {row.situation}</small>}</div>
+    <div className="dpp-example-copy"><strong lang="en">{row.example}</strong><p>{row.translationBn}</p>{row.situation&&<small className="dpp-situation">পরিস্থিতি: {row.situation}</small>}{children}</div>
     <div className="dpp-verified-actions">
-      <button type="button" className="ls-secondary" onClick={listen} disabled={!loaded||busy||stage>=1}>
-        <Volume2 size={16}/>{stage>=1?'✓ সম্পূর্ণ শুনেছেন':busy?'অডিও চলছে…':'প্রথমে সম্পূর্ণ শুনুন'}
+      <button type="button" className="ls-secondary" onClick={listen} disabled={!loaded||busy}>
+        <Volume2 size={16}/>{busy?'অডিও চলছে…':stage>=1?'✓ শুনেছেন · আবার শুনুন':'প্রথমে সম্পূর্ণ শুনুন'}
       </button>
       {stage>=1&&stage<2&&<div className="dpp-record-step"><p>এবার বাক্যটি নিজে বলুন, রেকর্ডটি সংরক্ষণ করুন এবং নিজের রেকর্ড সম্পূর্ণ শুনুন।</p>
         <fieldset disabled={busy}><VoiceAnswer key={itemKey} recordOnly value={{}} onChange={()=>{}} onRecordStart={()=>setError('')} minPlaybackRatio={0.995} maxRecordSeconds={30} onReviewed={saveRecording}/></fieldset>
@@ -92,17 +96,19 @@ function Example({row,speak}) {
 function CardHeading({p,i}) {
   return <><small className="dpp-number">প্যাটার্ন {bn(i+1)}</small><h3 lang="en">{p.displayPattern}</h3></>;
 }
-function LearnCard({p,i,speak,day,required,requiredItems,renderRequiredRow}) {
+function LearnCard({p,i,speak,day,required,requiredItems,renderRequiredRow,onRequiredHeard}) {
   const layout=patternListeningLayout(p,requiredItems);
   return <article className="ls-exercise-card dpp-card" data-pattern-id={p.id}>
     {p.displayPattern===p.formula?<small className="dpp-number">প্যাটার্ন {bn(i+1)}</small>:<CardHeading {...{p,i}}/>}
     <div className="dpp-block"><h4>কখন ও কেন বলবেন?</h4><p>{p.introduction||p.trigger}</p></div>
     <div className="dpp-block dpp-formula"><h4>সহজ সূত্র</h4><p>{p.formula}</p></div>
     <div className="dpp-block"><h4>জীবনের ৩টি চেনা মুহূর্ত</h4>
-      {layout.examples.map(({row,required:matches},exampleIndex)=><React.Fragment key={row.example}>
-        <VerifiedExample row={row} speak={speak} day={day} itemKey={`${p.id}:${Math.max(0,p.examples.findIndex(x=>x.example===row.example))}`}/>
-        {matches.map(item=>renderRequiredRow(item))}
-      </React.Fragment>)}
+      {layout.examples.map(({row,required:matches})=><VerifiedExample
+        key={row.example} row={row} speak={speak} day={day}
+        itemKey={`${p.id}:${Math.max(0,p.examples.findIndex(x=>x.example===row.example))}`}
+        onSentenceHeard={matches.length&&onRequiredHeard?()=>onRequiredHeard(matches):undefined}>
+        {matches.map(item=>renderRequiredRow?.(item,{embedded:true,sharedListen:!!onRequiredHeard}))}
+      </VerifiedExample>)}
     </div>
     <div className="dpp-block"><h4>এখনই বলুন · {bn(layout.drills.length)}টি ইঙ্গিত</h4>
       {(p.drillFrame.prefix||p.drillFrame.suffix)&&<p className="dpp-frame" lang="en">{p.drillFrame.prefix} <b>____</b> {p.drillFrame.suffix}</p>}
@@ -112,13 +118,13 @@ function LearnCard({p,i,speak,day,required,requiredItems,renderRequiredRow}) {
   </article>;
 }
 
-export function DailyPatternPanel({day,speak,requiredRows,renderRequiredRow,renderRequired,material=[],sceneSpeak}) {
+export function DailyPatternPanel({day,speak,requiredRows,renderRequiredRow,renderRequired,onRequiredHeard,material=[],sceneSpeak}) {
   const patterns=useMemo(()=>practicePatterns(day),[day]);
   if(!patterns.length&&!material.some(item=>item?.scene&&item.pattern))return null;
   return <section id={'daily-patterns-'+day} className="ls-step-panel dpp" aria-label="আজকের প্যাটার্ন">
     <header><h2>আজকের Sentence Patterns</h2><p>দিন {bn(day)} · {bn(new Set(patterns.map(p=>patternKey(p.displayPattern||p.pattern)).filter(Boolean)).size)}টি প্যাটার্ন</p><p>উদাহরণগুলো শুনে বলুন। ইঙ্গিতের শব্দ বা চাংক দিয়ে নিজের বাক্য বলুন; দরকার হলে নমুনা খুলুন। মূল পাঠের বাধ্যতামূলক বাক্যগুলো সম্পূর্ণ শুনুন। নতুন বাক্যের জন্য ডিভাইসের ইংরেজি কণ্ঠ ব্যবহৃত হতে পারে।</p></header>
     <SituationPatternLessons material={material} speak={sceneSpeak||speak}/>
-    <div className="dpp-grid">{patterns.map((p,i)=><LearnCard key={p.id} {...{p,i,speak,day,renderRequiredRow}} requiredItems={requiredRows?requiredForPattern(p,requiredRows):[]} required={requiredRows?null:renderRequired?.(p)}/>)}</div>
+    <div className="dpp-grid">{patterns.map((p,i)=><LearnCard key={p.id} {...{p,i,speak,day,renderRequiredRow,onRequiredHeard}} requiredItems={requiredRows?requiredForPattern(p,requiredRows):[]} required={requiredRows?null:renderRequired?.(p)}/>)}</div>
   </section>;
 }
 
