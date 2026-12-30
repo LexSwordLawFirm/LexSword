@@ -27,7 +27,7 @@ export function prepareRolePlayAudio(day){
    };
  })();
  cache.set(group,promise);
- if(cache.size>3)cache.delete(cache.keys().next().value);
+ if(cache.size>1)cache.delete(cache.keys().next().value);
  promise.catch(()=>{if(cache.get(group)===promise)cache.delete(group);});
  return promise;
 }
@@ -55,7 +55,7 @@ export function playRolePlayLine({day,index,text,speed=.9,done,failed,interrupte
    const token=++generation;clear();onSource?.('কাস্টম ভয়েস');
    const valid=()=>live&&generation===token;
    const reject=()=>{if(valid())device();};
-   timer=setTimeout(reject,fast?1800:15000);
+   timer=setTimeout(reject,fast?900:15000);
    prepareRolePlayAudio(day).then(lookup=>{
      if(!valid())return;
      const blob=lookup(day+':'+index);
@@ -68,7 +68,10 @@ export function playRolePlayLine({day,index,text,speed=.9,done,failed,interrupte
      player.play()?.catch(reject);
    }).catch(reject);
  }
+ // Fast mode never launches a second synthesis at the turn boundary. The
+ // ready AI clip has priority; otherwise start the already-loading custom pack.
+ if(fast&&!preparedBlob){queueMicrotask(custom);return cancel;}
  onSource?.('AI ভয়েস');
- stopAI=playAIVoice(text,speed,()=>finish(done),custom,undefined,index%2?'female':'male',{preparedBlob,audioElement,maxStartMs:fast?800:undefined,onClip:blob=>onClip?.({blob,rate:1,source:'AI'})});
+ stopAI=playAIVoice(text,speed,()=>finish(done),custom,undefined,index%2?'female':'male',{preparedBlob,audioElement,readyOnly:fast,maxStartMs:fast?350:undefined,onClip:blob=>onClip?.({blob,rate:1,source:'AI'})});
  return cancel;
 }

@@ -19,21 +19,51 @@ export async function openRoleMic(){
    throw Error('মাইক্রোফোনের জন্য HTTPS এবং সমর্থিত ব্রাউজার প্রয়োজন।');
  return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
 }
+// One analyser per entire role session. Create/resume it from the user's
+// gesture, then attach the already-authorized stream. No per-turn context,
+// animation-frame loop, or microphone connection to the speakers.
+export function createRoleVoiceMonitor(){
+ const AC=globalThis.AudioContext||globalThis.webkitAudioContext;
+ if(!AC)return null;
+ let ctx,source,analyser,samples,closed=false;
+ try{
+   ctx=new AC();
+   ctx.resume()?.catch(()=>{});
+   analyser=ctx.createAnalyser();analyser.fftSize=1024;
+   samples=new Uint8Array(analyser.fftSize);
+ }catch{ctx?.close()?.catch(()=>{});return null;}
+ return {
+   attach(stream){if(closed)return;try{source=ctx.createMediaStreamSource(stream);source.connect(analyser);ctx.resume()?.catch(()=>{});}catch{}},
+   read(){
+     if(closed||!source||ctx.state!=='running')return null;
+     try{
+       analyser.getByteTimeDomainData(samples);
+       let sum=0,mean=0;
+       for(let k=0;k<samples.length;k++){const v=(samples[k]-128)/128;sum+=v*v;mean+=v;}
+       mean/=samples.length;
+       return Math.sqrt(Math.max(0,sum/samples.length-mean*mean));
+     }catch{return null;}
+   },
+   close(){if(closed)return;closed=true;try{source?.disconnect();analyser.disconnect();}catch{}ctx.close()?.catch(()=>{});}
+ };
+}
 export function recordRoleSegment(stream){
  const fmt=formats.find(x=>MediaRecorder.isTypeSupported?.(x));
  const rec=fmt?new MediaRecorder(stream,{mimeType:fmt}):new MediaRecorder(stream);
- const chunks=[];let resolve,reject,closed=false;
+ const chunks=[];let resolve,reject,closed=false,stopping=false,stopTimer;
  const result=new Promise((yes,no)=>{resolve=yes;reject=no;});
  // A cancellation before the caller awaits the result must not reject unhandled.
  result.catch(()=>{});
  const stop=()=>{
-   if(closed)return;try{if(rec.state!=='inactive')rec.stop();}catch(e){closed=true;reject(e);}
+   if(closed||stopping)return;stopping=true;
+   stopTimer=setTimeout(()=>{if(!closed){closed=true;rec.onstop=rec.ondataavailable=rec.onerror=null;try{if(rec.state!=='inactive')rec.stop();}catch{}reject(Error('রেকর্ড শেষ করা যায়নি। আবার বলুন।'));}},2000);
+   try{if(rec.state!=='inactive')rec.stop();}catch(e){clearTimeout(stopTimer);closed=true;reject(e);}
  };
  rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
- rec.onerror=()=>{if(!closed){closed=true;reject(Error('রেকর্ডিং ব্যর্থ হয়েছে।'));}};
- rec.onstop=()=>{if(closed)return;closed=true;const blob=new Blob(chunks,{type:rec.mimeType||chunks[0]?.type||'audio/webm'});blob.size?resolve(blob):reject(Error('রেকর্ড পাওয়া যায়নি।'));};
- rec.start(200);
- return {finish(){stop();return result;},cancel(){if(closed)return;closed=true;rec.onstop=rec.ondataavailable=rec.onerror=null;try{if(rec.state!=='inactive')rec.stop();}catch{}reject(Error('cancelled'));}};
+ rec.onerror=()=>{if(!closed){clearTimeout(stopTimer);closed=true;reject(Error('রেকর্ডিং ব্যর্থ হয়েছে।'));}};
+ rec.onstop=()=>{if(closed)return;clearTimeout(stopTimer);closed=true;const blob=new Blob(chunks,{type:rec.mimeType||chunks[0]?.type||'audio/webm'});blob.size?resolve(blob):reject(Error('রেকর্ড পাওয়া যায়নি।'));};
+ rec.start();
+ return {finish(){stop();return result;},cancel(){if(closed)return;clearTimeout(stopTimer);closed=true;rec.onstop=rec.ondataavailable=rec.onerror=null;try{if(rec.state!=='inactive')rec.stop();}catch{}reject(Error('cancelled'));}};
 }
 export async function inspectRoleSegment(blob){
  const AC=globalThis.OfflineAudioContext||globalThis.webkitOfflineAudioContext;
@@ -65,7 +95,7 @@ export function replayRoleConversation({segments,onIndex,done,failed,interrupted
    clear();
    if(position>=segments.length){finish(done);return;}
    const s=segments[position];onIndex?.(position);
-   const proceed=()=>{if(!alive)return;position++;timer=setTimeout(next,180);};
+   const proceed=()=>{if(!alive)return;position++;timer=setTimeout(next,70);};
    if(s.device){stopDevice=playBrowserVoice(s.text,s.rate,proceed,()=>finish(failed));return;}
    if(!s.blob?.size){finish(failed);return;}
    url=URL.createObjectURL(s.blob);player.src=url;player.defaultPlaybackRate=player.playbackRate=s.rate||1;player.preservesPitch=true;
