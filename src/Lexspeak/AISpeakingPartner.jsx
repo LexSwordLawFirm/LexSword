@@ -22,7 +22,7 @@ export default function AISpeakingPartner({day,uid,speak,onStatus}){
  const [modalOpen,setModalOpen]=useState(false);
  const [text,setText]=useState(''),[setup,setSetup]=useState(engineReady()?'ready':'idle'),[pct,setPct]=useState(null),[voiceSetup,setVoiceSetup]=useState(false);
  const [settings,setSettings]=useState(false),[chooser,setChooser]=useState(!saved?.mode),[auto,setAuto]=useState(pref().auto!==false),[gender,setGender]=useState(pref().gender||'female'),[natural,setNatural]=useState(voiceReady());
- const [playing,setPlaying]=useState(-1),[capture,setCapture]=useState(''),[captureSecs,setCaptureSecs]=useState(0),[consent,setConsent]=useState(false),[speechChoice,setSpeechChoice]=useState(pref().voiceURI||''),[voices,setVoices]=useState([]);
+ const [playing,setPlaying]=useState(-1),[capture,setCapture]=useState(''),[captureSecs,setCaptureSecs]=useState(0),[speechChoice,setSpeechChoice]=useState(pref().voiceURI||''),[voices,setVoices]=useState([]);
  const alive=useRef(false),latest=useRef(null),status=useRef(onStatus),rpcLock=useRef(false),sendLock=useRef(false),setupCtl=useRef(null),promptCtl=useRef(null),playToken=useRef(0),captureJob=useRef(null),end=useRef(null),loadRef=useRef(0),voiceToken=useRef(0),micToken=useRef(0),input=useRef(null);
  status.current=onStatus;
  const pos=data?.position??0,ready=!!data?.ready;
@@ -114,58 +114,70 @@ export default function AISpeakingPartner({day,uid,speak,onStatus}){
   finally{sendLock.current=false;if(alive.current)setSending(false);}
  }
  function stopMic(){captureJob.current?.finish?.();}
- function cancelMic(){micToken.current++;captureJob.current?.cancel?.();captureJob.current=null;setCapture('');}
+ function cancelMic(){micToken.current++;captureJob.current?.cancel?.();captureJob.current=null;setCapture('');setCaptureSecs(0);}
  async function microphone(){
-  if(capture){stopMic();return;}if(sending||chooser)return;
-  const SR=globalThis.SpeechRecognition||globalThis.webkitSpeechRecognition;
-  if(SR){
-   const token=++micToken.current;stopPlay();setErr('');setCapture('requesting');
-   const r=new SR();r.lang='en-US';r.interimResults=true;r.continuous=true;
-   let local=false,finalText='';
-   try{if('processLocally' in r&&typeof SR.available==='function')local=await Promise.race([SR.available({langs:['en-US'],processLocally:true}),new Promise(resolve=>setTimeout(()=>resolve('unavailable'),2500))])==='available';}catch{}
-   if(!alive.current||token!==micToken.current)return;
-   if(!local&&consent!==true){setCapture('');setConsent('ask');return;}
-   if(local)r.processLocally=true;
-   const prefix=text.trim()?text.trim()+' ':'';let timer,release,finished=false;
-   const active=()=>alive.current&&token===micToken.current;
-   const finish=()=>{if(finished)return;finished=true;clearTimeout(timer);try{r.stop();}catch{cleanup();}};
-   const cancel=()=>{finished=true;clearTimeout(timer);try{r.abort();}catch{}cleanup();};
-   const cleanup=()=>{release?.();if(active()){captureJob.current=null;setCapture('');}};
-   captureJob.current={finish,cancel};release=startAudio(cancel);
-   r.onresult=e=>{let interim='';for(let i=0;i<e.results.length;i++){const part=e.results[i][0]?.transcript||'';if(e.results[i].isFinal)finalText+=part+' ';else interim+=part+' ';}if(active())setText((prefix+(finalText||interim)).slice(0,1500));};
-   r.onerror=()=>{if(active())setErr('কথা ধরা যায়নি। আবার মাইক্রোফোন চাপুন অথবা লিখুন।');cleanup();};
-   r.onend=()=>{cleanup();const transcript=(prefix+finalText).trim();if(active()&&transcript.length>=2){setText(transcript);setTimeout(()=>{if(alive.current&&token===micToken.current)send(null,transcript);},0);}else if(active())setErr('কথা শোনা যায়নি। আবার মাইক্রোফোন চাপুন।');};
-   try{r.start();setCapture('listening');setCaptureSecs(0);timer=setTimeout(finish,90000);}catch{cleanup();setErr('মাইক্রোফোন চালু হয়নি। ব্রাউজারের অনুমতি পরীক্ষা করুন।');}
-   return;
-  }
+  // One tap starts capture; the next tap is the ONLY normal way to stop it.
+  if(capture==='recording'){stopMic();return;}
+  if(capture||sending||chooser)return;
   await recordLocal();
  }
  async function recordLocal(){
-  if(capture||sending)return;const token=++micToken.current;stopPlay();setCapture('requesting');setErr('');let stream,release,timer;
+  if(capture||sending)return;
+  const token=++micToken.current;stopPlay();setCapture('requesting');setCaptureSecs(0);setErr('');
+  let stream=null,rec=null,stopped=false;
   const active=()=>alive.current&&token===micToken.current;
+  const releaseStream=()=>{try{stream?.getTracks().forEach(t=>t.stop());}catch{};stream=null;};
   try{
-   if(!navigator.mediaDevices?.getUserMedia||!globalThis.MediaRecorder)throw Error('Microphone recording unavailable');
-   stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});if(!active()){stream.getTracks().forEach(t=>t.stop());return;}
-   const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'].find(x=>MediaRecorder.isTypeSupported?.(x));
-   const rec=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream),chunks=[];let stopped=false;
-   const releaseStream=()=>{stream?.getTracks().forEach(t=>t.stop());release?.();};
-   const finish=()=>{if(stopped)return;stopped=true;clearTimeout(timer);try{if(rec.state!=='inactive')rec.stop();}catch{releaseStream();}};
-   const cancel=()=>{if(stopped)return;stopped=true;clearTimeout(timer);try{rec.onstop=null;if(rec.state!=='inactive')rec.stop();}catch{}releaseStream();if(active()){captureJob.current=null;setCapture('');}};
-   captureJob.current={finish,cancel};release=startAudio(cancel);
-   rec.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data);};
-   rec.onerror=()=>{releaseStream();if(active()){setCapture('');setErr('রেকর্ডিং ব্যর্থ হয়েছে। আবার চেষ্টা করুন।');}};
-   rec.onstop=async()=>{
-    releaseStream();if(!active())return;setCapture('transcribing');let tmr;
-    try{
-     const blob=new Blob(chunks,{type:rec.mimeType||'audio/webm'});if(!blob.size)throw Error('Empty recording');
-     const transcript=await Promise.race([whisperClip(blob,()=>{}),new Promise((_,rej)=>tmr=setTimeout(()=>rej(Error('timeout')),45000))]);
-     if(active()&&transcript&&transcript.trim().length>=2){setText(transcript.trim());setCapture('');captureJob.current=null;setTimeout(()=>{if(alive.current&&token===micToken.current)send(null,transcript.trim());},0);}
-     else if(active())setErr('কথা স্পষ্টভাবে ধরা যায়নি। আবার বলুন অথবা লিখুন।');
-    }catch{if(active())setErr('ভয়েস থেকে লেখা তৈরি হয়নি। প্রথমবার প্রস্তুতিতে কিছুটা সময় লাগতে পারে; চাইলে লিখে চালিয়ে যান।');}
-    finally{clearTimeout(tmr);if(active()){captureJob.current=null;setCapture('');}}
+   if(!navigator.mediaDevices?.getUserMedia||!globalThis.MediaRecorder)throw Error('Microphone recording is not supported in this browser');
+   stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+   if(!active()){releaseStream();return;}
+   const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'].find(x=>globalThis.MediaRecorder.isTypeSupported?.(x));
+   rec=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);
+   const chunks=[];
+   const cleanup=()=>{releaseStream();if(active()){captureJob.current=null;setCapture('');setCaptureSecs(0);}};
+   const finish=()=>{
+    if(stopped)return;
+    stopped=true;
+    try{if(rec&&rec.state!=='inactive')rec.stop();else cleanup();}
+    catch{cleanup();if(active())setErr('রেকর্ডিং বন্ধ করা যায়নি। আবার চেষ্টা করুন।');}
    };
-   rec.start(250);setCapture('recording');setCaptureSecs(0);timer=setTimeout(finish,90000);
-  }catch{stream?.getTracks().forEach(t=>t.stop());release?.();if(active()){setCapture('');setErr('মাইক্রোফোন চালু হয়নি। ব্রাউজার সেটিংসে Microphone অনুমতি দিন।');}}
+   const cancel=()=>{
+    if(stopped)return;stopped=true;
+    try{if(rec){rec.onstop=null;rec.onerror=null;if(rec.state!=='inactive')rec.stop();}}catch{}
+    cleanup();
+   };
+   captureJob.current={finish,cancel};
+   rec.ondataavailable=e=>{if(e.data&&e.data.size>0)chunks.push(e.data);};
+   rec.onerror=()=>{if(!stopped){stopped=true;cleanup();if(active())setErr('রেকর্ডিংয়ে সমস্যা হয়েছে। মাইক্রোফোন অনুমতি পরীক্ষা করে আবার চেষ্টা করুন।');}};
+   rec.onstop=async()=>{
+    releaseStream();
+    if(!active())return;
+    const blob=new Blob(chunks,{type:rec.mimeType||'audio/webm'});
+    if(!blob.size){cleanup();if(active())setErr('কোনো অডিও পাওয়া যায়নি। মাইক্রোফোনের অনুমতি ও ইনপুট পরীক্ষা করুন।');return;}
+    setCapture('transcribing');
+    try{
+     // Allow the first local model download to finish; recording itself has no auto-stop timer.
+     const transcript=await whisperClip(blob,()=>{});
+     if(!active())return;
+     if(transcript&&transcript.trim().length>=2){
+      const clean=transcript.trim();setText(clean);cleanup();
+      setTimeout(()=>{if(alive.current&&token===micToken.current)send(null,clean);},0);
+     }else{cleanup();if(active())setErr('কথা স্পষ্টভাবে শনাক্ত হয়নি। একটু কাছে থেকে আবার বলুন অথবা লিখে পাঠান।');}
+    }catch{
+     cleanup();if(active())setErr('কথা থেকে লেখা তৈরি হয়নি। আবার চেষ্টা করুন অথবা বার্তাটি লিখে পাঠান।');
+    }
+   };
+   // No startAudio/cancel hook here: playback events must never cancel an active microphone recording.
+   rec.start(500);
+   setCapture('recording');setCaptureSecs(0);
+  }catch(error){
+   releaseStream();
+   if(active()){
+    setCapture('');setCaptureSecs(0);
+    const denied=error?.name==='NotAllowedError'||error?.name==='PermissionDeniedError';
+    setErr(denied?'মাইক্রোফোন ব্যবহারের অনুমতি বন্ধ আছে। ব্রাউজারের Address bar থেকে Microphone → Allow করুন।':'মাইক্রোফোন চালু হয়নি। HTTPS সংযোগ, ব্রাউজার অনুমতি এবং ডিভাইসের মাইক্রোফোন পরীক্ষা করুন।');
+   }
+  }
  }
  const disableInput=loading||!data||sending||!!capture||chooser;
  return <><button type="button" className="lxchat-launch" onClick={()=>setModalOpen(true)}><span className="lxchat-launch-icon"><Sparkles size={21}/></span><span><strong>LexSword AI</strong><small>আজকের পাঠ নিয়ে বা নিজের পছন্দের বিষয়ে কথা বলুন</small></span><ChevronRight size={20}/></button>{modalOpen&&createPortal(<div className="lxchat-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!sending&&!capture)setModalOpen(false);}}><div className="lxchat-modal" role="dialog" aria-modal="true" aria-label="LexSword AI Conversation"><div className="lxchat-modal-top"><span><Sparkles size={17}/> LexSword Conversation Studio</span><button type="button" onClick={()=>{if(capture)cancelMic();stopPlay();setModalOpen(false);}} aria-label="মূল লেসনে ফিরুন"><ArrowLeft size={17}/> লেসনে ফিরুন</button></div><section className="lxchat" aria-label="LexSword AI কথোপকথন">
@@ -175,7 +187,7 @@ export default function AISpeakingPartner({day,uid,speak,onStatus}){
    <label>কণ্ঠের ধরন<select value={gender} onChange={e=>setGender(e.target.value)}><option value="female">নারী কণ্ঠ</option><option value="male">পুরুষ কণ্ঠ</option></select></label>
    {!natural&&voices.length>0&&<label>বর্তমান ডিভাইসের কণ্ঠ<select value={speechChoice} onChange={e=>setSpeechChoice(e.target.value)}><option value="">স্বয়ংক্রিয় নির্বাচন</option>{voices.map(v=><option key={v.voiceURI} value={v.voiceURI}>{v.name} · {v.lang}</option>)}</select></label>}
    <div className="lxchat-settings-row"><span>স্বাভাবিক কণ্ঠ প্রস্তুত করুন <small>গতি ৯০%</small></span>{natural?<span className="lxchat-green">প্রস্তুত</span>:voiceSetup?<button type="button" onClick={cancelNatural}>অপেক্ষা বন্ধ</button>:<button type="button" onClick={prepareNatural}>চালু করুন</button>}</div>
-   <button type="button" disabled={!!capture||sending} onClick={()=>play('Hello! I am LexSword, your English conversation partner.',-2)}><Volume2 size={16}/> কণ্ঠ শুনুন</button><small>নতুন কণ্ঠ প্রস্তুত না থাকলে ডিভাইসের নির্বাচিত কণ্ঠ শোনা যাবে।</small><button type="button" disabled={!!capture||sending||chooser} onClick={recordLocal}><Mic size={16}/> ডিভাইসে রেকর্ড করে লিখুন</button>
+   <button type="button" disabled={!!capture||sending} onClick={()=>play('Hello! I am LexSword, your English conversation partner.',-2)}><Volume2 size={16}/> কণ্ঠ শুনুন</button><small>নতুন কণ্ঠ প্রস্তুত না থাকলে ডিভাইসের নির্বাচিত কণ্ঠ শোনা যাবে।</small>
   </div>}
   {setup!=='ready'&&<div className="lxchat-setup">
     {setup==='loading'?<><div className="lxchat-setup-line"><span className="lxchat-spinner"/><div><strong>LexSword প্রস্তুত হচ্ছে</strong><p>{pct===null?'প্রথমবার প্রস্তুত হচ্ছে। এই সময়ও লেসন ব্যবহার করতে পারবেন।':pct>=100?'প্রায় প্রস্তুত…':'কথোপকথন প্রস্তুত হচ্ছে…'}</p></div></div><div className={'lxchat-load '+(pct===null?'indeterminate':'')}><i style={pct===null?{}:{width:pct+'%'}}/></div><button type="button" onClick={cancelSetup}>এখন সহায়ক চর্চায় শুরু করুন</button></>:<>
@@ -188,12 +200,10 @@ export default function AISpeakingPartner({day,uid,speak,onStatus}){
     {history.map((m,i)=><div key={i} className={'lxchat-msg '+(m.role==='user'?'user':'assistant')}>{m.role==='assistant'&&<span className="lxchat-mini-avatar"><Sparkles size={15}/></span>}<div className="lxchat-msg-content"><div className="lxchat-name">{m.role==='user'?'আপনি':'LexSword'}{m.guided&&<small>সহায়ক উত্তর</small>}</div><div lang="en" className="lxchat-bubble">{m.text}</div>{m.role==='assistant'&&<><button type="button" className="lxchat-listen" disabled={!!capture} onClick={()=>play(m.text,i)}>{playing===i?<VolumeX size={15}/>:<Volume2 size={15}/>} {playing===i?'থামান':'শুনুন'}</button>{(m.correction||m.tip||m.issues?.length>0)&&<details className="lxchat-coach"><summary><Sparkles size={14}/> ইংরেজি পরামর্শ <ChevronDown size={14}/></summary>{m.correction&&<p lang="en"><strong>Better phrasing</strong><br/>{m.correction}</p>}{m.tip&&<p lang="en">{m.tip}</p>}{m.issues?.map((x,j)=><p key={j}><s>{x.original}</s> → <b>{x.replacement}</b><br/><small>{x.message}</small></p>)}<small>পরামর্শটি আপনার অভিপ্রায়ের সঙ্গে মিলিয়ে নিন।</small></details>}{m.reason&&<small className="lxchat-hint">{m.reason==='short'?'আরও একটু বিস্তারিত ইংরেজিতে বলুন, তাহলে অগ্রগতি গণনা হবে।':'নতুন কিছু বললে অগ্রগতি গণনা হবে।'}</small>}</>}</div></div>)}
     {sending&&<div className="lxchat-msg assistant"><span className="lxchat-mini-avatar"><Sparkles size={15}/></span><div className="lxchat-typing" role="status"><i/><i/><i/><span>LexSword উত্তর দিচ্ছে</span></div></div>}<div ref={end}/>
    </div>
-   {ready&&<div className="lxchat-complete"><CheckCircle2 size={20}/><div><strong>আজকের কথোপকথন সম্পন্ন</strong><small>ইচ্ছা হলে কথা চালিয়ে যান। দিনের পরবর্তী কাজ করতে পারবেন।</small></div></div>}
-   {consent==='ask'&&<div className="lxchat-consent"><p>কথা লেখায় রূপান্তরের জন্য ব্রাউজারের স্বীকৃতি সেবায় কণ্ঠ পাঠানো হতে পারে। সম্মতি দিয়ে ব্যবহার করুন অথবা ডিভাইসে রেকর্ড করুন।</p><div><button type="button" onClick={()=>{setConsent(true);}}>সম্মতি দিন</button><button type="button" onClick={()=>{setConsent(false);recordLocal();}}>ডিভাইসে রেকর্ড</button><button type="button" onClick={()=>setConsent(false)}>বাতিল</button></div><small>সম্মতি দিলে আবার মাইক্রোফোন চাপুন।</small></div>}
    <form className="lxchat-composer" onSubmit={send}>
-    {capture&&<div className="lxchat-record"><span className={capture==='recording'||capture==='listening'?'rec-dot':'lxchat-spinner'}/>{capture==='transcribing'?'কথা লেখায় রূপান্তর হচ্ছে…':capture==='requesting'?'মাইক্রোফোন প্রস্তুত হচ্ছে…':'শুনছি · '+bn(captureSecs)+' সেকেন্ড'}<button type="button" onClick={capture==='listening'||capture==='recording'?stopMic:cancelMic}>{capture==='listening'||capture==='recording'?'শেষ করুন':'বাতিল'}</button></div>}
-    <div className="lxchat-input-row"><button type="button" className={'lxchat-mic '+(capture?'active':'')} title="মাইক্রোফোন" aria-label={capture?'মাইক্রোফোন বন্ধ করুন':'কথা বলুন'} disabled={loading||!data||sending||capture==='requesting'||capture==='transcribing'} onClick={microphone}>{capture?<Square size={19}/>:<Mic size={21}/>}</button><textarea ref={input} rows={2} aria-label="ইংরেজি বার্তা" lang="en" maxLength={1500} placeholder="Type or speak in English…" value={text} disabled={disableInput} onChange={e=>setText(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();send();}}}/><button type="submit" title="পাঠান" aria-label="পাঠান" className="lxchat-send" disabled={disableInput||!text.trim()}><Send size={20}/></button></div>
-    <div className="lxchat-composer-note"><span>{level.support>0?'সহজ ইংরেজিতে নিজের কথা বলুন।':'Speak naturally and keep the conversation going.'}</span></div>
+    {capture&&<div className="lxchat-record"><span className={capture==='recording'||capture==='listening'?'rec-dot':'lxchat-spinner'}/>{capture==='transcribing'?'কথা লেখায় রূপান্তর হচ্ছে…':capture==='requesting'?'মাইক্রোফোন প্রস্তুত হচ্ছে…':'রেকর্ড হচ্ছে · '+bn(captureSecs)+' সেকেন্ড'}<button type="button" onClick={capture==='recording'?stopMic:cancelMic}>{capture==='recording'?'রেকর্ডিং বন্ধ করুন':'বাতিল'}</button></div>}
+    <div className="lxchat-input-row"><button type="button" className={'lxchat-mic '+(capture?'active':'')} title="মাইক্রোফোন" aria-label={capture==='recording'?'রেকর্ডিং বন্ধ করুন':'কথা বলুন'} disabled={loading||!data||sending||capture==='requesting'||capture==='transcribing'} onClick={microphone}>{capture==='recording'?<Square size={19}/>:<Mic size={21}/>}</button><textarea ref={input} rows={2} aria-label="ইংরেজি বার্তা" lang="en" maxLength={1500} placeholder="Type or speak in English…" value={text} disabled={disableInput} onChange={e=>setText(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();send();}}}/><button type="submit" title="পাঠান" aria-label="পাঠান" className="lxchat-send" disabled={disableInput||!text.trim()}><Send size={20}/></button></div>
+    <div className="lxchat-composer-note"><span>{capture==='recording'?'কথা বলুন—শেষ হলে আবার মাইক্রোফোনে ট্যাপ করুন।':level.support>0?'মাইক্রোফোনে একবার ট্যাপ করে কথা বলুন, শেষ হলে আবার ট্যাপ করুন।':'Tap the microphone to speak; tap again when you finish.'}</span></div>
    </form>
   </>}
  </section></div></div>,document.body)}</>;
