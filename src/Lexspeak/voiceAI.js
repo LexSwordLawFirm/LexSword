@@ -56,6 +56,11 @@ export function prepareAIVoice(retry=false){
 export function suspendColdAIVoice(){
  if(request?.type==='load')resetWorker(Error('Cold voice deferred during role-play'),'idle');
 }
+// Native role-play does not need the large model at all. Free even a warm
+// worker before microphone capture/replay; other lesson audio can reload it.
+export function suspendRolePlayAIVoice(){
+ if(worker)resetWorker(Error('AI worker released for native role-play'),'idle');
+}
 async function naturalClip(text,gender,rate){
  if(!ready||inference)throw Error('AI voice not available immediately');
  const job=runWorker('generate',{text,gender,rate},6000);

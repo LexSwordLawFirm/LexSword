@@ -1,6 +1,5 @@
 import {startAudio} from './audioSession.js';
-import {playAIVoice} from './voiceAI.js';
-import {playBrowserVoice} from './browserVoice.js';
+import {playNaturalBrowserVoice,createRoleVoiceSession} from './browserVoice.js';
 
 const cache=new Map();
 export function prepareRolePlayAudio(day){
@@ -32,30 +31,28 @@ export function prepareRolePlayAudio(day){
  return promise;
 }
 
-// This audio owns a single cancellable session, including the background
-// model attempt and the prerecorded clip. No late callback can advance a turn.
-export function playRolePlayLine({day,index,text,speed=.9,done,failed,interrupted,onSource,onClip,preparedBlob,audioElement,managedSession=false,fast=false}){
- let live=true,release,stopAI,stopDevice,player,url,timer,generation=0;
+// Native speech first. The old synthetic MP3 is emergency fallback only.
+// Native output is not exposed as PCM by Web Speech; remember its exact
+// voice descriptor for the conversation's replay.
+export function playRolePlayLine({day,index,text,speed=.9,done,failed,interrupted,onSource,onClip,audioElement,managedSession=false,fast=false,voiceSession,voicePreference}){
+ let live=true,release,stopVoice,player,url,timer,generation=0;
  function clear(){
-   clearTimeout(timer);
+   clearTimeout(timer);timer=null;
    const a=player;player=null;
    if(a){a.onended=a.onerror=a.onplaying=null;try{a.pause();a.removeAttribute('src');a.load();}catch{}}
    if(url){URL.revokeObjectURL(url);url=null;}
-   stopAI?.();stopAI=null;stopDevice?.();stopDevice=null;
+   stopVoice?.();stopVoice=null;
  }
  function finish(callback){if(!live)return;live=false;generation++;release?.();clear();callback?.();}
  const cancel=()=>finish(interrupted);
  if(!managedSession)release=startAudio(cancel);
- function device(){
-   if(!live)return;generation++;clear();onSource?.('ডিভাইস ভয়েস');
-   stopDevice=playBrowserVoice(text,speed,()=>finish(()=>{onClip?.({device:true,text,rate:speed,source:'device'});done?.();}),()=>finish(failed));
- }
  function custom(){
    if(!live)return;
-   const token=++generation;clear();onSource?.('কাস্টম ভয়েস');
+   const token=++generation;clear();onSource?.('কাস্টম ভয়েস (বিকল্প)');
    const valid=()=>live&&generation===token;
-   const reject=()=>{if(valid())device();};
-   timer=setTimeout(reject,fast?900:15000);
+   const reject=()=>{if(valid())finish(failed);};
+   if(!Number.isInteger(day)||!Number.isInteger(index)){reject();return;}
+   timer=setTimeout(reject,fast?1200:15000);
    prepareRolePlayAudio(day).then(lookup=>{
      if(!valid())return;
      const blob=lookup(day+':'+index);
@@ -68,10 +65,12 @@ export function playRolePlayLine({day,index,text,speed=.9,done,failed,interrupte
      player.play()?.catch(reject);
    }).catch(reject);
  }
- // Fast mode never launches a second synthesis at the turn boundary. The
- // ready AI clip has priority; otherwise start the already-loading custom pack.
- if(fast&&!preparedBlob){queueMicrotask(custom);return cancel;}
- onSource?.('AI ভয়েস');
- stopAI=playAIVoice(text,speed,()=>finish(done),custom,undefined,index%2?'female':'male',{preparedBlob,audioElement,readyOnly:fast,maxStartMs:fast?350:undefined,onClip:blob=>onClip?.({blob,rate:1,source:'AI'})});
+ const token=++generation,valid=()=>live&&generation===token;
+ stopVoice=playNaturalBrowserVoice(text,speed,voice=>{
+   if(valid())finish(()=>{onClip?.({device:true,voice,text,rate:speed,source:'device',day,index});done?.();});
+ },()=>{if(valid())custom();},{
+   session:voiceSession||createRoleVoiceSession(),preferred:voicePreference,
+   onStarted:voice=>{if(valid())onSource?.(voice.source==='natural'?'ন্যাচারাল ভয়েস':voice.source==='google'?'Google ভয়েস':'ডিভাইস ভয়েস');}
+ });
  return cancel;
 }
