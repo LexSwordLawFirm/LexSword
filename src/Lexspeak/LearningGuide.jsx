@@ -1,3 +1,4 @@
+import {scientificNeeded,practiceInstructions} from './scientificPractice';
 import React from 'react';
 import { BookOpen, CheckCircle2, Lightbulb } from 'lucide-react';
 import './learning-guides.css';
@@ -35,7 +36,9 @@ export function LessonGuide({step,review,day}) {
     const context = ['এই গল্পের চাংকগুলোর অর্থ ও প্রয়োগ বুঝুন; পরে আজকের মূল প্যাটার্ন শিখুন।','গতকালের গল্প ও শেখানো চাংক, নমুনা বাক্য এবং প্যাটার্নের টগল খুলে মিলিয়ে নিন। আলাদা নির্ধারিত বিরতির রিভিশন থাকলে সেটিও শেষ করুন।','গল্পের আজকের চাংক ও একই দিনের শেখা প্যাটার্নের নমুনা শুনে বলুন।','গল্পের বাক্যে চাংক এবং মূল প্যাটার্নের বাক্যে সঠিক শব্দ বসান।','গল্পের অর্থ ও আজ শেখা প্যাটার্ন অনুযায়ী সঠিক বিকল্প বাছুন।','গল্পের চাংক দিয়ে নিজের বাক্য বানান এবং আজকের প্যাটার্নের ফ্ল্যাশকার্ড মিলিয়ে নিন।','আজকের গল্প ও প্যাটার্নের মিশ্র প্রশ্ন অনুশীলন করুন। স্তর সমাপনী পরীক্ষায় আগের পাঠও থাকবে।','গল্পের বিষয় নিয়ে নিজের বক্তব্য বলুন; আজকের প্যাটার্ন ও চাংক ব্যবহার করুন। নির্ধারিত সংলাপ আলাদাভাবে চর্চা করুন।'][step];
     instructions.unshift((step===1?'গতকালের গল্প: “':'আজকের গল্প: “')+story.title+'”। '+context);
   }
-  return <details className="lf-extra" open><summary>এই ধাপে কীভাবে চর্চা করবেন</summary><LearningGuide title="চর্চার নির্দেশনা" steps={instructions} unlock={!review&&step===1&&day===1?'আগের পাঠ নেই। নির্ধারিত কাজ থাকলে শেষ করে এগিয়ে যান।':unlock} benefit={benefit}/>{!review&&<small>একটি কাজ শেষ হলে সেটি ভাঁজ হবে এবং পরেরটি খুলবে। সবুজ সম্পন্ন অংশ চাইলে আবার খুলে দেখতে পারবেন।</small>}</details>;
+  const science=!review&&scientificNeeded(day,step);
+  if(science)instructions.push(practiceInstructions[step]);
+  return <details className="lf-extra" open><summary>এই ধাপে কীভাবে চর্চা করবেন</summary><LearningGuide title="চর্চার নির্দেশনা" steps={instructions} unlock={!review&&step===1&&day===1?'আগের পাঠ নেই। নির্ধারিত কাজ থাকলে শেষ করে এগিয়ে যান।':unlock+(science?' নতুন বিজ্ঞানভিত্তিক চর্চাও সেভ করতে হবে।':'')} benefit={benefit}/>{!review&&<small>একটি কাজ শেষ হলে সেটি ভাঁজ হবে এবং পরেরটি খুলবে। সবুজ সম্পন্ন অংশ চাইলে আবার খুলে দেখতে পারবেন।</small>}</details>;
 }
 export function TaskGuide({t}) {
   if (t.type === 'quiz' || (t.type === 'final' && t.s === 3))

@@ -7,14 +7,15 @@ import './focusedLesson.css';
 const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 
 // Native disclosure keeps finished progress mounted but out of sight.
-export function FocusBlock({id,title,done,active,sectionRef,detail,children}){
+export function FocusBlock({id,title,done,active,sectionRef,detail,children,sealed=false}){
  const [expanded,setExpanded]=useState(false);
  const previous=useRef(done);
  useEffect(()=>{if(done!==previous.current){setExpanded(false);previous.current=done;}},[done]);
+ useEffect(()=>{if(sealed)setExpanded(false);},[sealed]);
  if(!active&&!done)return null;
  return <section ref={sectionRef} data-focus-id={id} data-focus-active={active&&!done?'yes':undefined} className="lf-focus-block">
-   <details className={done?'lf-completed':'lf-open'} open={!done||expanded} onToggle={e=>{if(done)setExpanded(e.currentTarget.open);}} onClick={e=>{if(!done&&e.target.closest('summary')===e.currentTarget.querySelector('summary'))e.preventDefault();}}>
-    <summary className={done?'':'lf-active-header'}>{done?<CheckCircle2 size={19}/>:<span className="lf-live-dot"/>}<span><strong>{title}</strong>{detail&&<small>{detail}</small>}</span>{done?<b>সম্পন্ন</b>:<span className="lf-active-label">চলমান</span>}{done&&<ChevronDown size={17}/>}</summary>
+   <details className={done?'lf-completed':'lf-open'} open={!done||(!sealed&&expanded)} onToggle={e=>{if(sealed&&done){if(e.currentTarget.open)e.currentTarget.open=false;return;}if(done)setExpanded(e.currentTarget.open);}} onClick={e=>{if((!done||sealed)&&e.target.closest('summary')===e.currentTarget.querySelector('summary'))e.preventDefault();}}>
+    <summary aria-disabled={sealed&&done?true:undefined} className={done?'':'lf-active-header'}>{done?<CheckCircle2 size={19}/>:<span className="lf-live-dot"/>}<span><strong>{title}</strong>{detail&&<small>{detail}</small>}</span>{done?<b>সম্পন্ন</b>:<span className="lf-active-label">চলমান</span>}{done&&(sealed?<Lock size={17} aria-label="চর্চা শেষ পর্যন্ত বন্ধ"/>:<ChevronDown size={17}/>)}</summary>
     <div className="lf-content">{children}</div>
    </details>
  </section>;

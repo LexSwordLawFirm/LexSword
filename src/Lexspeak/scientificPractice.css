@@ -1,0 +1,43 @@
+/* All styles are confined to the new LexSpeak practice panel. */
+.lssci{box-sizing:border-box;min-width:0;max-width:100%;padding:clamp(12px,2vw,22px);border:1px solid #16857540;border-radius:20px;background:linear-gradient(150deg,#1785750a,transparent 60%);color:inherit;display:grid;gap:14px;overflow-wrap:anywhere}
+.lssci *{box-sizing:border-box;min-width:0}
+.lssci h3,.lssci h4,.lssci p{margin:0;line-height:1.55}
+.lssci h3{font-size:clamp(17px,2vw,22px);font-weight:750}
+.lssci h4{font-size:16px;font-weight:700}
+.lssci-head{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
+.lssci-head>div{flex:1 1 160px}
+.lssci-head p,.lssci-muted,.lssci-foot{font-size:13px;line-height:1.65;opacity:.82}
+.lssci-icon{display:grid;place-items:center;width:44px;height:44px;background:#16857518;border:1px solid #16857545;border-radius:14px;color:#168575;flex:none}
+.lssci-tag{padding:5px 9px;border-radius:999px;background:#16857518;color:inherit;font-size:12px;white-space:nowrap}
+.lssci-progress{width:100%;height:8px;accent-color:#148372;border:0;display:block}
+.lssci-body{display:grid;gap:12px;animation:lssci-enter .22s ease-out}
+@keyframes lssci-enter{from{opacity:.5;transform:translateY(4px)}to{opacity:1;transform:none}}
+.lssci-prompt{background:#1685750e;border:1px solid #16857538;border-radius:15px;padding:clamp(12px,2.5vw,20px);font-size:clamp(17px,2.2vw,23px);font-weight:650;line-height:1.55;overflow-wrap:anywhere}
+.lssci input{width:100%;padding:12px;border:1px solid #84969480;border-radius:12px;color:inherit;background:transparent;font:inherit;min-height:46px;outline-offset:3px}
+.lssci-primary,.lssci-secondary,.lssci-options button{border-radius:12px;padding:10px 14px;min-height:42px;font:inherit;font-weight:650;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;line-height:1.4;max-width:100%;white-space:normal}
+.lssci-primary{background:#126e64;color:#fff;border:1px solid #126e64;justify-self:start}
+.lssci-secondary,.lssci-options button{background:#1685750b;color:inherit;border:1px solid #16857549;justify-self:start}
+.lssci button:disabled{opacity:.55;cursor:not-allowed}
+.lssci button:focus-visible,.lssci summary:focus-visible{outline:2px solid #28a699;outline-offset:3px}
+.lssci-options{display:grid;gap:8px}
+.lssci-options button{width:100%;text-align:start;justify-content:flex-start}
+.lssci-hint{border:1px solid #16857530;border-radius:12px;padding:10px 12px;background:#16857508}
+.lssci-hint summary{cursor:pointer;display:flex;align-items:center;gap:7px;font-size:13px;font-weight:650;list-style:none}
+.lssci-hint summary::after{content:'+';margin-inline-start:auto}
+.lssci-hint[open] summary::after{content:'−'}
+.lssci-hint>div{display:grid;gap:8px;padding-top:10px;line-height:1.65}
+.lssci-tags{display:flex;flex-wrap:wrap;gap:7px}
+.lssci-tags span{border-radius:8px;padding:5px 8px;background:#16857516;overflow-wrap:anywhere;font-size:14px}
+.lssci-feedback,.lssci-error{display:grid;gap:8px;padding:12px;background:#d58b1212;border:1px solid #d58b1259;border-radius:12px}
+.lssci-error{background:#c9434312;border-color:#c9434355}
+.lssci-feedback mark{background:#e8696925;color:inherit;text-decoration:underline;text-decoration-color:#d34848;text-decoration-thickness:2px}
+.lssci-success{display:flex;align-items:center;gap:12px;padding:16px;background:#16857512;border-radius:14px}
+.lssci-success svg{color:#168575;flex:none}
+.lssci-count{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:12px 16px;background:#16857512;border-radius:14px}
+.lssci-count strong{font-size:28px;line-height:1.25;font-variant-numeric:tabular-nums}
+.lssci-record{display:grid;gap:10px;min-width:0}
+.lssci-record audio{display:block;max-width:100%;width:100%}
+.lssci-muted svg{display:inline;vertical-align:middle}
+.lssci-foot{padding-top:10px;border-top:1px solid #16857530}
+@media(max-width:480px){.lssci{padding:11px;gap:11px;border-radius:15px}.lssci-head{gap:8px}.lssci-head>div{flex-basis:130px}.lssci-primary,.lssci-secondary{width:100%;justify-self:stretch}.lssci-tag{font-size:11px}.lssci-icon{width:36px;height:36px}.lssci-record .lsg-rec-buttons{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}.lssci-record .lsg-rec-buttons button{width:100%}}
+@media(prefers-reduced-motion:reduce){.lssci-body{animation:none}}
