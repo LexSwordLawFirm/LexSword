@@ -4,7 +4,7 @@ import {englishSupabase as supabase} from '../englishSupabaseClient';
 import {startAudio,stopAudio} from './audioSession';
 import {playRolePlayLine,prepareRolePlayAudio} from './rolePlayAudio';
 import {prepareAIVoice,primeAIVoice,whisperClip} from './voiceAI';
-import {roleOf,roleForRun,cycleForRun,turnWindowMs,minVoicedMs,REQUIRED_RUNS,REQUIRED_CYCLES} from './rolePlayRules';
+import {roleOf,roleForRun,cycleForRun,turnWindowMs,minimumUtteranceMs,minVoicedMs,REQUIRED_RUNS,REQUIRED_CYCLES} from './rolePlayRules';
 import {inspectRoleSegment,openRoleMic,primeRolePlayback,recordRoleSegment,replayRoleConversation} from './rolePlayRecorder';
 import {GrammarField} from './GrammarField';
 import scripts from './dailyRolePlayData.json';
@@ -26,14 +26,14 @@ function Portrait({role}){
 export default function DailyRolePlay(props){
  return <RolePlay key={props.uid+':'+props.day} {...props}/>;
 }
-function RolePlay({day,uid,speed=.9,onStatus}){
+function RolePlay({day,uid,speed=1.08,onStatus}){
  const script=scripts[day-1],lines=script?.lines||[];
  const [progress,setProgress]=useState(0),[local,setLocal]=useState(0),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[saveError,setSaveError]=useState('');
  const [phase,setPhase]=useState('idle'),[index,setIndex]=useState(-1),[remaining,setRemaining]=useState(0),[source,setSource]=useState(''),[error,setError]=useState('');
  const [recording,setRecording]=useState(null),[listened,setListened]=useState(false),[saved,setSaved]=useState([]),[reviewIndex,setReviewIndex]=useState(-1),[reviewing,setReviewing]=useState(false),[reviewRole,setReviewRole]=useState(null);
- const [extra,setExtra]=useState(false),[extraCount,setExtraCount]=useState(0);
+ const [extra,setExtra]=useState(false),[extraCount,setExtraCount]=useState(0),[showReturn,setShowReturn]=useState(false);
  const [transcript,setTranscript]=useState(''),[transcribing,setTranscribing]=useState(false),[transcriptError,setTranscriptError]=useState('');
- const root=useRef(null),scriptList=useRef(null),alive=useRef(false),taskRef=useRef(null),recRef=useRef(null),recordingRef=useRef(null),replay=useRef(null),rpcRef=useRef(null),timer=useRef(null),tick=useRef(null),prime=useRef(new Map()),pending=useRef([]),confirmed=useRef(0),syncLock=useRef(false),pass=useRef(onStatus),transcriptionJob=useRef(0);
+ const root=useRef(null),scriptList=useRef(null),alive=useRef(false),autoFollow=useRef(true),speechMonitor=useRef(null),taskRef=useRef(null),recRef=useRef(null),recordingRef=useRef(null),replay=useRef(null),rpcRef=useRef(null),timer=useRef(null),tick=useRef(null),prime=useRef(new Map()),pending=useRef([]),confirmed=useRef(0),syncLock=useRef(false),pass=useRef(onStatus),transcriptionJob=useRef(0);
  pass.current=onStatus;
  const completed=Math.max(progress,local),ordinal=extra?extraCount+1:Math.min(REQUIRED_RUNS,completed+1);
  const expected=roleForRun(ordinal),running=['permission','learner','partner','checking','retry','partner-error','transition'].includes(phase);
@@ -81,7 +81,7 @@ function RolePlay({day,uid,speed=.9,onStatus}){
      }
    }finally{syncLock.current=false;if(alive.current)setSaving(false);}
  }
- function clearTimers(){clearTimeout(timer.current);clearInterval(tick.current);timer.current=tick.current=null;}
+ function clearTimers(){clearTimeout(timer.current);clearInterval(tick.current);timer.current=tick.current=null;speechMonitor.current?.();speechMonitor.current=null;}
  function discardTask(render=true,message=''){
    const task=taskRef.current;taskRef.current=null;clearTimers();prime.current.clear();
    task?.release?.();task?.cancelVoice?.();if(task?.audio){try{task.audio.pause();task.audio.removeAttribute('src');task.audio.load();}catch{}}recRef.current?.cancel();recRef.current=null;
@@ -102,11 +102,14 @@ function RolePlay({day,uid,speed=.9,onStatus}){
  },[]);
  useEffect(()=>{
    const i=reviewing?reviewIndex:index, list=scriptList.current;
-   if(i<0||!list)return;
+   if(i<0||!list||!autoFollow.current)return;
    const el=list.children[i];if(!el)return;
    const top=el.getBoundingClientRect().top-list.getBoundingClientRect().top+list.scrollTop, bottom=top+el.offsetHeight;
-   if(top<list.scrollTop+20||bottom>list.scrollTop+list.clientHeight-20)list.scrollTo({top:Math.max(0,top-35),behavior:'smooth'});
+   if(top<list.scrollTop+18||bottom>list.scrollTop+list.clientHeight-18)list.scrollTo({top:Math.max(0,top-28),behavior:'smooth'});
  },[index,reviewIndex,reviewing]);
+ function pauseAutoFollow(){autoFollow.current=false;setShowReturn(true);}
+ function resumeAutoFollow(){autoFollow.current=true;setShowReturn(false);const i=reviewing?reviewIndex:index,list=scriptList.current,el=list?.children?.[i];if(el)el.scrollIntoView({block:'nearest',behavior:'smooth'});}
+
  function prefetch(i){
    if(i>=lines.length||prime.current.has(i))return;
    const entry={blob:null};prime.current.set(i,entry);
@@ -115,7 +118,7 @@ function RolePlay({day,uid,speed=.9,onStatus}){
  const taskValid=(t,i)=>alive.current&&taskRef.current===t&&t.index===i;
  async function begin(){
    if(taskRef.current||recordingRef.current||saving||(!extra&&locallyDone)||extraCount===REQUIRED_RUNS&&extra)return;
-   stopAudio();stopReview();setError('');setIndex(-1);setPhase('permission');
+   stopAudio();stopReview();autoFollow.current=true;setShowReturn(false);setError('');setIndex(-1);setPhase('permission');
    const t={role:expected,ordinal,extra,index:-1,segments:[],spoken:0,turns:0,partner:0,release:null,cancelVoice:null,stream:null,audio:null};
    taskRef.current=t;t.release=startAudio(()=>discardTask(true,'অনুশীলন বন্ধ হয়েছে। আবার শুরু করুন।'));
    prefetch(t.role==='A'?1:0);
@@ -155,23 +158,46 @@ function RolePlay({day,uid,speed=.9,onStatus}){
  }
  function recordTurn(t,i){
    if(!taskValid(t,i))return;
-   clearTimers();setError('');const duration=turnWindowMs(lines[i],day,speed);
+   clearTimers();setError('');const maxDuration=turnWindowMs(lines[i],day,speed),minDuration=minimumUtteranceMs(lines[i]);
    let rec;
    try{rec=recordRoleSegment(t.stream);}catch(e){setPhase('retry');setError('মাইক্রোফোন রেকর্ডিং শুরু হয়নি। আবার চেষ্টা করুন।');return;}
-   recRef.current=rec;const from=performance.now();
-   setRemaining(duration);setPhase('learner');
-   tick.current=setInterval(()=>{if(taskValid(t,i))setRemaining(Math.max(0,duration-(performance.now()-from)));},80);
-   timer.current=setTimeout(async()=>{
-     clearTimers();setRemaining(0);if(!taskValid(t,i))return;setPhase('checking');
+   recRef.current=rec;const from=performance.now();let speechStarted=false,lastVoiceAt=0,finished=false;
+   const finishTurn=async()=>{
+     if(finished||!taskValid(t,i))return;finished=true;clearTimers();setRemaining(0);setPhase('checking');
      try{
        const blob=await rec.finish();if(!taskValid(t,i))return;
        recRef.current=null;const ev=await inspectRoleSegment(blob);
        if(!taskValid(t,i))return;
        if(ev.voicedMs<minVoicedMs(lines[i]))throw Error('বাক্যটিতে যথেষ্ট কণ্ঠস্বর ধরা পড়েনি। আবার বলুন।');
        t.segments.push({blob,rate:1,source:'learner',text:lines[i],durationMs:ev.durationMs});t.turns++;t.spoken+=ev.durationMs;
-       setPhase('transition');timer.current=setTimeout(()=>advance(t,i+1),180);
+       setPhase('transition');timer.current=setTimeout(()=>advance(t,i+1),110);
      }catch(e){if(taskValid(t,i)){recRef.current=null;setPhase('retry');setError(e.message||'কণ্ঠস্বর যাচাই করা যায়নি। আবার বলুন।');}}
-   },duration);
+   };
+   setRemaining(maxDuration);setPhase('learner');
+   tick.current=setInterval(()=>{if(taskValid(t,i))setRemaining(Math.max(0,maxDuration-(performance.now()-from)));},100);
+   // Stop shortly after the learner finishes speaking instead of waiting for
+   // the full sentence window. Fall back to the sentence-length ceiling.
+   const AudioCtx=globalThis.AudioContext||globalThis.webkitAudioContext;
+   if(AudioCtx){
+     try{
+       const ctx=new AudioCtx(),analyser=ctx.createAnalyser(),source=ctx.createMediaStreamSource(t.stream),samples=new Uint8Array(512);
+       analyser.fftSize=512;source.connect(analyser);
+       let raf=0;const stopMonitor=()=>{cancelAnimationFrame(raf);try{source.disconnect();analyser.disconnect();ctx.close();}catch{}};
+       speechMonitor.current=stopMonitor;
+       const detect=()=>{
+         if(finished||!taskValid(t,i))return;
+         analyser.getByteTimeDomainData(samples);let energy=0;
+         for(let k=0;k<samples.length;k++){const v=(samples[k]-128)/128;energy+=v*v;}
+         const rms=Math.sqrt(energy/samples.length),now=performance.now(),elapsed=now-from;
+         if(rms>.012){speechStarted=true;lastVoiceAt=now;}
+         const silenceDone=speechStarted&&elapsed>=minDuration&&now-lastVoiceAt>=520;
+         if(silenceDone||elapsed>=maxDuration){finishTurn();return;}
+         raf=requestAnimationFrame(detect);
+       };
+       ctx.resume?.().catch?.(()=>{});raf=requestAnimationFrame(detect);
+     }catch{timer.current=setTimeout(finishTurn,maxDuration);}
+   }else timer.current=setTimeout(finishTurn,maxDuration);
+   timer.current=setTimeout(()=>{if(!finished)finishTurn();},maxDuration);
  }
  function listen(clip,required=false){
    if(!clip||taskRef.current)return;
@@ -233,7 +259,8 @@ function RolePlay({day,uid,speed=.9,onStatus}){
      {running? <><span>{phase==='permission'?'মাইক্রোফোন প্রস্তুত হচ্ছে…':phase==='learner'?'এখন আপনার পালা':phase==='checking'?'কণ্ঠস্বর যাচাই হচ্ছে…':phase==='retry'?'বাক্যটি আবার বলুন':phase==='partner-error'?'সঙ্গীর অডিও থেমেছে':phase==='partner'?'সঙ্গীর পালা':'পরের পালা…'}</span>{index>=0&&index<lines.length&&<b>{bn(index+1)}/{bn(lines.length)}</b>}{phase==='learner'&&<strong className="rp-timer">{bn((remaining/1000).toFixed(1))} সেকেন্ড</strong>}</>:reviewing?<><span>রেকর্ড শোনা চলছে</span><b>{bn(reviewIndex+1)}/{bn(lines.length)}</b></>:recording?<><span>ভূমিকা {recording.role} · রেকর্ড প্রস্তুত</span><b>{listened?'শোনা সম্পন্ন':'সম্পূর্ণ শুনুন'}</b></>:<><span>{finished?'তিনটি চক্র সম্পন্ন':('চক্র '+bn(cycleForRun(ordinal))+' · আপনার ভূমিকা '+expected)}</span><b>{finished?'✓':bn(displayedCompleted)+'/'+bn(REQUIRED_RUNS)}</b></>}
    </div>
    {phase==='learner'&&<progress className="rp-turn-progress" max={turnWindowMs(lines[index],day,speed)} value={remaining} aria-label="বলার বাকি সময়"/>}{reviewing&&<progress className="rp-turn-progress rp-review-progress" max={lines.length} value={Math.max(0,reviewIndex)} aria-label="রেকর্ড শোনার অগ্রগতি"/>}
-   <ol ref={scriptList} className="rp-dialogue" aria-label="প্রবন্ধভিত্তিক সংলাপ">{lines.map((line,i)=>{
+   {showReturn&&<button type="button" className="rp-return-current" onClick={resumeAutoFollow}>চলমান বাক্যে ফিরুন ↓</button>}
+   <ol ref={scriptList} className="rp-dialogue" onWheel={pauseAutoFollow} onTouchMove={pauseAutoFollow} aria-label="প্রবন্ধভিত্তিক সংলাপ">{lines.map((line,i)=>{
       const current=(running&&index===i)||(reviewing&&reviewIndex===i),mine=roleOf(i)===learner;
       return <li key={i} className={current?'rp-line-active':''} data-own={mine} aria-current={current?'step':undefined}><b>{mine?'ME':roleLabel(roleOf(i))}:</b><span lang="en">{line}</span>{current&&<span className="rp-line-indicator">{mine?<Mic size={16}/>:<Volume2 size={16}/>}</span>}</li>;
    })}</ol>
