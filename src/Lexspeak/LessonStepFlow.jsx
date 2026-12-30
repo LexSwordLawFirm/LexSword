@@ -1,4 +1,4 @@
-import AISpeakingPartner from './AISpeakingPartner';
+import DailyRolePlay from './DailyRolePlay';
 import ScientificPractice,{ScientificPracticeReview} from './ScientificPractice';
 import {scientificNeeded,practiceTitles} from './scientificPractice';
 import {GrammarField} from "./GrammarField";
@@ -268,8 +268,8 @@ export default function LessonStepFlow({
   const [studio, setStudio] = useState(null);
   const [scientificGate,setScientificGate]=useState(null);
   const scientificAnchor=useRef(null);
-  const [aiGate,setAIGate]=useState(null);
-  const aiAnchor=useRef(null);
+  const [rolePlayGate,setRolePlayGate]=useState(null);
+  const rolePlayAnchor=useRef(null);
   const anchor = useRef(null);
   const vocabAnchor = useRef(null), patternAnchor = useRef(null), mainAnchor = useRef(null), studioAnchor = useRef(null);
   const [forms, update] = useState(entry.forms || {}),
@@ -375,7 +375,7 @@ export default function LessonStepFlow({
     };
   }, []);
   function navigate(j) {
-    if (j !== step) { status(null); setStudio(null); setVocabGate(null); setPatternGate(null); setScientificGate(null); setAIGate(null); }
+    if (j !== step) { status(null); setStudio(null); setVocabGate(null); setPatternGate(null); setScientificGate(null); setRolePlayGate(null); }
     stopAudio();
     go(j);
     notify('');
@@ -387,9 +387,9 @@ export default function LessonStepFlow({
   const vocabReady = firstRecall || !!review || !current || (vocabGate?.day === day && vocabGate?.step === step && vocabGate.ready === true);
   const scientificRequired=!review&&current&&scientificNeeded(day,step);
   const scientificReady=!scientificRequired||(scientificGate?.day===day&&scientificGate?.step===step&&scientificGate.ready===true);
-  const aiRequired=!review&&current&&step===7;
-  const aiReady=!aiRequired||(aiGate?.day===day&&aiGate.ready===true);
-  const complete = vocabReady && scientificReady && aiReady && (!current || (gate?.step === step && gate.ready));
+  const rolePlayRequired=!review&&current&&step===7;
+  const rolePlayReady=!rolePlayRequired||(rolePlayGate?.day===day&&rolePlayGate.ready===true);
+  const complete = vocabReady && scientificReady && rolePlayReady && (!current || (gate?.step === step && gate.ready));
   const recallWarmupDone = step !== 1 || day <= 1 || f.priorDayReviewed === true;
   const focused=!review&&current;
   const answered=i=>a[i]!=null&&(!questions[i].audioText||f['heard'+i]===true);
@@ -466,7 +466,7 @@ export default function LessonStepFlow({
         navigate(res.n);
       }
     } catch (err) {
-      notify(/Speaking partner pending/i.test(err.message)?'LexSword AI-এর সঙ্গে কথোপকথন সম্পন্ন করুন।':/Scientific practice pending/i.test(err.message)?'নতুন বৈজ্ঞানিক চর্চাটি সার্ভারে সম্পন্ন হয়নি। নিচের চর্চা আবার লোড করে সেভ করুন।':err.message);
+      notify(/Role-play pending|Speaking partner pending/i.test(err.message)?'রোল-প্লে সার্ভারে সম্পন্ন হয়নি। দুই ভূমিকা ও সম্পূর্ণ রেকর্ড সেভ করুন; প্রয়োজনে রোল-প্লের SQL আপডেট পরীক্ষা করুন।':/Scientific practice pending/i.test(err.message)?'নতুন বৈজ্ঞানিক চর্চাটি সার্ভারে সম্পন্ন হয়নি। নিচের চর্চা আবার লোড করে সেভ করুন।':err.message);
     } finally {
       wait(false);
     }
@@ -678,18 +678,18 @@ export default function LessonStepFlow({
     stages.push({id:'scientific',title:practiceTitles[step],done:scientificReady,ref:scientificAnchor,
       body:<ScientificPractice key={uid+':'+scope+':scientific:'+step} {...{day,step,uid,speak}} onStatus={setScientificGate}/>});
   }
-  if(aiRequired){
-    checks.push({id:'ai',title:'LexSword AI · কথোপকথন',done:aiReady,detail:aiReady?'সার্ভারে চর্চা সেভ হয়েছে।':'LexSword AI-এর সঙ্গে অর্থপূর্ণ কথোপকথন সম্পন্ন করুন।',go:jump(aiAnchor)});
-    stages.push({id:'ai',title:'LexSword AI',done:aiReady,ref:aiAnchor,body:<AISpeakingPartner key={uid+':'+scope+':ai'} {...{day,uid,speak}} onStatus={setAIGate}/>});
+  if(rolePlayRequired){
+    checks.push({id:'roleplay',title:'প্রথম পাঠের রোল-প্লে',done:rolePlayReady,detail:rolePlayReady?'সার্ভারে চর্চা সেভ হয়েছে।':'A ও B দুই ভূমিকা এবং সম্পূর্ণ সংলাপ রেকর্ড করে শুনুন।',go:jump(rolePlayAnchor)});
+    stages.push({id:'roleplay',title:'প্রথম পাঠের রোল-প্লে',done:rolePlayReady,ref:rolePlayAnchor,body:<DailyRolePlay key={uid+':'+scope+':roleplay'} {...{day,uid,speed}} onStatus={setRolePlayGate}/>});
   }
-  const sealEarlier=scientificRequired&&!scientificReady&&step!==1&&stages.filter(item=>item.id!=='scientific'&&item.id!=='ai').every(item=>item.done);
+  const sealEarlier=scientificRequired&&!scientificReady&&step!==1&&stages.filter(item=>item.id!=='scientific'&&item.id!=='roleplay').every(item=>item.done);
   let available=true;
   const focusedBlocks=stages.map(item=>{
     const active=available&&!item.done;
     const visible=available||item.done;
     available=available&&item.done;
     if(!visible)return null;
-    return <FocusBlock key={item.id} id={item.id} title={item.title} done={item.done} active={active} keepOpenOnDone={item.id==='ai'} sealed={sealEarlier&&item.id!=='scientific'&&item.id!=='ai'} sectionRef={item.id==='core'?undefined:item.ref} detail={item.id==='main'&&questions&&item.done?'উত্তর দেওয়া হয়েছে · জমা বাকি':undefined}>{item.body}</FocusBlock>;
+    return <FocusBlock key={item.id} id={item.id} title={item.title} done={item.done} active={active} keepOpenOnDone={item.id==='roleplay'} sealed={sealEarlier&&item.id!=='scientific'&&item.id!=='roleplay'} sectionRef={item.id==='core'?undefined:item.ref} detail={item.id==='main'&&questions&&item.done?'উত্তর দেওয়া হয়েছে · জমা বাকি':undefined}>{item.body}</FocusBlock>;
   });
   const focusedPending=stages.filter(item=>!item.done).length;
   const sortedChecks=focused?stages.map(item=>checks.find(c=>c.id===item.id)).filter(Boolean):checks;
@@ -754,7 +754,7 @@ export default function LessonStepFlow({
           {!review && step === 0 && <ReadListenBoundary key={scope + "-teaching"}><TeachingLesson ctx={ctx} /></ReadListenBoundary>}
           {!review && step === 0 && <ReadListenBoundary key={scope + "-practice"}>{appliedPractice}</ReadListenBoundary>}
           {!review&&!current&&scientificNeeded(day,step)&&<ScientificPracticeReview key={uid+':'+scope+':scientific-revisit:'+step} {...{day,step,uid,speak}}/>}
-          {!review&&!current&&step===7&&<details className="lf-extra"><summary>LexSword AI · কথোপকথন</summary><AISpeakingPartner key={uid+':'+scope+':ai-revisit'} {...{day,uid,speak}}/></details>}
+          {!review&&!current&&step===7&&<details className="lf-extra"><summary>প্রথম পাঠের রোল-প্লে</summary><DailyRolePlay key={uid+':'+scope+':roleplay-revisit'} {...{day,uid,speed}}/></details>}
           {(review || step === 6) && <SpokenTest ctx={ctx} f={f} change={change} review={review} />}
         </fieldset>}
         </>}

@@ -11,7 +11,8 @@ import audioIndex from './Lexspeak/audioIndex.json';
 import patternAudioIndex from './Lexspeak/patternAudioIndex.json';
 import { getPackedAudioUrl } from './Lexspeak/audioPack';
 import { startAudio, stopAudio } from './Lexspeak/audioSession';
-import { playBrowserVoice, getVoicePlan } from './Lexspeak/browserVoice';
+import { playBrowserVoice } from './Lexspeak/browserVoice';
+import { playAIVoice, watchAIVoice, prepareAIVoice } from './Lexspeak/voiceAI';
 import VoiceAnswer from './Lexspeak/VoiceAnswer';
 import { useFluency } from './Lexspeak/useFluency';
 import Admin from './Lexspeak/SpeakingAdmin';
@@ -41,19 +42,9 @@ const bn = (n) => n.toLocaleString('bn-BD');
 function useAudio() {
   const [speed, rate] = useState(0.9), [audioNotice, status] = useState('');
   const job = useRef();
-  const [voicePlan, setVoicePlan] = useState(() => getVoicePlan(typeof window !== 'undefined' ? window.speechSynthesis : null));
-  useEffect(() => {
-    const synth = window.speechSynthesis;
-    const update = () => setVoicePlan(getVoicePlan(synth));
-    update();
-    synth?.addEventListener?.('voiceschanged', update);
-    window.addEventListener('focus', update);
-    return () => {
-      synth?.removeEventListener?.('voiceschanged', update);
-      window.removeEventListener('focus', update);
-      job.current?.cancel();
-    };
-  }, []);
+  const [aiVoice,setAIVoice]=useState({phase:'idle',progress:null});
+  useEffect(()=>watchAIVoice(setAIVoice),[]);
+  useEffect(()=>()=>job.current?.cancel(),[]);
   function speak(text, done, failed, rateOverride, onStarted, previewFallback = false) {
     if (Array.isArray(text)) {
       const parts = text.map((part) => String(part || '').trim()).filter(Boolean);
@@ -65,6 +56,7 @@ function useAudio() {
     const clip = (Object.hasOwn(audioIndex, text) && audioIndex[text]) ||
       (Object.hasOwn(patternAudioIndex, text) && patternAudioIndex[text]);
     const task = {}, live = () => job.current === task;
+    let started=false;const reportStart=()=>{if(!started){started=true;if(typeof onStarted==='function')onStarted();}};
     const clearPlayer = () => {
       const player = task.player; if (!player) return;
       task.player = null; player.onended = player.onerror = player.onplaying = null;
@@ -76,6 +68,7 @@ function useAudio() {
       task.release();
       clearTimeout(task.timeout);
       clearPlayer();
+      task.stopAI?.();
       task.stopVoice?.();
     };
     task.release = startAudio(task.cancel); job.current = task; status('');
@@ -86,32 +79,39 @@ function useAudio() {
       task.usingVoice = true;
       clearTimeout(task.timeout);
       clearPlayer();
-      task.stopVoice = playBrowserVoice(text, rateOverride || speed, finish, fail, onStarted);
+      task.stopVoice = playBrowserVoice(text, rateOverride || speed, finish, fail, reportStart);
     };
-    if (previewFallback || !clip) return fallback();
-    task.timeout = setTimeout(fallback, 60000);
-    getPackedAudioUrl(clip).then(url => {
-      if (!live() || task.usingVoice) return;
-      clearTimeout(task.timeout);
-      const player = task.player = new Audio();
-      player.onended = () => { if (!task.usingVoice) finish(); }; player.onerror = fallback; player.src = url;
-      player.defaultPlaybackRate = player.playbackRate = rateOverride || speed; player.preservesPitch = true;
-      task.timeout = setTimeout(fallback, 60000); player.onplaying = () => { clearTimeout(task.timeout); if (typeof onStarted === 'function') onStarted(); };
-      player.play()?.catch(fallback);
-    }).catch(fallback);
+    const custom = () => {
+      if (!live()) return;
+      if (!clip) return fallback();
+      task.timeout = setTimeout(fallback, 15000);
+      getPackedAudioUrl(clip).then(url => {
+        if (!live() || task.usingVoice) return;
+        clearTimeout(task.timeout);
+        const player = task.player = new Audio();
+        player.onended = () => { if (!task.usingVoice) finish(); }; player.onerror = fallback; player.src = url;
+        player.defaultPlaybackRate = player.playbackRate = rateOverride || speed; player.preservesPitch = true;
+        task.timeout = setTimeout(fallback, 15000);
+        player.onplaying = () => { clearTimeout(task.timeout); task.timeout=setTimeout(fallback,Math.max(60000,String(text).split(/\s+/).length*1800)); reportStart(); };
+        player.play()?.catch(fallback);
+      }).catch(fallback);
+    };
+    if (previewFallback) return fallback();
+    task.stopAI=playAIVoice(text,rateOverride||speed,finish,custom,reportStart);
+
   }
   const settings = (
     <details className="ls3-settings">
-      <summary><span className="ls-sound-icon"><Volume2 size={19} /></span><strong>কণ্ঠ ও গতি</strong><span className="ls-audio-current">অটো ভয়েস · {voicePlan.chrome ? '০.৮×' : speed + '×'}</span><ChevronDown size={17} className="ls-sound-arrow" /></summary>
+      <summary><span className="ls-sound-icon"><Volume2 size={19} /></span><strong>কণ্ঠ ও গতি</strong><span className="ls-audio-current">অটো ভয়েস · {speed + '×'}</span><ChevronDown size={17} className="ls-sound-arrow" /></summary>
       <div className="ls-audio-options">
-        <div className="ls-voice-choice" style={{gridColumn:'1/-1', minWidth:0, overflowWrap:'anywhere'}}><b>কাস্টম ভয়েস প্রথমে</b><span>{voicePlan.chrome && voicePlan.google ? 'Google English · ' + voicePlan.google.name : 'ডিভাইসের ইংরেজি ভয়েস · ' + (voicePlan.preferred?.name || 'Auto')}</span></div>
-        <label>{voicePlan.chrome ? 'কাস্টম অডিওর গতি' : 'অডিওর গতি'}<select aria-label="গতি" className="ls-select" value={speed} onChange={e => { const next=Number(e.target.value); if(job.current?.player)job.current.player.playbackRate=next; rate(next); }}>
+        <div className="ls-voice-choice" style={{gridColumn:'1/-1', minWidth:0, overflowWrap:'anywhere'}}><b>AI ভয়েস → কাস্টম ভয়েস → ডিভাইস ভয়েস</b><span role="status">{aiVoice.phase==='ready'?'AI ভয়েস প্রস্তুত':aiVoice.phase==='loaded'?'AI মডেল প্রস্তুত · অডিও পরীক্ষা বাকি':aiVoice.phase==='loading'?'AI ভয়েস প্রস্তুত হচ্ছে'+(aiVoice.progress==null?'':' · '+aiVoice.progress+'%'):aiVoice.phase==='error'?'AI ভয়েস পাওয়া যায়নি · বিকল্প ভয়েস চালু':'প্রথম অডিওতে AI ভয়েস প্রস্তুত হবে'}</span><button className="ls-preview" type="button" disabled={aiVoice.phase==='loading'||aiVoice.phase==='ready'} onClick={()=>prepareAIVoice(true).catch(()=>{})}>AI ভয়েস প্রস্তুত / আবার চেষ্টা</button></div>
+        <label>অডিওর গতি<select aria-label="গতি" className="ls-select" value={speed} onChange={e => { const next=Number(e.target.value); if(job.current?.player)job.current.player.playbackRate=next; rate(next); }}>
           {[0.65,0.8,0.9,1,1.1].map(x=><option key={x} value={x}>{x}×</option>)}
         </select></label>
         <button className="ls-preview" type="button" onClick={() => speak('Welcome to LexSpeak. Let us begin.')}><Play size={15} fill="currentColor"/> শুনে দেখুন</button>
-        <button className="ls-preview" type="button" style={{gridColumn:'1/-1',whiteSpace:'normal',minHeight:44,height:'auto',padding:'8px 12px'}} onClick={() => speak('Welcome to LexSpeak. Practice a little every day.', undefined, undefined, undefined, undefined, true)}><Volume2 size={16}/> বিকল্প কণ্ঠ শুনুন</button>
+        <button className="ls-preview" type="button" style={{gridColumn:'1/-1',whiteSpace:'normal',minHeight:44,height:'auto',padding:'8px 12px'}} onClick={() => speak('Welcome to LexSpeak. Practice a little every day.', undefined, undefined, undefined, undefined, true)}><Volume2 size={16}/> ডিভাইস কণ্ঠ শুনুন</button>
         <small className="col-span-full" style={{lineHeight:1.65,overflowWrap:'anywhere'}}>
-          {voicePlan.chrome ? 'কাস্টম অডিও না থাকলে উপলব্ধ Google ইংরেজি ভয়েস, না পাওয়া গেলে ডিভাইস ভয়েস ০.৮× গতিতে চলবে।' : 'কাস্টম অডিও না থাকলে ডিভাইস বা ব্রাউজারের ডিফল্ট ইংরেজি ভয়েস চলবে।'}
+          AI মডেল প্রস্তুত না হলে বা অডিও ব্যর্থ হলে সংরক্ষিত কাস্টম অডিও, সেটিও ব্যর্থ হলে ডিভাইসের ইংরেজি কণ্ঠ স্বয়ংক্রিয়ভাবে চলবে। প্রথমবার AI ভয়েসের মডেল ডাউনলোড হতে সময় লাগতে পারে; ততক্ষণ বিকল্প ভয়েস ব্যবহার করা যাবে।
         </small>
         <div className="col-span-full" style={{minWidth:0,overflowWrap:'anywhere',borderTop:'1px solid currentColor',paddingTop:10,fontSize:'0.88rem',lineHeight:1.65}}>
           <b>ডিভাইসের ভয়েস পরিবর্তন করবেন যেভাবে</b>
@@ -122,7 +122,7 @@ function useAudio() {
             <li><b>Mac:</b> System Settings → Accessibility → Read &amp; Speak (বা Spoken Content) → System voice → English।</li>
           </ul>
           ভয়েস বদলে ব্রাউজার বন্ধ করে আবার খুলুন এবং বিকল্প কণ্ঠ শুনে দেখুন। ডিভাইসের সব ভয়েস সব ব্রাউজারে পাওয়া যায় না।
-          {voicePlan.chrome && <p style={{marginTop:6}}>Chrome-এর Reading Mode-এর সব Natural Voice ওয়েবসাইটে পাওয়া নাও যেতে পারে।</p>}
+
         </div>
       </div>
     </details>
@@ -367,13 +367,17 @@ function Academy({ user, onBack }) {
     // Review submissions can also be step zero, but stay on their original grader.
     const listening = p_op === 'submit' && p.step === 0 && /^[1-9][0-9]{0,2}$/.test(String(p.scope));
     const shadowing = p_op === 'submit' && p.step === 2 && /^[1-9][0-9]{0,2}$/.test(String(p.scope));
+    const roleplay = p_op === 'submit' && p.step === 7 && /^[1-9][0-9]{0,2}$/.test(String(p.scope));
     const { error, data: answer } = listening
       ? await supabase.rpc('lexspeak_learn10', { p })
       : shadowing
         ? await supabase.rpc('lexspeak_shadow_finish_v1', { p })
-        : await supabase.rpc('lexspeak_v3', { p_op, p });
+        : roleplay
+          ? await supabase.rpc('lexspeak_roleplay_submit_v1', { p })
+          : await supabase.rpc('lexspeak_v3', { p_op, p });
     if (error) {
       const reason = error.message;
+      if (roleplay && /lexspeak_roleplay_submit_v1|schema cache/i.test(reason)) throw new Error('রোল-প্লে সম্পন্ন করার জন্য SQL ০১ ও ০২ চালিয়ে আবার সেভ করুন।');
       if (/Chunk vocabulary pending|Chunk introduction pending/i.test(reason))
         throw new Error('এই ধাপের সম্পূর্ণ চাংক পরীক্ষা আগে শেষ করুন।');
       if (/Flashcards pending/i.test(reason))

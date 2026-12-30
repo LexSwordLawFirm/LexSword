@@ -8,7 +8,7 @@ import { analyzeWriting } from './writingRules';
 
 const formats=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus','audio/webm'];
 const normalize = t => String(t||'').toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z0-9' ]+/g,' ').trim().split(/\s+/).filter(Boolean);
-export default function StudioRecorder({minimum,maximum,requireText=false,core=[],minWords=0,busy,onActivity,onPass}) {
+export default function StudioRecorder({minimum,maximum,requireText=false,core=[],minWords=0,busy,onActivity,onPass,onReviewedClip}) {
   const [mode,setMode]=useState('idle'),[elapsed,setElapsed]=useState(0),[clip,setClip]=useState(null);
   const [error,setError]=useState(''),[evidence,setEvidence]=useState(null),[checking,setChecking]=useState(false);
   const [transcript,setTranscript]=useState('');
@@ -86,6 +86,7 @@ export default function StudioRecorder({minimum,maximum,requireText=false,core=[
       setElapsed(ev.seconds);
       if(ev.seconds<minimum){setError('সময় পূর্ণ হয়নি। অন্তত '+studioClock(minimum)+' রেকর্ড করুন।');return;}
       setEvidence(ev);
+      onReviewedClip?.(clip.blob);
     }catch(e){if(alive.current&&token===version.current)setError(e.message||'রেকর্ড যাচাই করা যায়নি।');}
     finally{if(alive.current&&token===version.current)setChecking(false);}
   }

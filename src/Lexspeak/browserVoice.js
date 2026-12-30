@@ -1,5 +1,4 @@
-// Shared fallback for all LexSpeak lessons. Existing custom recordings have
-// priority in the callers (useAudio and useSituationAudio).
+// Final fallback only: device/default English voice after AI and custom recordings.
 const isEnglish = v => /^en(?:[-_]|$)/i.test(v?.lang || '');
 const isGoogle = v => /\bgoogle\b/i.test((v?.name || '') + ' ' + (v?.voiceURI || ''));
 const isNatural = v => /\b(?:natural|neural|wavenet|premium|enhanced|studio|hd)\b/i.test(v?.name || '');
@@ -78,7 +77,7 @@ export function playBrowserVoice(text, rate, done, failed, onStarted) {
     return cancel;
   }
   const plan = getVoicePlan(synth);
-  const speed = plan.chrome ? 0.8 : (Number(rate) > 0 ? Number(rate) : 0.9);
+  const speed = Number(rate) > 0 ? Number(rate) : 0.9;
   function play(voice, googleAttempt) {
     if (ended) return;
     const id = ++generation;
@@ -122,6 +121,9 @@ export function playBrowserVoice(text, rate, done, failed, onStarted) {
       synth.speak(u);
     } catch { reject(); }
   }
-  play(plan.preferred, !!plan.google);
+  // Browser default English voice, or the closest local English voice.
+  const voices = (()=>{try{return synth.getVoices().filter(isEnglish)}catch{return []}})();
+  const device = voices.find(v=>v.default)||voices.find(v=>v.localService&&englishUS(v))||voices.find(v=>v.localService)||null;
+  play(device, false);
   return cancel;
 }

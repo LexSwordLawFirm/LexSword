@@ -39,8 +39,8 @@ export function LessonGuide({step,review,day}) {
   const science=!review&&scientificNeeded(day,step);
   if(science)instructions.push(practiceInstructions[step]);
   const ai=!review&&step===7;
-  if(ai)instructions.push('LexSword AI-এর সঙ্গে আজকের পাঠ অথবা নিজের পছন্দের বিষয়ে ইংরেজিতে কথা বলুন। মাইক্রোফোন বা লেখা দিয়ে উত্তর দিন। পরামর্শ দেখে শিখুন; তিনটি অর্থপূর্ণ উত্তর দিতে হবে।');
-  return <details className="lf-extra" open><summary>এই ধাপে কীভাবে চর্চা করবেন</summary><LearningGuide title="চর্চার নির্দেশনা" steps={instructions} unlock={!review&&step===1&&day===1?'আগের পাঠ নেই। নির্ধারিত কাজ থাকলে শেষ করে এগিয়ে যান।':unlock+(science?' নতুন বিজ্ঞানভিত্তিক চর্চাও সেভ করতে হবে।':'')+(ai?' LexSword AI-এর কথোপকথনও সম্পন্ন করতে হবে।':'')} benefit={benefit}/>{!review&&<small>একটি কাজ শেষ হলে সেটি ভাঁজ হবে এবং পরেরটি খুলবে। সবুজ সম্পন্ন অংশ চাইলে আবার খুলে দেখতে পারবেন।</small>}</details>;
+  if(ai)instructions.push('প্রথম পাঠের গল্প/প্রবন্ধের রোল-প্লে করুন। A ও B দুই ভূমিকায় মাইক্রোফোন ট্যাপ করে কথা বলুন; অপর পক্ষ স্বয়ংক্রিয়ভাবে বলবে। শেষে পুরো সংলাপ রেকর্ড করুন, শুনুন এবং সেভ করুন।');
+  return <details className="lf-extra" open><summary>এই ধাপে কীভাবে চর্চা করবেন</summary><LearningGuide title="চর্চার নির্দেশনা" steps={instructions} unlock={!review&&step===1&&day===1?'আগের পাঠ নেই। নির্ধারিত কাজ থাকলে শেষ করে এগিয়ে যান।':unlock+(science?' নতুন বিজ্ঞানভিত্তিক চর্চাও সেভ করতে হবে।':'')+(ai?' প্রথম পাঠের রোল-প্লেও সম্পন্ন করতে হবে।':'')} benefit={benefit}/>{!review&&<small>একটি কাজ শেষ হলে সেটি ভাঁজ হবে এবং পরেরটি খুলবে। সবুজ সম্পন্ন অংশ চাইলে আবার খুলে দেখতে পারবেন।</small>}</details>;
 }
 export function TaskGuide({t}) {
   if (t.type === 'quiz' || (t.type === 'final' && t.s === 3))

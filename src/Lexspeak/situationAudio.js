@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { startAudio } from './audioSession';
 import { playBrowserVoice } from './browserVoice';
+import { playAIVoice } from './voiceAI';
 import { getPackedAudioUrl } from './audioPack';
 import audioIndex from './audioIndex.json';
 import patternAudioIndex from './patternAudioIndex.json';
@@ -171,37 +172,42 @@ export function useSituationAudio(day, speed) {
       function rejectAfterClip() { if (live()) browser(text, next); }
     };
     let chunks = [];
-    const playLine = (index, skipLocal = false) => {
+    const playLine = index => {
       if (!live()) return;
       if (index >= lines.length) { finish(); return; }
       const text = lines[index];
-      const next = () => playLine(index + 1);
-      const tryGeneral = () => general(text, next);
-      if (!skipLocal && chunks[index]) {
-        try {
-          const url = URL.createObjectURL(new Blob([chunks[index]], { type: 'audio/mpeg' }));
-          playClip(url, true, next, tryGeneral, 60000);
-        } catch { tryGeneral(); }
-      } else tryGeneral();
+      const next = () => playLine(index+1);
+      const custom = () => {
+        if (!live()) return;
+        const tryGeneral = () => general(text,next);
+        const playCustom=()=>{
+        if(chunks[index]){
+          try{
+            const url=URL.createObjectURL(new Blob([chunks[index]],{type:'audio/mpeg'}));
+            playClip(url,true,next,tryGeneral,60000);
+          }catch{tryGeneral();}
+        }else tryGeneral();
+        };
+        if(!ready&&n&&!chunks[index]){
+          const valid=begin();
+          task.timer=setTimeout(()=>{if(valid())tryGeneral();},15000);
+          loadLookups(n).then(lookup=>{if(!valid())return;clearTimeout(task.timer);try{chunks[index]=lookup(text);}catch{}playCustom();});
+        }else playCustom();
+      };
+      const valid=begin();
+      const stopVoice=playAIVoice(text,rate||.9,()=>{if(valid())next();},()=>{if(valid())custom();});
+      if(valid())task.stopVoice=stopVoice;else stopVoice();
     };
-    const run = lookup => {
-      if (!live()) return;
-      chunks = lines.map(text => {
-        try { return lookup?.(text) || null; } catch { return null; }
-      });
-      if (chunks.every(Boolean)) {
-        // Preserve the original single custom stream when all recordings exist.
-        // If the combined playback fails, still try individual lines.
-        try {
-          const url = URL.createObjectURL(new Blob(chunks, { type: 'audio/mpeg' }));
-          playClip(url, true, finish, () => playLine(0, lines.length === 1),
-            Math.max(45000, lines.length * 14000));
-        } catch { playLine(0, lines.length === 1); }
-      } else playLine(0);
+    const run=lookup=>{
+      if(!live())return;
+      chunks=lines.map(text=>{try{return lookup?.(text)||null;}catch{return null;}});
+      playLine(0);
     };
     if (ready) run(source.clip);
-    else if (n) loadLookups(n).then(run);
-    else run(null);
+    else {
+      run(null);
+      if(n)loadLookups(n).then(lookup=>{if(live())chunks=lines.map(text=>{try{return lookup?.(text)||null;}catch{return null;}});});
+    }
   }
   return {
     ready,

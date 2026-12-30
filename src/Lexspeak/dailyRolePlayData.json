@@ -1,0 +1,2702 @@
+[
+  {
+    "day": 1,
+    "title": "নতুন শহরে প্রথম সকাল",
+    "lines": [
+      "Is this your first morning in the city?",
+      "Yes. I woke up early for my new job.",
+      "Are you nervous?",
+      "A little. I will take a deep breath."
+    ]
+  },
+  {
+    "day": 2,
+    "title": "ছোট অভ্যাসের বড় শক্তি: কীভাবে নিজেকে বদলাবেন",
+    "lines": [
+      "Do you study every day?",
+      "Yes, I read a little after breakfast.",
+      "What if you miss a day?",
+      "I start again the next morning."
+    ]
+  },
+  {
+    "day": 3,
+    "title": "একটি ভুল বোঝাবুঝি ও বন্ধুত্বের নতুন পাঠ",
+    "lines": [
+      "Why didn't you answer my call?",
+      "I'm sorry. My phone was on silent.",
+      "Can we talk now?",
+      "Of course. Let's clear the air."
+    ]
+  },
+  {
+    "day": 4,
+    "title": "স্মার্টফোনের যুগে মনোযোগের সংকট ও উত্তরণের পথ",
+    "lines": [
+      "Why is your phone in your bag?",
+      "I want to focus on my work.",
+      "Do you check it at lunch?",
+      "Yes, but I turn off notifications."
+    ]
+  },
+  {
+    "day": 5,
+    "title": "রাতের ট্রেন ও অচেনা মানুষের উদারতা",
+    "lines": [
+      "Excuse me, is this my seat?",
+      "Yes. Come and sit here.",
+      "I can't find my ticket.",
+      "Stay calm. I'll help you look."
+    ]
+  },
+  {
+    "day": 6,
+    "title": "নতুন ভাড়া বাসা ও প্রতিবেশীদের সঙ্গে প্রথম সপ্তাহ",
+    "lines": [
+      "Hello! Are you new here?",
+      "Yes, I moved in yesterday.",
+      "Do you know where the market is?",
+      "No. Could you show me the way?"
+    ]
+  },
+  {
+    "day": 7,
+    "title": "সুস্থ শরীর ও সতেজ মন: প্রতিদিনের ছোট যত্ন",
+    "lines": [
+      "Do you feel tired today?",
+      "Yes, I didn't sleep well.",
+      "Shall we take a short walk?",
+      "Good idea. I need a little fresh air."
+    ]
+  },
+  {
+    "day": 8,
+    "title": "বাজারের হিসাব ও সাশ্রয়ের বুদ্ধি",
+    "lines": [
+      "What do we need from the market?",
+      "Rice, vegetables and eggs.",
+      "How much can we spend?",
+      "Let's check our list and budget."
+    ]
+  },
+  {
+    "day": 9,
+    "title": "ইংরেজি বলার ভয় কাটানোর বিজ্ঞানসম্মত উপায়",
+    "lines": [
+      "Why are you afraid to speak English?",
+      "I worry about making mistakes.",
+      "Shall we practise together?",
+      "Yes. I can record myself later."
+    ]
+  },
+  {
+    "day": 10,
+    "title": "বৃষ্টির বিকেল ও পাড়ার পুরোনো লাইব্রেরি",
+    "lines": [
+      "It's raining. Where can we wait?",
+      "Let's step inside the library.",
+      "Do you come here often?",
+      "Yes, I love reading quietly."
+    ]
+  },
+  {
+    "day": 11,
+    "title": "সময় ব্যবস্থাপনার সহজ কৌশল: ব্যস্ততা নয়, ফলপ্রসূ কাজ",
+    "lines": [
+      "Have you finished your work?",
+      "Not yet. I'm running out of time.",
+      "Can you do one task at a time?",
+      "Yes. I'll make a short list."
+    ]
+  },
+  {
+    "day": 12,
+    "title": "মায়ের রান্নাঘর ও পারিবারিক ভোজের আনন্দ",
+    "lines": [
+      "Can I help in the kitchen?",
+      "Please chop the vegetables.",
+      "Is everyone coming for dinner?",
+      "Yes, the whole family is coming."
+    ]
+  },
+  {
+    "day": 13,
+    "title": "ঘরের অর্থনীতি ও ব্যক্তিগত সঞ্চয়ের প্রথম পাঠ",
+    "lines": [
+      "Do you save money each month?",
+      "I try to save a little.",
+      "Why do you keep some aside?",
+      "I want to be ready for an emergency."
+    ]
+  },
+  {
+    "day": 14,
+    "title": "প্রথম চাকরির সাক্ষাৎকারের অভিজ্ঞতা",
+    "lines": [
+      "Good morning. Please tell us about yourself.",
+      "I recently finished my studies.",
+      "Why do you want this job?",
+      "I want to learn and work with your team."
+    ]
+  },
+  {
+    "day": 15,
+    "title": "সুন্দর কথোপকথন ও মন দিয়ে শোনার শিল্প",
+    "lines": [
+      "You look upset. What's wrong?",
+      "I had a difficult conversation today.",
+      "Would you like me to listen?",
+      "Yes, please let me explain first."
+    ]
+  },
+  {
+    "day": 16,
+    "title": "অসুস্থতার দুই দিন ও পরিবারের অদৃশ্য যত্ন",
+    "lines": [
+      "How are you feeling this morning?",
+      "I'm feeling a little better.",
+      "Did you follow the doctor's instructions?",
+      "Yes. My family helped me rest."
+    ]
+  },
+  {
+    "day": 17,
+    "title": "শহরের যানজট ও নাগরিক সচেতনতা",
+    "lines": [
+      "Why are the roads so crowded?",
+      "It's rush hour again.",
+      "Should we wait in line here?",
+      "Yes, everyone needs a safe way to travel."
+    ]
+  },
+  {
+    "day": 18,
+    "title": "হারানো ব্যাগ ও সততার পুরস্কার",
+    "lines": [
+      "Excuse me, did you lose a bag?",
+      "Yes! I left it near the coffee shop.",
+      "Can you describe it?",
+      "It's black, with my name inside. Thank you!"
+    ]
+  },
+  {
+    "day": 19,
+    "title": "নিরাপদ ইন্টারনেট ও অনলাইন প্রতারণা থেকে বাঁচার উপায়",
+    "lines": [
+      "I got a message asking for my password.",
+      "Don't click the link.",
+      "How can I check if it's real?",
+      "Contact the company through its official website."
+    ]
+  },
+  {
+    "day": 20,
+    "title": "গ্রামের বাড়িতে ঈদের ছুটি",
+    "lines": [
+      "Are you going home for Eid?",
+      "Yes, I'm visiting my grandparents.",
+      "What will you do there?",
+      "I'll enjoy the village and spend time with my family."
+    ]
+  },
+  {
+    "day": 21,
+    "title": "পরিবেশ রক্ষা ও প্লাস্টিক দূষণ কমাতে আমাদের ভূমিকা",
+    "lines": [
+      "Why did you bring a cloth bag?",
+      "I want to use less plastic.",
+      "Can I have one too?",
+      "Of course. We can reuse them each week."
+    ]
+  },
+  {
+    "day": 22,
+    "title": "ছোট ব্যবসা শুরুর প্রথম ধাপ",
+    "lines": [
+      "What would you like to sell?",
+      "I want to start a small food business.",
+      "Who will buy your products?",
+      "I'll talk to people in the neighbourhood first."
+    ]
+  },
+  {
+    "day": 23,
+    "title": "দলগত কাজ ও কর্মক্ষেত্রে সহযোগিতার সংস্কৃতি",
+    "lines": [
+      "Can you help me finish this task?",
+      "Certainly. Which part is difficult?",
+      "The report needs checking.",
+      "Let's share the work."
+    ]
+  },
+  {
+    "day": 24,
+    "title": "হঠাৎ বিদ্যুৎ বিভ্রাট ও ছাদের নিচে গল্পের আসর",
+    "lines": [
+      "The lights have gone out again.",
+      "Let's sit on the roof for a while.",
+      "What shall we do without our phones?",
+      "We can enjoy the breeze and tell stories."
+    ]
+  },
+  {
+    "day": 25,
+    "title": "ব্যর্থতা থেকে ঘুরে দাঁড়ানো ও মানসিক দৃঢ়তা",
+    "lines": [
+      "I failed the test. I feel awful.",
+      "One result doesn't define you.",
+      "Should I try again?",
+      "Yes, learn from your mistakes and keep going."
+    ]
+  },
+  {
+    "day": 26,
+    "title": "প্রথম অনলাইন কেনাকাটা ও ফেরত দেওয়ার অভিজ্ঞতা",
+    "lines": [
+      "The shirt I ordered is too small.",
+      "Did you check the return policy?",
+      "Yes. Can I request a refund?",
+      "Contact the seller politely and keep the receipt."
+    ]
+  },
+  {
+    "day": 27,
+    "title": "বই পড়ার অভ্যাস যেভাবে চিন্তার জগৎ বদলে দেয়",
+    "lines": [
+      "What book are you reading?",
+      "A story about a family in another country.",
+      "How do you find time to read?",
+      "I read a few pages before bed."
+    ]
+  },
+  {
+    "day": 28,
+    "title": "পাহাড়ি পথে ভ্রমণ ও প্রকৃতির নীরব শিক্ষা",
+    "lines": [
+      "Is the mountain trail difficult?",
+      "Some parts are steep. Follow our guide.",
+      "Can we rest by the stream?",
+      "Yes, let's enjoy the view for a moment."
+    ]
+  },
+  {
+    "day": 29,
+    "title": "সঠিক ক্যারিয়ার নির্বাচন: আগ্রহ নাকি বাজারের চাহিদা?",
+    "lines": [
+      "I'm not sure what career to choose.",
+      "What kind of work interests you?",
+      "I enjoy designing things.",
+      "Try a small project and see how it feels."
+    ]
+  },
+  {
+    "day": 30,
+    "title": "প্রতিবেশীর বিপদে পাড়ার মানুষের একতা",
+    "lines": [
+      "Our neighbour needs help tonight.",
+      "What can we do?",
+      "We can take turns helping the family.",
+      "I'll come with you."
+    ]
+  },
+  {
+    "day": 31,
+    "title": "ঘরের খাবার বনাম বাইরের খাবার: স্বাদ, পুষ্টি ও খরচ",
+    "lines": [
+      "Shall we order dinner again tonight?",
+      "I'd rather cook. We have fresh vegetables at home.",
+      "But we're both tired after work.",
+      "Let's make something simple and save the leftovers for lunch.",
+      "Why is cooking a valuable life skill for both your body and wallet?",
+      "Remembering that you are what you eat protects your body and wallet while offering a creative outlet."
+    ]
+  },
+  {
+    "day": 32,
+    "title": "প্রথম জনসম্মুখে বক্তব্য দেওয়ার রোমাঞ্চ",
+    "lines": [
+      "Are you ready for your first speech?",
+      "I've prepared, but I still feel nervous.",
+      "What will you do if you lose your place?",
+      "I'll pause, look at my notes and continue in a clear voice.",
+      "Why is public speaking such a valuable skill for students?",
+      "Choosing to overcome fear helps you find your voice and makes you feel unstoppable."
+    ]
+  },
+  {
+    "day": 33,
+    "title": "সামাজিক যোগাযোগমাধ্যমে গুজব ও তথ্য যাচাইয়ের গুরুত্ব",
+    "lines": [
+      "Have you seen this story going viral?",
+      "Yes, but I don't know if it's true.",
+      "Should I share it with our group?",
+      "Not yet. Let's check the source and find reliable reports.",
+      "Why is calm judgment essential for a healthy society today?",
+      "An informed citizen follows trusted media with calm judgment because truth matters for a healthy society."
+    ]
+  },
+  {
+    "day": 34,
+    "title": "একটি ভুল ইমেইল ও পেশাদার ক্ষমা প্রার্থনা",
+    "lines": [
+      "I sent the wrong attachment to our client.",
+      "Have you contacted them yet?",
+      "I'm writing an apology now.",
+      "Good. Explain the error clearly and send the correct file.",
+      "How does handling a mistake well make you a stronger professional?",
+      "Nobody is perfect, yet showing grace under pressure helps you earn trust, learn, and move on."
+    ]
+  },
+  {
+    "day": 35,
+    "title": "ভালো ঘুমের বিজ্ঞান ও ক্লান্তি কাটানোর সহজ নিয়ম",
+    "lines": [
+      "Why do you look so sleepy at work?",
+      "I stayed on my phone until midnight.",
+      "Could you try a fixed bedtime?",
+      "Yes. I'll put my phone away and give myself time to rest.",
+      "How will you protect your rest this week?",
+      "Sleep is a basic necessity for peak performance, higher energy levels, and a sharper mind."
+    ]
+  },
+  {
+    "day": 36,
+    "title": "বিশ্ববিদ্যালয়ের পুরোনো বন্ধুদের পুনর্মিলনী",
+    "lines": [
+      "Long time no see! How have you been?",
+      "Quite well, though life has had its ups and downs.",
+      "Do you remember our university days?",
+      "Of course. I'm glad we've stayed friends.",
+      "What feeling stays with you after an evening with old friends?",
+      "After a warm hug and saying until next time, I return with a full heart because this priceless bond never fades."
+    ]
+  },
+  {
+    "day": 37,
+    "title": "শহুরে একাকীত্ব ও মানুষের সঙ্গে যুক্ত থাকার উপায়",
+    "lines": [
+      "I know many people here, but I still feel alone.",
+      "Have you tried joining a local group?",
+      "Not yet. I find it hard to start talking.",
+      "We could attend an event together and meet people slowly.",
+      "Who is one person you could call today to brighten both your days?",
+      "Because we need each other for a richer life, I will make the call today to open the door to warmth."
+    ]
+  },
+  {
+    "day": 38,
+    "title": "প্রথম নিজের উপার্জনে পরিবারের জন্য উপহার",
+    "lines": [
+      "What did you buy with your first salary?",
+      "I picked out a gift for my parents.",
+      "Were they surprised?",
+      "Very. They said the thought meant more than the price.",
+      "How does earning honestly inspire you for the future?",
+      "This new chapter brings pure happiness and pushes me to stay humble and work even harder."
+    ]
+  },
+  {
+    "day": 39,
+    "title": "কেন নোট নেওয়া ও লেখার অভ্যাস মস্তিষ্ককে শাণিত করে",
+    "lines": [
+      "How do you remember what you read?",
+      "I write the main ideas in my own words.",
+      "Doesn't that take a lot of time?",
+      "A little, but the notes help me think more clearly later.",
+      "Why is writing considered a quiet superpower to sharpen the mind?",
+      "Writing five minutes a night helps sharpen the mind and train us to think deeper, so I will start tonight."
+    ]
+  },
+  {
+    "day": 40,
+    "title": "বর্ষার নৌকাভ্রমণ ও নদীর পাড়ের জীবন",
+    "lines": [
+      "Shall we take the boat across the river?",
+      "Yes, but let's put on our life jackets first.",
+      "What if it starts raining again?",
+      "We'll follow the boatman's advice and stop somewhere safe.",
+      "Why is it our duty to protect our rivers?",
+      "Rivers beat at the heart of Bengal, leaving a lasting calm and inspiring us to protect our rivers."
+    ]
+  },
+  {
+    "day": 41,
+    "title": "ভোক্তা অধিকার ও সচেতন ক্রেতার দায়িত্ব",
+    "lines": [
+      "This packet seems lighter than its label says.",
+      "Let's ask the shopkeeper to weigh it.",
+      "What if our concern is ignored?",
+      "Keep the receipt and ask the relevant consumer authority for help.",
+      "What makes someone a wise buyer in everyday life?",
+      "When you know your rights as a wise buyer, you strengthen the rule of law and get a fair deal."
+    ]
+  },
+  {
+    "day": 42,
+    "title": "বিদেশি অতিথিকে নিজের শহর ঘুরিয়ে দেখানো",
+    "lines": [
+      "What would you like to see in our city?",
+      "I'd love to visit the old market and the river.",
+      "Shall we take a rickshaw?",
+      "That would be lovely. I'd like to see how people live here.",
+      "How can every ordinary citizen act as a goodwill ambassador?",
+      "Warm memories create lasting friendship and remind us of the beauty of home as a goodwill ambassador."
+    ]
+  },
+  {
+    "day": 43,
+    "title": "কর্মজীবন ও ব্যক্তিগত জীবনের ভারসাম্য কীভাবে রাখবেন",
+    "lines": [
+      "You have been working late all week.",
+      "I know. I haven't had any time for hobbies.",
+      "Could you discuss your workload with your manager?",
+      "Yes, I need a healthier balance between work and personal life.",
+      "What does the phrase 'we work to live' mean to you?",
+      "A sustainable rhythm honors the whole person, nurtures richer relationships, and brings a peaceful heart."
+    ]
+  },
+  {
+    "day": 44,
+    "title": "হারানো শখ ফিরে পাওয়া: রংতুলি ও অবসরের আনন্দ",
+    "lines": [
+      "What happened to your old painting brushes?",
+      "They've been collecting dust for years.",
+      "Why not try painting again this weekend?",
+      "I'd love to, even if I'm rusty at first.",
+      "How does the joy of creating add color to life?",
+      "It is never too late to reconnect with your true self through the joy of creating and bring color to life."
+    ]
+  },
+  {
+    "day": 45,
+    "title": "কৃত্রিম বুদ্ধিমত্তার যুগে মানুষের কোন দক্ষতাগুলো অপরিহার্য",
+    "lines": [
+      "Do you think AI will replace every job?",
+      "Not every job. Human judgement and communication still matter.",
+      "What should we learn now?",
+      "We should learn how to use the tools thoughtfully and keep developing our skills.",
+      "Why does a prepared learner have reason to expect a bright future?",
+      "Keeping AI as a tool not a master protects our irreplaceable value and human advantage as we never stop growing."
+    ]
+  },
+  {
+    "day": 46,
+    "title": "ভাড়া বাসায় হঠাৎ পানির সংকট ও সমাধানের কৌশল",
+    "lines": [
+      "There's no water coming out of the tap.",
+      "I'll call the caretaker and ask what's wrong.",
+      "How can we manage until it's fixed?",
+      "Let's share the available water carefully and arrange a temporary supply.",
+      "What lesson does a short water shortage teach every family?",
+      "Every drop counts, and with a practical mindset and good teamwork, we stay patient and better prepared."
+    ]
+  },
+  {
+    "day": 47,
+    "title": "প্রবাস জীবনের স্বপ্ন, সংগ্রাম ও রেমিট্যান্সের গল্প",
+    "lines": [
+      "Is working abroad as easy as you expected?",
+      "No. The shifts are long and I miss my family.",
+      "What keeps you going?",
+      "I want to support them and use my earnings wisely.",
+      "Why do expatriates deserve deep appreciation from society?",
+      "They teach us the dignity of labor, bridge two worlds, and their service must never be forgotten."
+    ]
+  },
+  {
+    "day": 48,
+    "title": "বইমেলায় এক বিকেল ও প্রিয় লেখকের সঙ্গে দেখা",
+    "lines": [
+      "Is that your favourite author's new book?",
+      "Yes! I hope to meet her at the book fair.",
+      "What would you like to ask her?",
+      "I'd like advice on how to develop my own writing habit.",
+      "Why do signed books become a treasured keepsake?",
+      "After such a rich afternoon, a signed book becomes a treasured keepsake that keeps my dream alive until next February."
+    ]
+  },
+  {
+    "day": 49,
+    "title": "চাকরির প্রথম বছরে যে ভুলগুলো এড়িয়ে চলা উচিত",
+    "lines": [
+      "How was your first year at work?",
+      "I learned a lot, especially from my mistakes.",
+      "What advice would you give a new employee?",
+      "Ask questions, meet deadlines and give credit to colleagues.",
+      "What habits build a good reputation and long-term career success?",
+      "Focusing on patient growth builds a solid foundation as a trusted colleague for lasting career success."
+    ]
+  },
+  {
+    "day": 50,
+    "title": "পুরোনো সাইকেলে সকালের নতুন অভ্যাস",
+    "lines": [
+      "You're cycling again! How does it feel?",
+      "A bit difficult at first, but I'm enjoying it.",
+      "How did you make it a regular habit?",
+      "I began with short rides and joined a friendly group.",
+      "Why is cycling a great metaphor for keeping balance in life?",
+      "One small spark to take action makes you feel alive, and as long as you keep pedaling, you meet a healthier me."
+    ]
+  },
+  {
+    "day": 51,
+    "title": "দৈনন্দিন জীবনে সমালোচনা গ্রহণ ও আত্মোন্নয়নের কৌশল",
+    "lines": [
+      "What did you think of the feedback on your report?",
+      "It was hard to hear, but some points were useful.",
+      "How will you respond?",
+      "I'll thank my colleague and revise the parts that need work.",
+      "How does welcoming honest feedback help you grow?",
+      "Emotional maturity helps us welcome truth as fuel for growth so we become a stronger version of ourselves."
+    ]
+  },
+  {
+    "day": 52,
+    "title": "প্রথমবার একা বিদেশে ভ্রমণ ও বিমানবন্দরের অভিজ্ঞতা",
+    "lines": [
+      "Are you nervous about travelling alone?",
+      "A little. I've checked my gate and documents carefully.",
+      "What are you looking forward to?",
+      "Meeting new people and trying local food when I arrive.",
+      "Why does everyday English feel like a superpower during international travel?",
+      "Every time English came in handy, this milestone moment made me feel ready for anything in the wide world."
+    ]
+  },
+  {
+    "day": 53,
+    "title": "কীভাবে একটি কার্যকর সিভি ও কভার লেটার তৈরি করবেন",
+    "lines": [
+      "Does this CV tell an employer what I can do?",
+      "It lists your jobs, but your achievements need more detail.",
+      "How should I improve it?",
+      "Use clear examples and tailor your cover letter to the role.",
+      "What is the main purpose of a clear CV?",
+      "Remember that clarity beats length so your resume can speak for you, open the door, and land the interview."
+    ]
+  },
+  {
+    "day": 54,
+    "title": "গ্রামের স্কুলে পুরোনো শিক্ষকের সঙ্গে সাক্ষাৎ",
+    "lines": [
+      "Sir, do you remember me from your old class?",
+      "Of course! How are you doing now?",
+      "I'm working in the city. Your lessons still help me.",
+      "I'm very glad. I hope you'll pass on what you've learned.",
+      "Why should we express thanks to our old teachers while we can?",
+      "Teachers are the silent builders who light the way, and we must never forget to express thanks."
+    ]
+  },
+  {
+    "day": 55,
+    "title": "অনলাইন শিক্ষা বনাম শ্রেণিকক্ষের পাঠদান: কোনটি বেশি কার্যকর?",
+    "lines": [
+      "Would you rather attend an online course or a classroom?",
+      "Online lessons are convenient, but I miss face-to-face guidance.",
+      "Could we combine the two?",
+      "Yes, a blended approach might work well if everyone has access.",
+      "Why does success depend on a committed learner rather than the tool alone?",
+      "Technology can bridge barriers, yet a committed learner builds the lifelong skill needed for the future of learning."
+    ]
+  },
+  {
+    "day": 56,
+    "title": "ছোট্ট বারান্দায় সবজি চাষ ও ধৈর্যের ফল",
+    "lines": [
+      "Your balcony looks like a little garden.",
+      "I've been growing vegetables there for weeks.",
+      "Did they grow quickly?",
+      "No, they needed regular watering and a great deal of patience.",
+      "What life lesson can we learn from watching seeds grow into fruit?",
+      "A small corner becomes a living lesson that you reap what you sow through patient effort as you keep growing."
+    ]
+  },
+  {
+    "day": 57,
+    "title": "জটিল সমস্যায় দ্রুত ও সঠিক সিদ্ধান্ত নেওয়ার উপায়",
+    "lines": [
+      "We need to decide before tomorrow. What should we do?",
+      "Let's identify our options and their possible consequences.",
+      "Should we ask someone else for advice?",
+      "Yes, another perspective may help us make a calmer decision.",
+      "Why is decisive action better than waiting for a perfect option?",
+      "With a calm mind, accept there is no perfect option, take decisive action, and move with confidence."
+    ]
+  },
+  {
+    "day": 58,
+    "title": "কর্মস্থলে প্রথম প্রেজেন্টেশন ও দলগত সাফল্য",
+    "lines": [
+      "How did your first presentation go?",
+      "I was nervous, but the team had prepared the data well.",
+      "Did the managers ask difficult questions?",
+      "They did. We answered together and received approval to continue.",
+      "How does one successful presentation change your career outlook?",
+      "Clear storytelling and the power of practice create a real breakthrough and confidence boost to aim higher."
+    ]
+  },
+  {
+    "day": 59,
+    "title": "ঋণমুক্ত জীবন ও জরুরি অর্থনৈতিক সংকট মোকাবিলার প্রস্তুতি",
+    "lines": [
+      "We're spending more than we expected this month.",
+      "Let's look at the numbers without blaming anyone.",
+      "Which expenses could we reduce?",
+      "We can review non-essential purchases and plan for emergencies.",
+      "What does a debt-free life feel like for a working adult?",
+      "Clearing balances one bill at a time lets you own your salary, sleep peacefully, and enjoy quiet freedom."
+    ]
+  },
+  {
+    "day": 60,
+    "title": "দুই মাস পর আয়নায় নিজেকে দেখা: ছোট পদক্ষেপের বড় জয়",
+    "lines": [
+      "Can you believe we've practised for sixty days?",
+      "At first I almost gave up. Now I can hold a short conversation.",
+      "What made the biggest difference?",
+      "Regular practice and celebrating small improvements helped me keep going.",
+      "What message would you give yourself as you move onward to day sixty-one?",
+      "We are one third done, this is a proud moment, and I know the best is yet to come onward to day sixty-one."
+    ]
+  },
+  {
+    "day": 61,
+    "title": "বাংলাদেশের তৈরি পোশাক খাত ও বিশ্ববাজারে আমাদের অবস্থান",
+    "lines": [
+      "How can Bangladesh's garment exporters remain competitive?",
+      "They need to offer higher-value products while ensuring safe and fair working conditions.",
+      "Is investing in new technology enough?",
+      "Technology helps, but worker training and reliable supply chains are equally important.",
+      "How do port efficiency and local raw materials strengthen exports?",
+      "Policy support, faster port efficiency, and domestic raw materials boost our brand image through shared responsibility.",
+      "What gives you pride when you see a label reading made in Bangladesh?",
+      "As a resilient sector and source of national pride, a clear long-term vision will guide the next chapter of made in Bangladesh."
+    ]
+  },
+  {
+    "day": 62,
+    "title": "অচেনা শহরে হারিয়ে যাওয়া ও স্থানীয় মানুষের আতিথেয়তা",
+    "lines": [
+      "Excuse me, I think I've taken the wrong road.",
+      "Where are you trying to go? I can help you find the station.",
+      "My phone battery is almost dead.",
+      "Come with me to the main road. I'll show you the way from there.",
+      "What smart travel habits prevent getting lost without a working phone?",
+      "Always carry a power bank, download an offline map, and keep a hotel address card in your wallet.",
+      "How can you pay kindness forward in your own city?",
+      "Human warmth restores trust, so I keep that hand-drawn map as my best souvenir and pay kindness forward."
+    ]
+  },
+  {
+    "day": 63,
+    "title": "নগরায়ণ, তাপপ্রবাহ ও বাসযোগ্য শহর গড়ার চ্যালেঞ্জ",
+    "lines": [
+      "Why does our neighbourhood feel much hotter than it used to?",
+      "Rapid urban growth has reduced shade, trees and open spaces.",
+      "What could city authorities do about that?",
+      "They could protect wetlands and make streets more comfortable for people on foot.",
+      "What role can apartment owners play through civic participation?",
+      "Citizens can protect open fields, add rooftop greenery, and use rainwater harvesting for long-term savings.",
+      "What makes a modern metropolis feel truly livable?",
+      "Designing at a human scale helps cities breathe again so we act before it is too late for a cooler tomorrow."
+    ]
+  },
+  {
+    "day": 64,
+    "title": "একটি চুক্তি স্বাক্ষরের আগে খুঁটিনাটি যাচাইয়ের গুরুত্ব",
+    "lines": [
+      "Are you ready to sign the commercial lease?",
+      "Not until I've read every clause and understood my obligations.",
+      "Would you like someone to review the draft?",
+      "Yes, independent legal advice could help us resolve unclear terms before signing.",
+      "What should you do right after reviewing the final draft?",
+      "Sign and date the final draft, collect your signed copy, and keep on file a scan for clear expectations.",
+      "Why is reading contracts carefully such a smart habit?",
+      "An ounce of prevention and basic legal awareness save yourself headaches and build a peaceful partnership."
+    ]
+  },
+  {
+    "day": 65,
+    "title": "কার্যকর নেতৃত্বের গুণাবলি: ক্ষমতা নয়, প্রভাবের শক্তি",
+    "lines": [
+      "What makes someone a good leader during a crisis?",
+      "A good leader listens before deciding and remains accountable for the consequences.",
+      "How can a leader build trust in the team?",
+      "By treating colleagues fairly and acknowledging mistakes rather than hiding them.",
+      "How does admitting mistakes help build long-term trust?",
+      "Leaders who admit when wrong, stay grounded, and invest in people build long-term trust and grow new leaders.",
+      "How can a student or junior employee lead without a formal title?",
+      "Leadership is not a job title—through the power of influence, anyone can serve first and lead from where you are."
+    ]
+  },
+  {
+    "day": 66,
+    "title": "বিমানবন্দরে ফ্লাইট বিলম্ব ও অপ্রত্যাশিত বন্ধুত্ব",
+    "lines": [
+      "The flight has been delayed for several hours.",
+      "That's disappointing. Shall we look for a charging station?",
+      "Yes, and perhaps we can exchange some travel tips.",
+      "Great idea. At least the wait might become an unexpected opportunity to meet someone.",
+      "Why does staying patient matter when delays are out of our control?",
+      "Delays stay out of our control, yet keeping an open mind helps you stay patient and spot the silver lining.",
+      "How can an annoying travel delay turn into a fond memory?",
+      "Once we land safely and keep in touch, a delay can change your mood and become an unexpected gift."
+    ]
+  },
+  {
+    "day": 67,
+    "title": "বাংলাদেশের কৃষি ও স্মার্ট ফার্মিংয়ের সম্ভাবনা",
+    "lines": [
+      "How could smart farming help small farmers?",
+      "Soil testing and reliable weather information could help them use resources more effectively.",
+      "What challenges might prevent adoption?",
+      "Equipment costs, access to training and uncertain market prices all need attention.",
+      "How can agricultural research protect coastal communities and create rural jobs?",
+      "Agricultural research into salinity tolerance supports safe food, builds rural jobs, and honors respect for farmers.",
+      "Why is backing modern agriculture a smart investment for a self-reliant nation?",
+      "Supporting farmers who feed millions opens a bright horizon and sparks a modern green revolution."
+    ]
+  },
+  {
+    "day": 68,
+    "title": "একটি ব্যর্থ প্রকল্প থেকে দলের সবচেয়ে বড় শিক্ষা",
+    "lines": [
+      "Our project didn't achieve the results we expected.",
+      "Before we assign blame, let's identify what actually went wrong.",
+      "I should have raised my concerns earlier.",
+      "Thank you for admitting that. We can rebuild the plan together.",
+      "Why does making it safe to fail build stronger trust at work?",
+      "Treating errors as valuable data shows real teamwork, builds stronger trust, and helps us write down lessons.",
+      "What does it mean to fail forward with a humble attitude?",
+      "Failure is our best teacher—a humble attitude helps us fail forward and feel proud of our growth."
+    ]
+  },
+  {
+    "day": 69,
+    "title": "মানসিক স্বাস্থ্য ও নীরব বিষণ্ণতা নিয়ে খোলামেলা কথার গুরুত্ব",
+    "lines": [
+      "Why do people sometimes hide their mental health difficulties?",
+      "They may fear judgement or feel that nobody will understand their experiences.",
+      "How can a workplace become more supportive?",
+      "It can encourage confidential conversations and make professional support accessible.",
+      "How can universities and offices support open dialogue about stress?",
+      "Student counseling, a supportive workplace, kind words, and choosing to stand beside peers save lives.",
+      "Why is asking for mental health care a sign of courage?",
+      "Asking for help is not a sign of weakness—healing takes time, and whole health leads to brighter chapters."
+    ]
+  },
+  {
+    "day": 70,
+    "title": "বৃষ্টির রাতে পথকুকুর উদ্ধার ও সহমর্মিতার গল্প",
+    "lines": [
+      "There's a frightened dog sheltering from the rain.",
+      "Let's approach gently and contact an animal rescue service.",
+      "How can we gain its trust?",
+      "We should give it space and avoid forcing contact while we arrange appropriate care.",
+      "Why is caring for strays a great way to teach children empathy?",
+      "Choosing to adopt a stray into a house with a big yard is a gentle reminder that helps teach children empathy.",
+      "What simple daily habit can help street animals in summer?",
+      "Leaving a bowl of water outside proves kindness costs little and makes us a voice for the voiceless."
+    ]
+  },
+  {
+    "day": 71,
+    "title": "ফ্রিল্যান্সিং ও রিমোট কাজের সুযোগ ও বাস্তব চ্যালেঞ্জ",
+    "lines": [
+      "I'm considering taking on my first remote project.",
+      "Make sure the client agrees on the scope, deadlines and payment arrangements.",
+      "How can I manage irregular income?",
+      "Plan realistically and avoid relying on promises of instant success.",
+      "What advice would you give beginners seeing get-rich-quick myths?",
+      "Ignore get-rich-quick myths, take time to master one skill, use reliable payment channels, and earn five-star reviews.",
+      "What attitude turns freelancing into a lasting borderless career?",
+      "Treat it as a real profession with patience and grit, own your craft, and remember your reputation travels fast."
+    ]
+  },
+  {
+    "day": 72,
+    "title": "দাদির পুরোনো চিঠির বাক্স ও একাত্তরের স্মৃতি",
+    "lines": [
+      "What did you find inside your grandmother's wooden trunk?",
+      "Letters describing the difficult days of the liberation war and acts of quiet courage.",
+      "How will you preserve those memories?",
+      "I'll scan the letters and ask her permission to record the stories behind them.",
+      "Why should young people record elders' stories about family heritage?",
+      "Choosing to scan the letters and record her voice bridges generations and reminds us to never take freedom for granted.",
+      "How can today's generation honor the people who sacrificed for freedom?",
+      "Remembering our deep roots, we can carry forward their spirit as honest citizens so they live in our hearts."
+    ]
+  },
+  {
+    "day": 73,
+    "title": "ক্রেডিট কার্ড, ডিজিটাল পেমেন্ট ও ক্যাশলেস সমাজের ভবিষ্যৎ",
+    "lines": [
+      "Do digital payments make managing money easier?",
+      "They can help us keep records, but convenience can also encourage unnecessary spending.",
+      "What should users check before choosing a service?",
+      "They should understand fees, security features and spending limits.",
+      "How do digital wallets support small merchants and financial inclusion?",
+      "Digital payments bring citizens into formal banking, empower small merchants, cut corruption, and advance financial inclusion.",
+      "What is the smartest habit for managing the future of money?",
+      "Digital finance is a smart tool, so using a blend of both cash and apps helps you stay in control and spend with awareness."
+    ]
+  },
+  {
+    "day": 74,
+    "title": "নতুন শহরে ভাষাগত ভুল বোঝাবুঝি ও হাস্যকর অভিজ্ঞতা",
+    "lines": [
+      "I ordered the wrong dish because I misunderstood a local expression.",
+      "That happens when you're learning a new dialect. What did the waiter say?",
+      "He patiently showed me the menu again.",
+      "Then you've learned something memorable without spoiling the conversation.",
+      "Why do embarrassing language slips actually improve memory?",
+      "Once you drop the fear of looking silly, people show kind patience and you never forget that word.",
+      "How does staying a humble learner help bridge cultures?",
+      "A shared smile and choosing to keep trying bridge cultures and protect the joy of learning."
+    ]
+  },
+  {
+    "day": 75,
+    "title": "জনপরিবহনে নারী নিরাপত্তা ও নিরাপদ নগর গড়ার শর্ত",
+    "lines": [
+      "How can public transport become safer for women?",
+      "Transport operators need reliable reporting procedures and staff who take complaints seriously.",
+      "What should other passengers do when someone needs help?",
+      "Offer safe support and report the problem rather than remaining silent.",
+      "How does safe transit for night shifts support national economic growth?",
+      "GPS tracking for night shifts is a shared duty that boosts economic growth and gives families peace of mind.",
+      "What makes a city truly modern beyond tall buildings?",
+      "Safety is the truest measure of progress—helping build a respectful culture and fearless future in a truly modern city."
+    ]
+  },
+  {
+    "day": 76,
+    "title": "বন্ধুর নতুন ব্যবসা উদ্ধারে রাতভর সৃজনশীল পরিকল্পনা",
+    "lines": [
+      "Very few people are visiting our friend's new shop.",
+      "Let's ask potential customers what would persuade them to come in.",
+      "Could we offer a student discount?",
+      "Perhaps, provided we calculate the cost and test whether it attracts repeat customers.",
+      "What mattered more than big money to turn things around?",
+      "Creative thinking and true friends helped turn things around so he could pay the rent and build loyal regulars.",
+      "What lesson does this story teach new business owners?",
+      "Small changes can build a thriving community hub, proving we should never give up too soon because we are stronger together."
+    ]
+  },
+  {
+    "day": 77,
+    "title": "বাংলাদেশের নদীভাঙন, চরজীবন ও জলবায়ু অভিবাসন",
+    "lines": [
+      "Why are so many families leaving the riverbanks?",
+      "River erosion can destroy homes and livelihoods, forcing households to relocate.",
+      "How can communities become more resilient?",
+      "Better protection, education and fair access to assistance can reduce their vulnerability.",
+      "Why does Bangladesh demand climate justice and global funding?",
+      "Global funding for climate justice, jobs in secondary cities, and fair rehabilitation focus on protecting dignity.",
+      "What gives you hope for river communities on the frontline of climate change?",
+      "Through solidarity and science, their quiet strength protects our shared future where hope endures."
+    ]
+  },
+  {
+    "day": 78,
+    "title": "বৃদ্ধ বাবার প্রথম স্মার্টফোন শেখার আনন্দময় সন্ধ্যা",
+    "lines": [
+      "Dad, would you like to send a voice message?",
+      "Yes, but I can't find the right button on this screen.",
+      "Hold this icon, speak, and release it when you're done.",
+      "Wonderful! Now I can send greetings without typing.",
+      "How did Dad react during his first video call with his granddaughter?",
+      "Hearing the baby's giggle made him proud as a child, showing how roles reverse yet help families stay close.",
+      "What did teaching your parent teach you in return?",
+      "With gentle kindness, elders prove you are never too old to learn, making it my best evening."
+    ]
+  },
+  {
+    "day": 79,
+    "title": "কেন বিতর্ক ও যুক্তিবোধ তরুণদের নেতৃত্ব গড়ে তোলে",
+    "lines": [
+      "Why should students practise debating?",
+      "It teaches them to distinguish evidence from opinion and respond respectfully to opposing arguments.",
+      "Does winning the debate matter most?",
+      "No. A persuasive argument should survive careful questioning, even if we change our minds.",
+      "What leadership habits do students gain on debate stages?",
+      "Future leaders learn to speak with conviction, persuade fairly, work under pressure, and build bridges.",
+      "Why should a sharp mind always be paired with an open heart?",
+      "A calm voice of reason is a civic virtue that pairs a sharp mind with an open heart to lead with wisdom."
+    ]
+  },
+  {
+    "day": 80,
+    "title": "পাহাড়ি হোমস্টেতে স্থানীয় পরিবারের সঙ্গে দুদিন",
+    "lines": [
+      "Thank you for welcoming us into your home.",
+      "We're happy to share our food and show you around the village.",
+      "How can visitors respect local traditions?",
+      "Ask before taking photographs and follow the family's guidance on local customs.",
+      "What makes community stays an example of responsible tourism?",
+      "Sharing stories around the evening hearth with mutual respect leaves a small footprint and makes guests feel like family.",
+      "What do you bring home mentally after a peaceful rural visit?",
+      "A parting gift and the luxury of peace give a richer perspective, so I carry the calm and want to come back again."
+    ]
+  },
+  {
+    "day": 81,
+    "title": "নিরাপদ খাদ্য, ভেজাল প্রতিরোধ ও সচেতন ভোক্তার ভূমিকা",
+    "lines": [
+      "How can consumers respond to concerns about unsafe food?",
+      "They can check packaging, storage conditions and credible information before buying.",
+      "Can ordinary buyers solve the problem by themselves?",
+      "No. Effective inspection, testing and enforcement are also necessary.",
+      "What role do lab testing and reporting violations play in food safety?",
+      "Independent lab testing, teaching kids to read ingredients, and collective vigilance to report violations protect healthy children.",
+      "Why is fighting food adulteration essential to protect the future?",
+      "Safe food is a basic human right and moral duty above short-term profit to create safer tables and protect the future."
+    ]
+  },
+  {
+    "day": 82,
+    "title": "অফিসের কঠিন ক্লায়েন্টকে শান্ত আলোচনায় জয় করার অভিজ্ঞতা",
+    "lines": [
+      "Our client is very angry about the delay.",
+      "Let's acknowledge the inconvenience and explain what has happened without making excuses.",
+      "Can we promise delivery tomorrow?",
+      "Only if the team confirms that timetable. We should offer a realistic update instead.",
+      "Why can good service recovery turn a critic into a loyal partner?",
+      "Strong service recovery and professional poise pass the real test and encourage clients to renew the contract.",
+      "What golden rule helps you handle difficult people at work?",
+      "Keep a cool head and listen to solve—calm wins and helps turn tension into trust."
+    ]
+  },
+  {
+    "day": 83,
+    "title": "স্টার্টআপ সংস্কৃতি: কেন অধিকাংশ নতুন উদ্যোগ প্রথম বছরেই থেমে যায়",
+    "lines": [
+      "Why do promising start-ups sometimes fail so early?",
+      "They may spend heavily before confirming that customers actually need their product.",
+      "How can founders reduce that uncertainty?",
+      "Test a small version, speak to buyers and review the results before expanding.",
+      "Why is customer retention stronger proof of success than investor funding?",
+      "Stay grounded after investor funding—high customer retention and learning to fail fast build long-term sustainability.",
+      "What mindset creates companies truly built to last?",
+      "Real entrepreneurship chooses patience over hype to build value and stay resilient until the company is built to last."
+    ]
+  },
+  {
+    "day": 84,
+    "title": "পাড়ার খেলার মাঠ বাঁচাতে শিশু ও বড়দের শান্তিপূর্ণ উদ্যোগ",
+    "lines": [
+      "What can we do about the proposed development on the playground?",
+      "We can organise a peaceful campaign and explain why the space matters to families.",
+      "How can the children contribute safely?",
+      "They can draw pictures of the playground and share them through the community meeting.",
+      "How did residents show true ownership after saving the park?",
+      "They held a clean-up day, added wooden benches and solar lamps, and volunteered to care for the park.",
+      "What does saving a local park teach children about civic power?",
+      "A united voice using calm civic power can protect what matters and leave the laughter of kids as a lasting gift."
+    ]
+  },
+  {
+    "day": 85,
+    "title": "দীর্ঘমেয়াদি বিনিয়োগের মূলনীতি ও চক্রবৃদ্ধি সুদের বিস্ময়",
+    "lines": [
+      "What does compound growth mean in the article?",
+      "It means that returns can build on earlier returns over time, although outcomes are not guaranteed.",
+      "Why does the article also discuss risk?",
+      "Because investments differ in volatility, costs and the possibility of loss.",
+      "Why is investing in human capital so valuable in your twenties?",
+      "Building human capital helps boost earning power, while avoiding herd mentality and reviewing once a year builds quiet wealth.",
+      "What is the ultimate purpose of patient, long-term investing?",
+      "Patient discipline is like choosing to plant an oak—remember time is your ally toward a peaceful retirement and freedom of choice."
+    ]
+  },
+  {
+    "day": 86,
+    "title": "ভিসা সাক্ষাৎকারের সকাল ও আত্মবিশ্বাসী উপস্থাপনা",
+    "lines": [
+      "Why have you chosen this particular course of study?",
+      "It matches my academic background and the skills I want to develop.",
+      "How have you prepared for your studies abroad?",
+      "I've reviewed the programme, organised my documents and considered my funding arrangements.",
+      "What happens right after the officer announces your visa is approved?",
+      "After a brief silence comes good news—visa approved! They keep the passport, and you smile and say thank you very much.",
+      "What lesson does a successful interview teach every learner?",
+      "Honesty and clarity turn hard work into a dream come true as a new chapter begins."
+    ]
+  },
+  {
+    "day": 87,
+    "title": "নবায়নযোগ্য জ্বালানি ও বাংলাদেশের সৌরবিদ্যুতের ভবিষ্যৎ",
+    "lines": [
+      "Could rooftop solar power reduce pressure on the electricity system?",
+      "It could contribute, especially where installations are technically suitable.",
+      "What barriers should policymakers consider?",
+      "Initial costs, maintenance, grid integration and access for households with fewer resources.",
+      "Why do global buyers value factories that cut carbon emissions?",
+      "Clean power creates green jobs, lowers carbon emissions, attracts global buyers, and thrives under clear policy.",
+      "How can free sunlight help power the future of Bangladesh?",
+      "A smart transition using free sunlight gives us cleaner air and a brighter economy to power the future."
+    ]
+  },
+  {
+    "day": 88,
+    "title": "মেসে প্রথম রান্না ও বন্ধুদের অপ্রত্যাশিত প্রশংসা",
+    "lines": [
+      "Is this really the first meal you've cooked for everyone?",
+      "Yes. I followed my mother's instructions over the phone.",
+      "What was the hardest part?",
+      "Getting everything ready at the same time, but I'm pleased you enjoyed it.",
+      "Why should roommates take turns cooking and split the chores?",
+      "Cooking is a basic life skill that helps students save money, split the chores, and make their bond stronger.",
+      "Why did sending a photo to Mum make that meal a small victory?",
+      "Hearing from a proud mother after I send a photo turned independent living into a warm taste of pride."
+    ]
+  },
+  {
+    "day": 89,
+    "title": "কার্যকর ইমেইল ও পেশাদার লিখিত যোগাযোগের নিয়মকানুন",
+    "lines": [
+      "What is wrong with this email to our manager?",
+      "The subject is vague and the request is buried in a long paragraph.",
+      "How could I make it more effective?",
+      "State your purpose first, provide the necessary details and use a courteous closing.",
+      "Why should employees write in plain language and proofread aloud?",
+      "Keeping a fast response time, setting an out of office note, and choosing to proofread aloud build a clean paper trail.",
+      "How does being a clear writer help your career?",
+      "Every email reflects your brand—thinking before sending helps a clear writer save everyone time and build respect."
+    ]
+  },
+  {
+    "day": 90,
+    "title": "হারিয়ে যাওয়া পুরোনো ডায়েরি ও শৈশবের প্রতিশ্রুতি",
+    "lines": [
+      "I found a diary containing plans I made as a child.",
+      "Did reading it bring back any ambitions you'd forgotten?",
+      "Yes, I always wanted to learn music.",
+      "Why not make a manageable commitment and begin learning again?",
+      "How can writing three hundred words a day help you keep a big promise?",
+      "When I open a blank file to stay true to my goals, keeping the promise restores the pure joy of living.",
+      "What is one childhood dream you want to honor this year?",
+      "Good dreams have never expired—small steps matter, so honor your dreams and keep the list alive."
+    ]
+  },
+  {
+    "day": 91,
+    "title": "তরুণদের মানসিক চাপ, কর্মক্ষমতা ও স্থিরতার বিজ্ঞান",
+    "lines": [
+      "Why does constant pressure sometimes reduce performance?",
+      "Without sufficient recovery, people can struggle to concentrate and make sound decisions.",
+      "What might help someone avoid that cycle?",
+      "Realistic expectations, regular rest and appropriate support can make a difference.",
+      "Why is scrolling on a phone not one of the real breaks your brain needs?",
+      "Physical exercise and real breaks calm the nervous system, clear brain fog, and keep a steady rhythm.",
+      "What helps young professionals maintain emotional balance during tough months?",
+      "Ask for guidance, value honest friendships, celebrate small daily wins, and focus on sustainable effort.",
+      "What does it mean to play the long game and protect your peace?",
+      "Calm focus and inner stillness help you protect your peace and thrive not just survive."
+    ]
+  },
+  {
+    "day": 92,
+    "title": "আদালত প্রাঙ্গণে প্রথম দিন: নবীন আইনজীবীর অভিজ্ঞতা",
+    "lines": [
+      "How did your first day at the court premises go?",
+      "I felt overwhelmed, but a senior advocate explained the basic courtroom etiquette.",
+      "What did you learn from watching the hearings?",
+      "Preparation and respect for the court are just as important as confident speaking.",
+      "How should an ethical advocate speak with an anxious client?",
+      "Listen with patience, explain in simple terms, protect client confidentiality, and never sell false hopes.",
+      "Why does a senior mentor insist that lawyers read the statute directly?",
+      "A prepared lawyer knows a long career requires you to read the statute and never stop studying.",
+      "What makes legal practice a noble profession?",
+      "From a humble beginning, serving the rule of law to serve justice is a proud step in a noble profession."
+    ]
+  },
+  {
+    "day": 93,
+    "title": "ই-কমার্সের বিস্তার, ডেলিভারি খাত ও গ্রাহক আস্থার সংকট",
+    "lines": [
+      "Why do some people hesitate to buy goods online?",
+      "They worry that the product may not arrive or may differ from its description.",
+      "How can platforms improve confidence?",
+      "Transparent return procedures, reliable delivery and prompt resolution of complaints would help.",
+      "How does a strong logistics network support small entrepreneurs?",
+      "A reliable logistics network with transparent tracking empowers small entrepreneurs while ensuring fair treatment for riders.",
+      "Why do honest branding and strict monitoring benefit good sellers too?",
+      "Strict monitoring and smart habits among buyers let digital trade reward honest branding and earn loyalty.",
+      "What will unlock the bright potential of e-commerce in the next decade?",
+      "Because trust is everything, a win-win ecosystem will rebuild confidence and bring sustainable growth."
+    ]
+  },
+  {
+    "day": 94,
+    "title": "রেলস্টেশনে অচেনা বৃদ্ধার পাশে দাঁড়ানো ও মানবিক পাঠ",
+    "lines": [
+      "Excuse me, is this the platform for the northbound train?",
+      "Yes. May I help you find the correct coach?",
+      "Thank you. I'm travelling alone for the first time.",
+      "You're welcome. Let's ask the railway staff if we're unsure.",
+      "How did the narrator feel after he just made it onto his own train?",
+      "After her warm blessing and the train whistle, I had to run back, just made it aboard, and smiled while trying to catch my breath.",
+      "Why can ten spare minutes create a ripple of kindness in a busy world?",
+      "Remembering she could be anyone's mother helps us put humanity first and spark a ripple of kindness.",
+      "What habit helps us notice people who need quiet help in public?",
+      "When we look up from screens with small hands big heart, we find quiet joy and live with purpose."
+    ]
+  },
+  {
+    "day": 95,
+    "title": "ব্যক্তিগত তথ্য সুরক্ষা ও ডিজিটাল গোপনীয়তার অধিকার",
+    "lines": [
+      "Why should an app request access only to information it actually needs?",
+      "Unnecessary permissions can expose personal information to additional risks.",
+      "Does stronger law remove the need for individual caution?",
+      "No. Organisations need accountability, and users should still review what they share.",
+      "What rights should strong laws guarantee for everyday internet users?",
+      "Strong laws must ensure informed consent, the right to delete accounts, encrypted chats, and clear accountability.",
+      "What monthly digital hygiene habits keep your accounts safer?",
+      "Use a password manager, clear browser cookies, verify before sharing IDs, and stay informed.",
+      "Why is privacy a fundamental right even for people with nothing to hide?",
+      "Privacy protects digital dignity as a fundamental right, so own your data and guard your lock daily."
+    ]
+  },
+  {
+    "day": 96,
+    "title": "পারিবারিক দ্বন্দ্ব নিরসন ও বয়োজ্যেষ্ঠদের প্রজ্ঞা",
+    "lines": [
+      "Everyone in the family seems to disagree about the arrangement.",
+      "Let's hear each person's concerns before discussing a fair solution.",
+      "How can we avoid returning to the same argument?",
+      "Write down what we agree on and revisit unresolved matters calmly.",
+      "What happened when both brothers decided to let go of grudges?",
+      "Remembering blood ties, a quiet apology made his brother reach across for a hug until the heavy air lifted.",
+      "Why is it smart to put a family agreement on paper even after making up?",
+      "Elder wisdom shows that putting it on paper helps avoid courtroom battles and sets a precedent around the shared table.",
+      "What is the key lesson for keeping extended families united?",
+      "Choosing peace over pride with a calm mediator can heal old wounds, protect the bond, and ensure home stays whole."
+    ]
+  },
+  {
+    "day": 97,
+    "title": "বাংলাদেশের পর্যটন সম্ভাবনা ও পরিবেশবান্ধব ইকোট্যুরিজম",
+    "lines": [
+      "How can tourism benefit local communities without harming the environment?",
+      "Visitors can support local businesses while respecting protected areas and cultural sites.",
+      "What role should tour operators play?",
+      "They should manage visitor impact and ensure residents have a meaningful role in decisions.",
+      "How can tea gardens, river cruises, and crafts lift local communities?",
+      "Promoting river cruises, tea gardens, and handloom crafts brings income to local communities through rural hospitality.",
+      "What basic improvements and habits turn locals into responsible travelers?",
+      "Smart promotion, easy visas, and clean restrooms help, while responsible travelers leave only footprints.",
+      "How can greener tourism become a lasting economic engine?",
+      "When we protect nature and our proud heritage, greener tourism lets us welcome the world."
+    ]
+  },
+  {
+    "day": 98,
+    "title": "চাকরির বেতন বৃদ্ধি নিয়ে শান্ত ও যুক্তিনির্ভর আলোচনা",
+    "lines": [
+      "How should an employee prepare for a salary discussion?",
+      "Gather concrete evidence of responsibilities, achievements and comparable roles.",
+      "What if the manager cannot approve an increase immediately?",
+      "Ask about the criteria and timetable for a future review.",
+      "What can you negotiate if your company currently has a tight budget?",
+      "Offer a specific range, listen closely during a tight budget, explore other benefits, and set a follow-up date.",
+      "How should you respond to a reasonable counter offer?",
+      "Agree on clear targets with mutual respect, confirm the counter offer in writing, and thank sincerely your boss.",
+      "How does healthy dialogue about fair pay strengthen your career?",
+      "Learning to advocate for yourself through healthy dialogue brings fair pay and grown confidence to earn your seat."
+    ]
+  },
+  {
+    "day": 99,
+    "title": "ছাপা বই বনাম অডিওবুক ও পডকাস্ট: শেখার আধুনিক মাধ্যম",
+    "lines": [
+      "Do you prefer printed books or audiobooks?",
+      "Printed books help me take notes, while audio is useful when I'm travelling.",
+      "Can listening replace careful reading entirely?",
+      "Not necessarily. The best format depends on the material and the learning purpose.",
+      "How do you stop your mind from drifting off during audio episodes?",
+      "Pick short episodes by trusted hosts, rewind ten seconds when you drift off, and keep active notes.",
+      "How can using both formats rescue wasted dead time?",
+      "Match the medium to double the input, rescue dead time, and turn learning into a joyful lifelong habit.",
+      "Do you think printed books and audiobooks compete or complement each other?",
+      "It is not a rivalry—choose what can fit your life, keep open ears, and keep exploring with a curious mind."
+    ]
+  },
+  {
+    "day": 100,
+    "title": "শততম দিনের মাইলফলক: ইংরেজিতে প্রথম পূর্ণাঙ্গ পডকাস্ট শোনা",
+    "lines": [
+      "You listened to a whole English podcast today. How did it feel?",
+      "I understood much more than I expected, including a joke near the end.",
+      "How will you check your understanding?",
+      "I'll summarise the main points aloud without looking at a transcript.",
+      "What beats old doubts when you are halfway past a six-month goal?",
+      "Even if you miss a few days, quiet consistency brings real fluency once you are halfway past.",
+      "What new goals do you want to reach with eighty days left?",
+      "With eighty days left, I want sharper nuance so I can speak at meetings and share the secret with friends.",
+      "Why is there no turning back now once speaking becomes an unstoppable habit?",
+      "Hearing myself understand everything is proof that it works—let us carry bright confidence and finish strong."
+    ]
+  },
+  {
+    "day": 101,
+    "title": "প্রবীণ নাগরিকদের যত্ন ও প্রজন্মের মধ্যকার মেলবন্ধন",
+    "lines": [
+      "Why can regular visits matter so much to older people?",
+      "They can reduce isolation and help families notice practical needs that might otherwise go unseen.",
+      "How can younger relatives make those visits meaningful?",
+      "Allow unhurried time for conversation and respect the older person's independence.",
+      "Why are senior centers and geriatric care important as life expectancy rises?",
+      "Pension security, geriatric care, neighborhood senior centers, and a stronger social safety net help retirees stay active.",
+      "What simple habits make elderly parents feel valued at home?",
+      "Give unhurried time, listen patiently, speak in a kind tone, and involve them in family decisions with grateful hearts.",
+      "Why should we cherish our elders while we have them with us?",
+      "Elders are the roots of the tree and a mirror of tomorrow—cherish while you can for a compassionate society."
+    ]
+  },
+  {
+    "day": 102,
+    "title": "ব্যবসায়িক অংশীদারের সঙ্গে মতভেদ ও স্বচ্ছ হিসাবের জয়",
+    "lines": [
+      "We're both concerned about the business accounts.",
+      "Let's open the ledger together and identify the figures we disagree about.",
+      "Should we bring in an independent accountant?",
+      "Yes. A neutral review could restore confidence without making unfair accusations.",
+      "What smart financial systems prevent future partner misunderstandings?",
+      "Hiring an accountant, using cloud software, requiring dual approval, and holding a weekly finance review prevent chaos.",
+      "Why should co-founders write down clear roles and an exit clause while happy?",
+      "Choosing facts over assumptions with clear roles and healthy boundaries builds a much stronger foundation.",
+      "Why is the saying 'transparency breeds trust' true in both business and friendship?",
+      "Good systems and honest talk protect a shared vision because great teams are built on clarity."
+    ]
+  },
+  {
+    "day": 103,
+    "title": "বায়ুদূষণ ও শব্দদূষণ: নীরব ঘাতক থেকে শহর বাঁচানোর উপায়",
+    "lines": [
+      "How do air and noise pollution affect life in a city?",
+      "They can affect health, sleep and concentration, especially in heavily exposed communities.",
+      "What would an effective response require?",
+      "Better monitoring, cleaner transport and enforcement alongside changes in public behaviour.",
+      "What simple habits protect your family on high-pollution days?",
+      "Wear a mask, check daily alerts, keep indoor plants, never burn trash, and practice a no-honking habit.",
+      "Why does pollution carry a huge economic cost requiring regional cooperation?",
+      "To protect children's lungs and stop sleepless nights, we need a clean air act and regional cooperation.",
+      "Why is clean air considered every child's right to breathe?",
+      "Steady public pressure builds healthier cities with quiet streets so every child enjoys a fresh breath and the right to breathe."
+    ]
+  },
+  {
+    "day": 104,
+    "title": "বিদেশের বিশ্ববিদ্যালয়ে প্রথম সেমিস্টার ও সংস্কৃতির সমন্বয়",
+    "lines": [
+      "How are you adjusting to your first semester abroad?",
+      "I'm learning to ask questions during office hours and work with classmates from different backgrounds.",
+      "Have you found the cultural differences difficult?",
+      "Sometimes, but sharing meals and talking openly has helped us understand each other.",
+      "How can international students share their heritage abroad?",
+      "When you cook for friends for a taste of home and join cultural night, you stay proud of your roots and build global friendships.",
+      "How did studying in a study group help during final exams?",
+      "Preparing in a study group for final exams helped me pass with distinction, making every evening worth the struggle.",
+      "How does living abroad reshape your view of the world?",
+      "It brings a wider lens and quiet resilience, making you a global citizen ready for what comes next."
+    ]
+  },
+  {
+    "day": 105,
+    "title": "স্বেচ্ছাসেবী কার্যক্রম যেভাবে তরুণদের দক্ষতা ও নেতৃত্ব বাড়ায়",
+    "lines": [
+      "What can young people learn from volunteering?",
+      "They can gain practical experience in coordination, communication and community service.",
+      "Is volunteering only valuable as a career credential?",
+      "No. Its purpose is to serve others, so responsibilities must be managed sustainably.",
+      "How does volunteering step outside your social bubble while building a stronger resume?",
+      "It gives a stronger resume and professional network while breaking your social bubble with deep empathy and a sense of meaning.",
+      "Why must volunteer teams uphold clear transparency and avoid serving only for photos?",
+      "Joining trusted charities for consistent hours avoids burnout risk and keeps clear transparency—not for photos.",
+      "What is the double reward of becoming active citizens?",
+      "Volunteering shapes humble leaders for a brighter nation, so start where you stand and enjoy the double reward."
+    ]
+  },
+  {
+    "day": 106,
+    "title": "পুরোনো বইয়ের দোকানে অপ্রত্যাশিত সন্ধ্যা ও পাঠকের গল্প",
+    "lines": [
+      "Why do you enjoy browsing secondhand bookshops?",
+      "I like discovering books with notes that reveal how earlier readers understood them.",
+      "Have you found anything interesting today?",
+      "Yes, a novel I had never heard of. The owner recommended it over tea.",
+      "How can a shared passion for reading connect strangers instantly?",
+      "Talking with another browser to trade titles at a fair bargain keeps small shops alive.",
+      "How did that quiet evening cure a week of digital fatigue?",
+      "When the rain stopped, carrying my brown paper wrap with a light heart healed my digital fatigue.",
+      "Why does every crowded city need small bookshops as a quiet sanctuary?",
+      "Such unexpected joy lets us treasure the pause, pass stories on, and enrich our shelf of memories."
+    ]
+  },
+  {
+    "day": 107,
+    "title": "জলবায়ু পরিবর্তন ও উপকূলীয় বাংলাদেশের টিকে থাকার লড়াই",
+    "lines": [
+      "How does saltwater intrusion affect coastal communities?",
+      "It can damage crops and make access to fresh water more difficult.",
+      "What adaptation strategies should be considered?",
+      "Local knowledge, resilient crops and protection of natural ecosystems can complement public investment.",
+      "What smart adaptations help southern families survive salinity?",
+      "Saline-tolerant rice, rainwater tanks, raised homes, crab farming, and grassroots women leaders drive adaptation.",
+      "Why does Bangladesh call for fair global loss and damage funding?",
+      "Despite a tiny carbon footprint, protecting long-term survival needs clean energy, durable coastal infrastructure, and loss and damage funds.",
+      "What can the rest of the world learn from coastal Bangladesh?",
+      "With an unbreakable spirit, the world can learn how to guard the coast and stand in solidarity for a resilient future."
+    ]
+  },
+  {
+    "day": 108,
+    "title": "অফিসে প্রথমবার নিজের ভুল স্বীকার করে দলের আস্থা অর্জন",
+    "lines": [
+      "I discovered an error in our report just before launch.",
+      "Have you told the rest of the team?",
+      "Not yet. I'm worried about their reaction.",
+      "Explain it honestly now so we have a chance to correct it together.",
+      "How can one error lead to a better process for the whole company?",
+      "After a smooth launch with zero complaints, adding peer review helps build a safeguard and a better process.",
+      "Why does admitting an error honestly build deeper trust?",
+      "Praising rare courage at a morning huddle builds a safe culture, deeper trust, and higher responsibility.",
+      "What does a tough mistake teach you about earned credibility?",
+      "Mistakes happen, yet character shows in honesty—helping you sleep with peace with earned credibility."
+    ]
+  },
+  {
+    "day": 109,
+    "title": "আধুনিক চিকিৎসাসেবা, টেলিমেডিসিন ও গ্রামীণ স্বাস্থ্যব্যবস্থার উন্নয়ন",
+    "lines": [
+      "What could telemedicine contribute to healthcare in rural areas?",
+      "It could improve access to consultations when travel is difficult, where appropriate connectivity exists.",
+      "Can it replace local clinics?",
+      "No. Patients still need physical examinations, referral pathways and reliable local services.",
+      "How can telemedicine stop fake practitioners and antibiotic misuse?",
+      "Solving the doctor shortage and connecting users only with verified doctors protects patient privacy and fights antibiotic misuse.",
+      "What else do rural hospitals need besides doctors?",
+      "Fast emergency transport, trained nurses, mental support, and clear communication thrive through public-private teamwork.",
+      "How can technology and human care work together to bridge the gap?",
+      "Combining telemedicine with human care creates healthier villages as a shared priority to save lives."
+    ]
+  },
+  {
+    "day": 110,
+    "title": "মেট্রোরেলে হারিয়ে যাওয়া জরুরি ফাইল ও সৎ সহযাত্রীর গল্প",
+    "lines": [
+      "I've left an important file on the train.",
+      "Let's contact the station staff and explain where you last had it.",
+      "Do you think a fellow passenger might hand it in?",
+      "Possibly. Give the staff a description and let them follow their lost-property procedure.",
+      "How did the honest student react when offered lunch in return?",
+      "Catching the next train, I saw his friendly wave—everything stayed completely untouched, and he smiled saying I am just doing my duty.",
+      "What two practical habits help commuters avoid losing important papers?",
+      "Keeping a clear name tag helps you stay organized so you make it on time with a clear head.",
+      "Why do honest commuters shape a proud modern city spirit?",
+      "Feeling deeply grateful for that small miracle, I want to pay it forward and always trust humanity."
+    ]
+  },
+  {
+    "day": 111,
+    "title": "গণমাধ্যমের স্বাধীনতা, দায়িত্বশীল সাংবাদিকতা ও পাঠকের ভূমিকা",
+    "lines": [
+      "How can journalists balance speed with responsibility?",
+      "They need to verify information and explain uncertainty rather than publishing unconfirmed claims as facts.",
+      "What responsibility do readers have?",
+      "They should evaluate sources and avoid spreading material simply because it attracts attention.",
+      "How do local reporters and investigative journalism earn public trust?",
+      "Investigative journalism and local reporters give a voice to ordinary people through balanced coverage that builds public trust.",
+      "What habits show strong media literacy among modern readers?",
+      "An informed public reads beyond headlines, questions rumors, and acts to support quality journalism.",
+      "Why does fearless truth matter so much for a healthy democracy?",
+      "Sharing the duty to verify shines a light in the dark for a healthy democracy where verified truth endures."
+    ]
+  },
+  {
+    "day": 112,
+    "title": "পুরোনো সাইকেল সারাইকারীর কাছ থেকে শেখা জীবনের দর্শন",
+    "lines": [
+      "How did you learn to repair bicycles so carefully?",
+      "Years of practice have taught me that small details can make a major difference.",
+      "What advice would you give someone starting a trade?",
+      "Treat every task with respect, and never stop learning from the people around you.",
+      "Why do loyal customers return to honest artisans from across town?",
+      "His simple philosophy to never cut corners and charge a fair fee makes bikes run smooth as silk so customers return.",
+      "Have you ever learned a lasting life lesson from an unlikely teacher?",
+      "Watching the dignity of work and humble wisdom from an unlikely teacher made me thank him deeply.",
+      "How can you apply Uncle's advice to your own work and weekly rest?",
+      "Remember every task matters, respect artisans, seek quiet excellence, and take time to oil your own life."
+    ]
+  },
+  {
+    "day": 113,
+    "title": "নগরের বর্জ্য ব্যবস্থাপনা ও রিসাইক্লিং অর্থনীতির নতুন সম্ভাবনা",
+    "lines": [
+      "Why is separating waste at the source important?",
+      "It prevents recyclable materials from becoming contaminated and can improve collection efficiency.",
+      "How could cities support that process?",
+      "Provide accessible collection systems and involve workers who already recover useful materials.",
+      "What new ideas like buyback centers and refill stations reduce waste?",
+      "Green startups build biogas plants, buyback centers, and refill stations while reminding us to reduce first.",
+      "How can recycling garment fabric scraps save foreign currency?",
+      "Reusing fabric scraps brings major import savings alongside strict rules, school campaigns, and civic pride.",
+      "What is the first step every family can take toward a circular future?",
+      "Recognizing hidden value starts in the kitchen, bringing cleaner rivers and smart cities in a circular future."
+    ]
+  },
+  {
+    "day": 114,
+    "title": "প্রথমবার বিদেশি ক্লায়েন্টের সঙ্গে অনলাইন মিটিং ও সফল চুক্তি",
+    "lines": [
+      "Shall we begin the client meeting by confirming the agenda?",
+      "Yes. We should also clarify the expected deliverables before discussing the timeline.",
+      "What will we do if the connection drops?",
+      "We'll reconnect and confirm any decisions in writing afterwards.",
+      "Why is sending a quick recap email after a client call so powerful?",
+      "Speak at a steady pace, confirm understanding of next steps, and send a recap email as professional follow-up.",
+      "How can one successful project grow into a long-term retainer?",
+      "Once you overcome nerves to close the deal and get advance payment, reliable delivery helps you compete globally on a long-term retainer.",
+      "What matters most to international clients during a live meeting?",
+      "Preparation wins—a clear voice and courage to believe in your skills open new horizons."
+    ]
+  },
+  {
+    "day": 115,
+    "title": "শিশুদের নিরাপদ শৈশব, খেলাধুলা ও অভিভাবকদের সচেতন ভূমিকা",
+    "lines": [
+      "Why is unstructured play important in childhood?",
+      "It gives children opportunities to explore, negotiate rules and develop social skills at their own pace.",
+      "How can parents keep that experience safe?",
+      "Set appropriate boundaries without controlling every moment or constantly comparing children.",
+      "What practical steps protect children from online dangers and unsafe situations?",
+      "Use shared screens, discuss online dangers and safe touch, name trusted adults, and keep no secrets from parents.",
+      "How do family chores and shared meals prepare kids for adult life?",
+      "Small family chores, phone-free shared meals, creative hobbies, and a strong school partnership help kids manage frustration.",
+      "What matters most to children during the brief season of childhood?",
+      "Being present not perfect builds happy memories and raises kind humans for a bright tomorrow."
+    ]
+  },
+  {
+    "day": 116,
+    "title": "বন্ধুর বিয়ের আয়োজনে দলগত দায়িত্ব ও আনন্দময় বিশৃঙ্খলা",
+    "lines": [
+      "We need to welcome the guests and finish decorating before the ceremony.",
+      "I'll coordinate the decorations while you confirm the transport arrangements.",
+      "What happens if something runs late?",
+      "We'll adjust the schedule together and keep the family informed.",
+      "What contrast do you feel between the Holud dance and the farewell?",
+      "After a joyful group dance and candid photos, the farewell is an emotional moment with tears of pride, yet we pulled it off.",
+      "Why does behind-the-scenes help mean so much to a friend?",
+      "Even with sore feet as we count the gifts behind the scenes, a heartfelt hug rewards those who show up for friends.",
+      "Why do wedding hiccups often become the funniest memories later?",
+      "The sweet chaos builds a stronger crew, lets us laugh about it later, and makes a new journey worth every headache."
+    ]
+  },
+  {
+    "day": 117,
+    "title": "ব্যাংকিং খাতে সুশাসন, আমানতকারীর আস্থা ও অর্থনৈতিক স্থিতিশীলতা",
+    "lines": [
+      "Why does public trust matter for the banking sector?",
+      "Depositors need confidence that institutions manage funds responsibly and operate under effective supervision.",
+      "How can better governance support stability?",
+      "Clear accountability, sound lending practices and transparent reporting can reduce avoidable risks.",
+      "How do deposit insurance and transparency prevent panic withdrawals?",
+      "When small businesses and honest borrowers get fair credit, deposit insurance prevents a liquidity crunch and panic withdrawals.",
+      "Why do foreign investors watch banking reform so closely?",
+      "Digital transparency and skilled bankers restore public confidence and attract foreign investors to a sustainable economy.",
+      "Why should nations never delay tough reforms in financial governance?",
+      "We must guard public trust through tough reforms and financial integrity to build a level playing field for a prosperous tomorrow."
+    ]
+  },
+  {
+    "day": 118,
+    "title": "চাকরির প্রথম বড় প্রত্যাখ্যান ও নতুন সুযোগের দরজা",
+    "lines": [
+      "I didn't get the job after the final interview.",
+      "I'm sorry. Would you consider requesting constructive feedback?",
+      "Yes, although the rejection was disappointing.",
+      "That feedback may help you prepare for the next opportunity without damaging relationships.",
+      "Why did the manager reach out again out of the blue six weeks later?",
+      "She remembered my grace and invited me to a second interview for a new opening that was a much better fit.",
+      "What helped the candidate stand out immediately in the second interview?",
+      "Showing real growth helped me stand out immediately, so I got the call for higher growth—proving rejection is not the end but wise redirection.",
+      "Why should job seekers respond with class and burn zero bridges?",
+      "When you respond with class and keep sharpening past a closed door, you discover you were meant for better."
+    ]
+  },
+  {
+    "day": 119,
+    "title": "ভাষার শক্তি: কীভাবে স্পষ্ট ও বিনয়ী কথা সম্পর্ক ও কর্মক্ষেত্র বদলে দেয়",
+    "lines": [
+      "How could we phrase this request without sounding demanding?",
+      "Explain what you need and why, then invite the other person's response.",
+      "What if they still disagree with us?",
+      "Acknowledge their concern and look for a solution through calm negotiation.",
+      "What helps leaders build bridges during tired or tense days?",
+      "Ask don't order, check your tone with plain sincerity, and repair quickly to build bridges.",
+      "Why is being firm yet polite effective at both work and home?",
+      "Calm negotiation helps win willing support, while speaking with care protects family harmony.",
+      "How can graceful speech become a force for good in your life?",
+      "When we respect every person with graceful speech, we earn lasting goodwill because words shape worlds."
+    ]
+  },
+  {
+    "day": 120,
+    "title": "চার মাস পর বিদেশি অতিথির সঙ্গে দীর্ঘ আলাপ ও ইন্টারমিডিয়েট ধাপের সমাপ্তি",
+    "lines": [
+      "How did your conversation with the foreign guest go?",
+      "We discussed our cultures for much longer than I expected and even shared a few jokes.",
+      "What helped you maintain the conversation?",
+      "Listening carefully, asking follow-up questions and accepting that occasional mistakes are normal.",
+      "What new goals excite you as you enter the advanced tier?",
+      "Two thirds complete with three thousand six hundred chunks, I am ready for high-level debates in the advanced tier to speak with polish.",
+      "What is the biggest personal reward after 120 consistent days?",
+      "With quiet gratitude, my daily habit paid off—I am no longer afraid, can inspire juniors, and enter the final stretch.",
+      "How do you plan to stay hungry through the final 60 days?",
+      "This proud celebration opens limitless doors as I own your voice, stay hungry, and say welcome to advanced!"
+    ]
+  },
+  {
+    "day": 121,
+    "title": "বিচারব্যবস্থার স্বাধীনতা, আইনের শাসন ও নাগরিকের মৌলিক অধিকার",
+    "lines": [
+      "Why is judicial independence important to citizens who have little influence?",
+      "An independent judiciary applies legal standards without undue pressure, which helps protect rights and maintain public confidence.",
+      "Does independence mean judges should never be accountable?",
+      "No; accountability through lawful procedures and reasoned decisions is compatible with institutional independence.",
+      "What practical steps can reduce the massive case backlog in district courts?",
+      "Transparent appointments, digital case tracking, and free legal aid reduce the case backlog so justice delayed stops denying rights.",
+      "How do alternative dispute resolution and judicial review strengthen democracy?",
+      "Alternative dispute resolution eases pressure, while courts act as a check on power protecting freedom of expression alongside an ethical bar.",
+      "Why does strong contract enforcement matter for investor confidence?",
+      "Institutional reform under the highest law helps enforce contracts, strengthening public faith and investor confidence.",
+      "What does judging without fear or favor mean for civic peace?",
+      "Courts stand as a shield for the weak and a pillar of civilization, upholding civic peace without fear or favor."
+    ]
+  },
+  {
+    "day": 122,
+    "title": "একটি জটিল ব্যবসায়িক মধ্যস্থতা ও উভয় পক্ষের জয়",
+    "lines": [
+      "Both parties have rejected our settlement proposals. How should we proceed?",
+      "We should explore the interests behind their stated positions and identify where their priorities overlap.",
+      "Could a mediator help them move beyond the deadlock?",
+      "A neutral mediator can facilitate discussion while leaving the parties responsible for deciding whether any agreement is acceptable.",
+      "What creative terms helped break the impasse between buyer and supplier?",
+      "A partial discount, staggered payments, and future orders created a face-saving exit to break the impasse.",
+      "Why is a win-win settlement often smarter than a three-year lawsuit?",
+      "Lawyers draft the terms into a binding agreement that helps save legal fees and preserve the relationship.",
+      "What role does active reframing play in lowering the emotional cost of conflict?",
+      "Active reframing avoids heavy emotional cost, restores mutual trust, and brings rivals to share a cup of tea together.",
+      "What does it mean to expand the pie through the art of compromise?",
+      "With calm authority, the art of compromise is smart business to expand the pie so both walked out winners."
+    ]
+  },
+  {
+    "day": 123,
+    "title": "বৈশ্বিক মুদ্রাস্ফীতি, সরবরাহ সংকট ও সাধারণ মানুষের জীবনযাত্রা",
+    "lines": [
+      "Why can a disruption in global supply chains affect household budgets locally?",
+      "Higher transport and input costs can pass through production networks, although the extent depends on markets and policies.",
+      "What makes the policy response difficult?",
+      "Measures that reduce inflationary pressure may involve trade-offs for employment, borrowing costs and economic activity.",
+      "Why is fighting inflation with tighter monetary policy such a delicate balance?",
+      "Central banks raise borrowing costs through tighter monetary policy, while authorities must also curb local market syndicates.",
+      "How do domestic production and accurate data protect vulnerable families?",
+      "Accurate data, fair competition, stronger domestic production, targeted subsidies, and social protection shield low-income households.",
+      "What household strategy helps middle-class earners beat rising prices?",
+      "Avoid panic buying, diversify savings, stay informed, and build new skills to upgrade your income.",
+      "What helps a nation weather the cycle inside an interconnected world?",
+      "Prudent policy and strong economic resilience help countries weather the cycle and restore shared stability."
+    ]
+  },
+  {
+    "day": 124,
+    "title": "আন্তর্জাতিক সম্মেলনে বাংলাদেশের প্রতিনিধিত্ব ও প্রশ্নোত্তর পর্ব",
+    "lines": [
+      "What should our delegation emphasise during the conference presentation?",
+      "We should describe a concrete local experience and explain its broader relevance without overstating what the evidence demonstrates.",
+      "How should we handle a challenging question from the floor?",
+      "Acknowledge the question, clarify the issue and distinguish what we know from what requires further investigation.",
+      "What is the best strategy when facing a pointed question once the floor opened?",
+      "Keep my composure, acknowledge the challenge honestly, and reply with honest nuance rather than sounding defensive.",
+      "How did clarifying a misconception lead to collaboration during the coffee break?",
+      "Helping bridge perspectives and clarify a misconception earned warm applause and led delegates to exchange cards during the coffee break.",
+      "Why is clear thinking more important than a foreign accent on a global stage?",
+      "Moderator's praise showed clear thinking shines on a global stage, sparking a joint initiative to bring ideas home.",
+      "How does fluent English turn professionals into proud ambassadors?",
+      "With quiet confidence inside global dialogue, having our voice heard as a proud ambassador proves the sky is the limit."
+    ]
+  },
+  {
+    "day": 125,
+    "title": "ডিজিটাল যুগে বুদ্ধিবৃত্তিক সম্পত্তি, কপিরাইট ও নৈতিক সৃজনশীলতা",
+    "lines": [
+      "How can intellectual property encourage creativity without obstructing knowledge sharing?",
+      "It can recognise creators' interests while allowing carefully defined uses and different licensing arrangements.",
+      "What challenge does generative technology introduce?",
+      "It raises questions about permissions, attribution, compensation and how existing legal principles apply to new practices.",
+      "How do patent protection and brand trademarks help startups and authors?",
+      "Registering a brand trademark and patent protection safeguards inventors, while avoiding pirated PDFs protects royalty income.",
+      "What new copyright debates surround AI training data and local crafts?",
+      "AI training data creates blurred lines, making clear legal remedies vital to stop stolen designs and protect local crafts.",
+      "How can everyday learners show they respect human effort online?",
+      "Check usage rights, pay for art honestly, keep ethical standards, and work to build your own style.",
+      "Why does a culture of honesty fuel innovation across an entire country?",
+      "When we guard your work and honor the mind, we fuel innovation and build a thriving creative economy."
+    ]
+  },
+  {
+    "day": 126,
+    "title": "জামিন শুনানির কৌশল ও আদালতে কার্যকর মৌখিক যুক্তিতর্ক",
+    "lines": [
+      "What should counsel focus on when preparing a bail submission?",
+      "The applicable legal standard and the particular circumstances of the case, supported by an accurate account of the record.",
+      "How should counsel respond to objections from the opposing side?",
+      "Address relevant concerns directly and distinguish supported facts from assumptions rather than making an emotional appeal.",
+      "How do medical grounds and the rule of parity help a bail petition?",
+      "Delay in the first information report, clean antecedents, medical grounds, and the rule of parity with other co-accused strengthen the plea.",
+      "What happens after bail is granted, and when can a court cancel bail?",
+      "After filing a bail bond with a local surety, violating bail conditions—even on anticipatory bail—allows courts to cancel bail.",
+      "How should counsel respond when the prosecutor rises to oppose the prayer?",
+      "I draw the court's attention to the case diary so judicial discretion produces a fair speaking order.",
+      "Why does mastering the record make an oral submission more persuasive?",
+      "When you master the record, stay respectful, and deliver a concise oral submission, you assist the court and balance the scales of justice."
+    ]
+  },
+  {
+    "day": 127,
+    "title": "আন্তর্জাতিক বাণিজ্য, বন্দর ব্যবস্থাপনা ও বাংলাদেশের রপ্তানি বৈচিত্র্য",
+    "lines": [
+      "Why is export diversification important for a country dependent on a limited range of products?",
+      "It can reduce exposure to sector-specific shocks and create opportunities for other industries to enter international markets.",
+      "What constraints should a diversification strategy address?",
+      "Infrastructure, production standards, skills and predictable trade procedures all influence whether new exporters can compete.",
+      "Which non-garment sectors can grow fastest in Bangladesh?",
+      "Leather goods, pharmaceutical exports, light engineering, IT services, and stylish jute products offer huge export growth.",
+      "What trade strategies are vital after LDC graduation?",
+      "Free trade agreements, active trade diplomacy, quality certification, and helping firms handle compliance costs prepare us for LDC graduation.",
+      "How do a cold chain and policy consistency build a global reputation?",
+      "With a cold chain, skilled logistics, and policy consistency, Bangladesh can become a regional hub with a strong global reputation.",
+      "How do diverse exports strengthen national economic sovereignty?",
+      "Smart infrastructure helps firms win new markets and compete with confidence for a diversified future and economic sovereignty."
+    ]
+  },
+  {
+    "day": 128,
+    "title": "জেরার কক্ষে ধৈর্যের পরীক্ষা: এক তরুণ আইনজীবীর স্মরণীয় শুনানি",
+    "lines": [
+      "How would you prepare to question a witness whose account conflicts with a document?",
+      "I would study the record, identify the precise discrepancy and formulate clear questions that can be understood without speculation.",
+      "What if the witness gives an unexpected answer?",
+      "Listen carefully, consult the relevant evidence and avoid pursuing an unnecessary line of questioning.",
+      "Why do trial judges observe the demeanour of the witness closely?",
+      "When you mark as exhibit key proof and put a suggestion to refresh his memory, the demeanour of the witness helps shake credibility.",
+      "Why is asking one question too many so dangerous during cross-examination?",
+      "Keep questions strictly relevant, let the clerk record the objection if raised, and stop while ahead before one question too many.",
+      "How did listening closely help turn the case?",
+      "When you listen to the answer and close cleanly with no further questions, the typed deposition sheet can turn the case.",
+      "What combination makes an advocate effective during a trial?",
+      "The art of cross-examination combines courtesy and steel—prepare tenfold so hidden truth surfaces."
+    ]
+  },
+  {
+    "day": 129,
+    "title": "একটি পূর্ণাঙ্গ রায় বা জাজমেন্টের কাঠামো ও বিচারিক ভাষা",
+    "lines": [
+      "What distinguishes a reasoned judgment from a simple announcement of the outcome?",
+      "It explains the issues, material evidence, applicable principles and the reasoning connecting them to the decision.",
+      "Why must the operative part be particularly clear?",
+      "It identifies the actual relief or directions, helping the parties understand the practical consequences of the decision.",
+      "What is the difference between ratio decidendi and obiter dicta?",
+      "Ratio decidendi forms the binding settled principle under a statutory provision, whereas obiter dicta are persuasive remarks.",
+      "What common outcomes appear inside the operative part of a judgment?",
+      "In the operative part, courts decree the suit, dismiss the appeal, uphold the conviction, or set aside a flawed order.",
+      "Why do modern judges prefer plain prose and concise reasoning?",
+      "Plain prose with concise reasoning prevents a miscarriage of justice and guides courts when they remand for retrial.",
+      "Why should young advocates read judgments closely every week?",
+      "Reading judgments closely teaches judicial clarity and shows how fair and transparent rulings create living law."
+    ]
+  },
+  {
+    "day": 130,
+    "title": "দুর্যোগের রাতে অচেনা শহরের বিমানবন্দরে ফ্লাইট বাতিল ও মানবিক নেতৃত্ব",
+    "lines": [
+      "Several passengers are confused following the flight cancellation. How can we assist?",
+      "We can obtain verified updates from airline staff and share them calmly with those who need assistance.",
+      "Should we organise alternative travel ourselves?",
+      "Only after confirming available arrangements, responsibilities and individual preferences; we must not promise what we cannot provide.",
+      "How did small acts of teamwork calm the overwhelmed staff and passengers?",
+      "Passengers shared snacks, used a group chat to rebook connections, thanked overwhelmed staff, and began to look after each other.",
+      "How had the mood among passengers changed by the clear blue morning?",
+      "After a shuttle bus ride and a short nap, everyone greeted each other with warm smiles for smooth boarding.",
+      "Why did practical English and a service mindset make such a difference?",
+      "You need no official title when practical English and a service mindset earn quiet thanks and prove small acts scale.",
+      "What does everyday leadership mean during an unexpected crisis?",
+      "Staying steady under fire proves kindness travels—in any storm, choose everyday leadership and be the calm."
+    ]
+  },
+  {
+    "day": 131,
+    "title": "চেক ডিজঅনার মামলা (এনআই অ্যাক্ট ১৩৮) ও আদালতে আইনি প্রক্রিয়া",
+    "lines": [
+      "What should a lawyer establish before discussing a dishonoured-cheque dispute?",
+      "The relevant documents, chronology and applicable statutory requirements should be examined rather than assuming liability from the dishonour alone.",
+      "Why is procedural accuracy especially important?",
+      "Missing a requirement can affect the available remedy, regardless of the strength of a party's commercial grievance.",
+      "What happens between filing the complaint petition and framing of charge?",
+      "The magistrate reviews the complaint petition to take cognizance and issue summons, followed by framing of charge where the accused may plead not guilty.",
+      "How does defense counsel rebut the presumption under Section 118?",
+      "Defense lawyers test financial capacity, produce payment receipts, or request a handwriting expert to rebut the presumption.",
+      "What rule applies before appealing a Section 138 conviction?",
+      "A conviction brings a sentence of imprisonment or fine up to thrice the amount; appellants must deposit half, or both sides may compound the offense.",
+      "What practical habit protects business owners from cheque litigation?",
+      "To protect commercial credibility and swift recovery, never sign blank cheques, keep bank trails, and ensure procedural accuracy."
+    ]
+  },
+  {
+    "day": 132,
+    "title": "উচ্চশিক্ষা, গবেষণা সংস্কৃতি ও বিশ্ববিদ্যালয়ের বৈশ্বিক মানোন্নয়ন",
+    "lines": [
+      "What would improve the quality of research at universities?",
+      "Adequate support, relevant teaching, responsible supervision and institutional incentives for rigorous research would help build a stronger culture.",
+      "Should international rankings be the principal measure of improvement?",
+      "They offer limited indicators, but research quality, educational outcomes and local relevance require broader assessment.",
+      "What classroom changes prepare students for serious academic writing?",
+      "Replacing an outdated syllabus with critical writing, modern libraries, and ethical citations shows why mentorship matters.",
+      "Why are merit-based hiring and interdisciplinary teams vital for campuses?",
+      "Merit-based hiring, alumni networks, and interdisciplinary teams solve local challenges while boosting job readiness.",
+      "How do exchange programs and accountable campus governance help students?",
+      "Exchange programs, open data, and clean campus governance spark lifelong inquiry and shape global scholars.",
+      "What is the deepest value of a strong university for a developing nation?",
+      "When we invest in minds to think independently, campuses shine as a light of reason and help shape the century."
+    ]
+  },
+  {
+    "day": 133,
+    "title": "নিষেধাজ্ঞা শুনানির সকাল ও জমির দখল রক্ষার বাস্তব লড়াই",
+    "lines": [
+      "What should we clarify before seeking urgent protection in a property dispute?",
+      "We should identify the existing situation, the threatened change and the evidence supporting the need for interim relief.",
+      "How should we present competing interests to the court?",
+      "Explain the practical consequences for both parties and address the applicable standard with precision.",
+      "Why must a petitioner never suppress material facts when seeking an ad-interim order?",
+      "Courts grant an ad-interim order and show cause notice only to petitioners arriving with clean hands and dated site photographs.",
+      "How can a local inspection settle disagreements over a disputed boundary?",
+      "After opposing counsel argues over a disputed boundary, the judge can hear both sides and order a local inspection to preserve the subject.",
+      "What steps immediately follow once a status quo order is passed?",
+      "Obtain an urgent certified copy and serve the order quickly so fear of violation of injunction ensures the bulldozers withdrew.",
+      "Why does a timely remedy matter so deeply in land litigation?",
+      "Seeing the elderly widow's tears proves civil advocacy is a shield of equity where brute might cannot win."
+    ]
+  },
+  {
+    "day": 134,
+    "title": "দেওয়ানি মামলার আরজি, জবাব ও নিখুঁত প্লিডিংস লেখার শিল্প",
+    "lines": [
+      "What is the function of carefully drafted civil pleadings?",
+      "They identify the material facts, contested issues and relief sought so the other party can respond meaningfully.",
+      "Why can excessive detail be counterproductive?",
+      "Irrelevant allegations can obscure the real issues, whereas precision promotes procedural fairness and efficient adjudication.",
+      "Why is an evasive denial dangerous in a written statement?",
+      "Always make a specific denial, raise any preliminary objection on maintainability of the suit, or apply to reject the plaint.",
+      "When will a civil court allow parties to amend the pleadings?",
+      "Courts let you amend the pleadings if it does not change the nature of the suit, and you must include every necessary party and verification clause.",
+      "Why should lawyers avoid outdated copy-paste templates?",
+      "Since parties cannot prove facts beyond the pleadings, precise drafting in numbered paragraphs ensures no surprise at trial.",
+      "How does mastering drafting early help a junior civil advocate?",
+      "As the architect of the case, clarity saves years—master drafting early so every suit is built to withstand appeal."
+    ]
+  },
+  {
+    "day": 135,
+    "title": "কর্পোরেট বোর্ডরুমে নৈতিক দ্বিধা ও সৎ অবস্থানের বিজয়",
+    "lines": [
+      "The audit identifies a possible discrepancy in the shipment records. Should we proceed?",
+      "We should verify the underlying documents and assess the discrepancy before authorising any decision that depends on them.",
+      "What if the board is worried about commercial losses?",
+      "We must explain the uncertainty and potential consequences transparently; commercial pressure does not justify concealing a material concern.",
+      "What question broke the chilly silence inside the tense boardroom?",
+      "I stepped into the tense boardroom to present the risk and asked the managing director if a short-term target outweighed human safety.",
+      "How did choosing to halt the shipment protect the brand?",
+      "Working fast to recall and replace faulty parts helped avoid a disaster, protect the brand, and even brought a quiet apology.",
+      "What policies can companies adopt to support ethical courage?",
+      "Praising ethical courage, tightening the safety protocol, and adding a whistleblower shield build real leadership and earned respect.",
+      "Why is drawing an ethical line early in your career so important?",
+      "Because integrity pays and builds a trustworthy name, draw the line early so you can sleep soundly and stand tall."
+    ]
+  },
+  {
+    "day": 136,
+    "title": "হাইকোর্টে রিট পিটিশন, মৌলিক অধিকার ও সাংবিধানিক প্রতিকার",
+    "lines": [
+      "What makes constitutional review an important element of public accountability?",
+      "It allows courts, within the applicable jurisdiction, to assess whether public action conforms to lawful authority and protected rights.",
+      "Is it appropriate for every disagreement with a public institution?",
+      "No. The nature of the claim, available remedies and procedural requirements must be considered in the particular case.",
+      "What documents are exchanged after the bench decides to issue a rule nisi?",
+      "After a rule nisi and stay order on the impugned order, parties file an affidavit in opposition and an affidavit in reply.",
+      "Why might a writ court refuse a case with an alternative remedy or inordinate delay?",
+      "Courts avoid a disputed question of fact, inordinate delay, or cases with an alternative remedy, yet act swiftly on habeas corpus and public duty.",
+      "What is the difference between having a rule made absolute and choosing to discharge the rule?",
+      "Judicial review ends when the bench declares the rule made absolute with no legal effect to the bad order, or moves to discharge the rule.",
+      "Why is writ jurisdiction called a beacon of hope for ordinary citizens?",
+      "As the guardian of rights, precise pleading helps check administrative excess and deepen public accountability."
+    ]
+  },
+  {
+    "day": 137,
+    "title": "সাইবার নিরাপত্তা, ডিজিটাল অপরাধ ও আধুনিক তদন্ত কৌশল",
+    "lines": [
+      "How can organisations respond responsibly to emerging digital threats?",
+      "They should combine preventive safeguards with incident reporting, staff training and lawful preservation of relevant evidence.",
+      "Why is a purely technical response insufficient?",
+      "Security also depends on institutional procedures, human judgement and accountability when information is compromised.",
+      "Why is preserving the chain of custody vital for electronic evidence in court?",
+      "A clean chain of custody and metadata trail make electronic evidence admissible in a cyber tribunal for cross-border crime.",
+      "How can you protect your office against AI deepfake scams?",
+      "Always verify via callback to beat deepfake scams, back incident response drills, and enforce clear cyber laws against online harassment.",
+      "Why should you avoid banking on public Wi-Fi and report swiftly after fraud?",
+      "Avoid public Wi-Fi, run security audits with ethical hackers, and report swiftly to safeguard digital trust.",
+      "What simple daily rule builds a safe cyberspace for everyone?",
+      "Shared vigilance helps us stay one step ahead and protect the innocent—always pause before you click."
+    ]
+  },
+  {
+    "day": 138,
+    "title": "ফৌজদারি আপিলে ন্যায়বিচারের লড়াই ও চূড়ান্ত খালাসের দিন",
+    "lines": [
+      "What should appellate counsel do when challenging the evaluation of evidence?",
+      "Identify the specific alleged error in the record and explain its significance under the applicable standard of review.",
+      "Should the appeal merely repeat arguments made at trial?",
+      "No. The argument needs to address the decision being challenged and demonstrate why the identified issue matters.",
+      "Why does grave suspicion never replace legal proof in a criminal court?",
+      "Showing misreading of evidence, total non-consideration of a plea of alibi, and delayed recovery proves grave suspicion is not proof.",
+      "How should counsel respond when the bench questions a key date during appeal?",
+      "When the bench questioned the dates, giving a direct answer before state counsel and a brief rejoinder led to judgment reserved.",
+      "What happens legally when an appellate bench decides to allow the appeal?",
+      "On verdict morning, the court chose to allow the appeal, quash the sentence, and acquit the accused so he was reunited with family.",
+      "What wins tough criminal appeals more than dramatic courtroom speeches?",
+      "Relentless reading honors a sacred trust so an innocent man freed reminds us to trust the process where justice prevailed."
+    ]
+  },
+  {
+    "day": 139,
+    "title": "সাক্ষ্য আইনের মূলনীতি ও আদালতে প্রমাণের গ্রহণযোগ্যতা",
+    "lines": [
+      "Why does a court examine the admissibility of evidence before relying on it?",
+      "Rules of evidence help distinguish material that can lawfully be considered from material that is unreliable or improperly presented.",
+      "How should an advocate deal with contested digital material?",
+      "Identify the relevant authenticity and admissibility issues, and support the position with the record and applicable law.",
+      "How do digital evidence and expert opinion fit under the best evidence rule?",
+      "Courts admit authenticated digital evidence and advisory expert opinion alongside public documents and an attesting witness.",
+      "When can a judge draw an adverse inference against a party?",
+      "Protecting privileged communication while seeing evidence shift the onus lets courts draw an adverse inference if records are hidden.",
+      "Why must trial lawyers object at the right time during evidence recording?",
+      "Understanding evidential value lets you object at the right time, use brief re-examination, and rely on judicial notice as a test of truth.",
+      "How does mastering the Evidence Act make a trial lawyer stronger?",
+      "When you command the Evidence Act, facts speak loudly—placing truth over rumor so you win with proof."
+    ]
+  },
+  {
+    "day": 140,
+    "title": "বিদেশি বিনিয়োগকারীদের সামনে বাংলাদেশের সম্ভাবনা তুলে ধরার সন্ধ্যা",
+    "lines": [
+      "How should we present investment opportunities at the roundtable?",
+      "Explain the market conditions, potential advantages and significant uncertainties with verifiable information rather than promotional exaggeration.",
+      "What if a participant asks about barriers to operating locally?",
+      "Address the question openly, including regulatory and practical challenges, while explaining which matters warrant further due diligence.",
+      "Which untapped sectors excite overseas investors besides apparel?",
+      "A rising domestic consumer base, skilled tech talent, strategic location, and green manufacturing open major untapped sectors.",
+      "How do due diligence and legal certainty turn curiosity into real momentum?",
+      "A local joint venture backed by careful due diligence, legal certainty, and a strong case study creates real momentum.",
+      "What lasting benefits beyond money does clean foreign investment bring?",
+      "A site visit and letter of intent bring local jobs and technology transfer based on genuine mutual benefit.",
+      "How do clear English and honest storytelling help open a bright economic chapter?",
+      "Honest storytelling shows we are open for business to long-term partners, helping bridge capital and talent for a bright economic chapter."
+    ]
+  },
+  {
+    "day": 141,
+    "title": "চুক্তি ভঙ্গ, ক্ষতিপূরণ ও বাণিজ্যিক সালিশের আধুনিক পদ্ধতি",
+    "lines": [
+      "What questions arise when a commercial agreement is allegedly breached?",
+      "The parties need to establish the relevant obligations, alleged non-performance, available remedies and any applicable dispute-resolution provisions.",
+      "Could arbitration offer a constructive path?",
+      "It may, depending on the agreement and applicable rules; the efficiency and cost of the process require careful assessment.",
+      "Why do international contracts almost always include an arbitration clause?",
+      "Commercial arbitration under an arbitration clause lets an arbitral tribunal hear a statement of claim at the agreed seat of arbitration.",
+      "How does an arbitral award gain force across international borders?",
+      "After the statement of defense under strict confidentiality, winners can enforce the award globally since courts rarely set aside an award.",
+      "What makes party autonomy and specialized experts so helpful in arbitration?",
+      "Party autonomy lets firms pick specialized experts, request interim measures, confirm governing law, and maintain cost control.",
+      "Why should corporate lawyers draft with foresight in modern commercial law?",
+      "Drafting with foresight guarantees predictable outcomes and business continuity so honest firms win without years of delay."
+    ]
+  },
+  {
+    "day": 142,
+    "title": "জলবায়ু কূটনীতি, বৈশ্বিক সম্মেলন ও উন্নয়নশীল দেশগুলোর দর-কষাকষি",
+    "lines": [
+      "Why is climate finance a contentious issue in international negotiations?",
+      "Vulnerable countries face substantial adaptation needs, while responsibility, funding commitments and implementation remain disputed.",
+      "How can negotiators strengthen their position?",
+      "Present credible evidence of local impacts and articulate proposals that connect accountability with practical implementation.",
+      "How does coalition building prevent a watered-down deal at climate talks?",
+      "Through coalition building, negotiators hold the line over the draft text to win binding commitments instead of a watered-down deal.",
+      "What role do scientific evidence and youth delegates play at global conferences?",
+      "Scientific evidence, youth delegates, local leadership, and technology sharing also push legal protection for climate refugees.",
+      "Why does clean governance at home strengthen a country's voice abroad?",
+      "Domestic action and clean governance boost green diplomacy because protecting our shared planet means mutual survival.",
+      "What is the biggest test for world leaders in the coming decade?",
+      "Time is running out to turn words into funds for a fair transition, led by skilled negotiators under one earth one future."
+    ]
+  },
+  {
+    "day": 143,
+    "title": "মক্কেলের সঙ্গে প্রথম পরামর্শ সভা ও বাস্তবসম্মত আইনি কৌশল",
+    "lines": [
+      "My client is angry and wants immediate action. How should I begin the consultation?",
+      "Listen respectfully, separate the client's concerns from verifiable facts and examine the relevant documents before discussing options.",
+      "How can I manage expectations without discouraging the client?",
+      "Explain uncertainty, potential costs and procedural constraints honestly, while allowing the client to make informed choices.",
+      "Why should ethical lawyers never guarantee victory and often explore mediation first?",
+      "Explain full litigation cost, send a firm legal notice, match the statutory remedy, explore mediation first, and never guarantee victory.",
+      "What practical rules protect both client and lawyer right after signing the vakalatnama?",
+      "Clarify the fee structure, sign the vakalatnama, guard client confidentiality, tell them to preserve all messages, and keep the client updated.",
+      "How did giving a clear roadmap bring lasting work to the chamber?",
+      "A clear roadmap to avoid reckless steps brought peace of mind, a long-term retainer, and referrals through word of mouth.",
+      "What truly builds a respected legal chamber over decades?",
+      "Ethics build chambers—a trusted counselor brings clarity before court to prevent needless suits and serve with honor."
+    ]
+  },
+  {
+    "day": 144,
+    "title": "রায়ের যুক্তি বিশ্লেষণ: কীভাবে উচ্চ আদালতের নজির বা কেস-ল আদালতে উপস্থাপন করবেন",
+    "lines": [
+      "What should an advocate check before relying on a judicial precedent?",
+      "Read the complete judgment, identify the material facts and reasoning, and establish its relevance and authoritative status.",
+      "Why might a short extract from a judgment be misleading?",
+      "It can omit qualifications or factual distinctions necessary to understand the principle actually decided.",
+      "Why is quality over quantity better when preparing a compendium of cases?",
+      "Avoid the headnote trap by checking the factual matrix, marking the relevant paragraph in a neat compendium of cases with quality over quantity.",
+      "What courtroom courtesies apply when quoting the latest ruling?",
+      "Give a copy for opponent, read out slowly the latest ruling, and apply harmonious construction in statutory interpretation.",
+      "Why do appellate advocates read concurring opinions and dissenting judgments too?",
+      "Deep legal research into a concurring opinion, a dissenting judgment, or per incuriam rulings—saved in a one-page case brief—sharpens advocacy.",
+      "How does intellectual honesty help a junior lawyer command the bench's respect?",
+      "Intellectual honesty lets persuasive advocacy stand on giants' shoulders, command the bench's respect, and shape a scholar at the bar."
+    ]
+  },
+  {
+    "day": 145,
+    "title": "প্রবাস থেকে দেশে ফিরে নতুন প্রজন্মের জন্য দক্ষতা কেন্দ্র গড়ার স্বপ্ন",
+    "lines": [
+      "What motivated you to establish a training centre after returning home?",
+      "I wanted to share practical skills and professional experience with young people who have limited access to opportunities.",
+      "How can the centre remain effective beyond its initial enthusiasm?",
+      "Build partnerships, evaluate learner outcomes and adapt the training to local needs rather than relying on assumptions.",
+      "What kept the founder going when local parents doubted the program?",
+      "He refused to quit during a tough first year, ran Friday mock interviews, and cheered when a student won her first job offer.",
+      "How did one student's job spark a quiet revolution in Bogura?",
+      "Word spread fast creating a waiting list, alumni return as mentors, and skilled youth can stay in their hometown.",
+      "Why do economists celebrate returnees who build regional skill networks?",
+      "Such brain gain expands a regional network backed by real metrics, bringing deep fulfillment worth every risk.",
+      "What lesson does this story hold for talented Bangladeshis worldwide?",
+      "Talent is everywhere—if you open one door and plant roots at home, you create a ripple across generations and build the future here."
+    ]
+  },
+  {
+    "day": 146,
+    "title": "চার্জশিট, নারাজি পিটিশন ও ফৌজদারি তদন্তের বিচারিক তদারকি",
+    "lines": [
+      "Why is judicial oversight significant during a criminal investigation?",
+      "It helps ensure that decisions affecting individuals are taken within lawful procedures and supported by relevant material.",
+      "What should counsel consider when questioning the adequacy of an investigation?",
+      "Identify specific gaps, distinguish allegations from evidence and seek the appropriate remedy under the applicable framework.",
+      "How do lawyers use Section 161 witness statements to challenge a table investigation?",
+      "Lawyers point out omissions in witness statements, challenge table investigation that may exclude key accused, and seek a supplementary charge sheet.",
+      "Why is the cognizance magistrate never bound blindly by a police report?",
+      "The cognizance magistrate must apply independent mind to discharge the accused, entrust a specialized bureau, or take cognizance directly.",
+      "How does guarding the chain of evidence prevent both forensic delay and false implication?",
+      "Timely submission and a strong chain of evidence prevent false implication and protect the complainant despite forensic delay.",
+      "Why do seasoned trial lawyers say justice begins early at the investigation stage?",
+      "Scrutinize every annexure—accountable policing choosing truth over convenience proves justice begins early as the foundation of criminal trial."
+    ]
+  },
+  {
+    "day": 147,
+    "title": "আধুনিক জনস্বাস্থ্য, মানসিক স্থিতিশীলতা ও প্রতিরোধমূলক জীবনযাপন",
+    "lines": [
+      "How can preventive public health strategies improve population wellbeing?",
+      "They can address avoidable risks through accessible services, reliable information and environments that support healthy choices.",
+      "Why should individual responsibility not be the only emphasis?",
+      "Health is also shaped by working conditions, resources and access to appropriate care.",
+      "How do mindful breathing and a warm support circle strengthen mental resilience?",
+      "Emotional hygiene, mindful breathing, workplace wellness, and a caring support circle build lasting mental resilience.",
+      "What public health pillars protect families beyond hospitals?",
+      "Early diagnosis, health literacy, safe vaccines, clean water access, and avoiding the self-medication risk save lives.",
+      "How do green spaces and family habits help national productivity?",
+      "Reading food labels, enjoying green spaces, and keeping joyful family habits support aging gracefully and national productivity.",
+      "Why do busy professionals need to protect their daily vitality?",
+      "Prevention beats cure—your body is your capital, and small daily choices give you the energy to serve and live with vitality."
+    ]
+  },
+  {
+    "day": 148,
+    "title": "বিচারকের সামনে চূড়ান্ত যুক্তিতর্ক উপস্থাপনের স্মরণীয় বিকেল",
+    "lines": [
+      "How will you structure your final oral argument?",
+      "I'll identify the decisive issues, connect them to the relevant evidence and explain how the applicable principles support the requested relief.",
+      "What will you do if the judge raises your weakest point?",
+      "Address it directly and acknowledge any limitations instead of diverting attention to less relevant arguments.",
+      "How should you handle a sharp bench interjection during arguments?",
+      "Meet the weakest point early, cite with precision, and on any bench interjection always answer directly first to turn the tables.",
+      "Why do judges appreciate concise written notes of argument?",
+      "Written notes of argument save judicial time, while a short rebuttal round helps dismantle the myth before a respectful closing.",
+      "What happened after the judge fixed the date for judgment?",
+      "With no theatrical shouting and warm mutual courtesy, the judge took notes and delivered a full decree in our favor.",
+      "What is the greatest lesson about the craft of persuasion in court?",
+      "Clarity beats noise—prepare hard to earn the verdict and speak for justice on every memorable afternoon."
+    ]
+  },
+  {
+    "day": 149,
+    "title": "জমির মালিকানা যাচাই, খতিয়ান, নামজারি ও প্রতারণা প্রতিরোধের আইনি উপায়",
+    "lines": [
+      "What should a prospective buyer verify before entering a land transaction?",
+      "The ownership history, relevant records, boundaries and authority of those purporting to transfer the property all require careful scrutiny.",
+      "Does a single official document conclusively establish every aspect of ownership?",
+      "Not necessarily. Different records may serve different functions, and inconsistencies need appropriate professional investigation.",
+      "What legal risks arise from an inheritance share or power of attorney?",
+      "Verify the power of attorney, ensure no inheritance share is omitted, check vested property lists, and register an earnest money agreement to prevent a double sale.",
+      "What practical steps should happen right before and after registration?",
+      "Do boundary measurement against the mouza map, pay via bank pay order, check the digital land portal, and promptly apply for mutation.",
+      "What civil and criminal remedies exist if someone creates a forged deed?",
+      "Legal vetting follows the rule of buyer beware, yet victims of a forged deed can sue to cancel a deed and file for criminal cheating.",
+      "Why should buyers never rush deals even when a plot looks cheap?",
+      "Never rush deals—digitized land records and patient checks protect family wealth and secure a clean title and peaceful ownership."
+    ]
+  },
+  {
+    "day": 150,
+    "title": "পঞ্চম মাসের মাইলফলক: প্রথমবার আন্তর্জাতিক প্যানেল সঞ্চালনার অভিজ্ঞতা",
+    "lines": [
+      "How did you prepare to moderate the international panel?",
+      "I researched the speakers' work, formulated concise questions and planned transitions that would accommodate different viewpoints.",
+      "What did you do when the audio connection briefly failed?",
+      "I clarified what the audience had missed and invited the speaker to resume without disrupting the remaining discussion.",
+      "How do you intervene politely while keeping a debate lively?",
+      "Using a smooth transition, scanning live audience chat, and learning to intervene politely let you think on my feet and spark lively debate.",
+      "What did the host do during a minor audio drop?",
+      "I managed to fill the gap calmly, tie threads together, and end right on the dot—sparking a flood of messages.",
+      "What milestones stand out after 150 days of daily practice?",
+      "Over four thousand five hundred chunks built executive presence, bringing new invitations and pride in persistence with thirty days remaining.",
+      "What mindset will carry you through the final thirty days?",
+      "Becoming the host not just guest shows a voice of leadership—almost at the summit, let us finish with excellence."
+    ]
+  },
+  {
+    "day": 151,
+    "title": "রিভিশন, রিভিউ ও আপিল: উচ্চতর আদালতে প্রতিকারের পার্থক্য ও প্রয়োগ",
+    "lines": [
+      "How should a lawyer distinguish appeal, revision and review when advising a client?",
+      "The appropriate course depends on the decision, applicable statutory provisions, jurisdiction and nature of the alleged error; these remedies cannot be treated as interchangeable.",
+      "Why is identifying the correct forum before filing so important?",
+      "A procedurally inappropriate application may delay effective relief, impose additional costs and create obstacles that careful examination could have prevented.",
+      "When do litigants invoke revisional jurisdiction instead of an appeal?",
+      "Where no appeal lies, revisional jurisdiction acts as a discretionary remedy to call for the records and fix an error of law or jurisdictional error.",
+      "Why do judges say a review petition is strictly not a disguised appeal?",
+      "A review petition does not rehear the entire case; it requires fresh evidence or an error apparent on the face of the record.",
+      "What must a party show to win condonation of delay or leave to appeal?",
+      "Prove sufficient cause for condonation of delay, seek stay of execution, respect concurrent findings, and apply for leave to appeal.",
+      "How does knowing these three remedies help lawyers avoid procedural traps?",
+      "Choosing the right forum preserves finality of litigation, honors the High Court's supervisory role, and raises a substantial question cleanly.",
+      "Why do well-built justice systems rely on precision in procedure?",
+      "Layered justice exists to correct human error—precision in procedure helps save client time and master appellate craft."
+    ]
+  },
+  {
+    "day": 152,
+    "title": "গণপরিবহন, মেট্রোরেল ও ঢাকাকেন্দ্রিক বিকেন্দ্রীকরণের ভবিষ্যৎ",
+    "lines": [
+      "How could an integrated transport strategy reduce dependence on private vehicles in Dhaka?",
+      "Reliable metro connections need complementary feeder services, safe pedestrian access and planning that connects employment and residential areas across the wider region.",
+      "Would decentralisation alone eliminate congestion?",
+      "Not automatically; infrastructure, affordable housing and employment distribution must be coordinated so that new development does not simply reproduce existing travel difficulties.",
+      "How can a unified fare card and feeder buses reduce private car reliance?",
+      "Feeder buses, walkable streets, bus route rationalization, and a unified fare card make it easy to drop private car reliance.",
+      "What regional facilities would encourage families to stay outside Dhaka?",
+      "Regional job hubs, upgraded divisional hospitals, commuter trains to satellite towns, and digital government services ease Dhaka's load.",
+      "How do tax incentives and quality schools support decentralization?",
+      "Cutting traffic economic loss requires river transport, strict traffic discipline, tax incentives, and quality schools in district towns.",
+      "Why must transport agencies follow one integrated master plan?",
+      "Predictable travel time and civic courtesy grow when stronger regional courts and an integrated master plan lower urban density.",
+      "What does designing cities to move people not cars achieve?",
+      "Multi-city growth lets families reclaim our hours, gives Dhaka breathing room, and builds a connected Bangladesh."
+    ]
+  },
+  {
+    "day": 153,
+    "title": "পারিবারিক আদালতে মধ্যস্থতা ও শিশুর কল্যাণ রক্ষার মানবিক রায়",
+    "lines": [
+      "What should guide mediation when parents disagree about arrangements affecting their child?",
+      "The child's welfare must remain central, with attention to the circumstances of the family and any safety concerns rather than treating the process as a contest between adults.",
+      "How should a mediator respond when one parent feels unheard?",
+      "Allow each party a genuine opportunity to explain concerns, clarify what can realistically be agreed and avoid pressure to accept unsuitable arrangements.",
+      "How does an in camera session help parents lower their guard during mandatory mediation?",
+      "Mandatory mediation in an in camera session lets parents lower the guard and resolve dower payment and maintenance dues calmly.",
+      "Why is a strict no badmouthing clause so valuable in a visitation schedule?",
+      "With a joint focus on the boy, a fair visitation schedule covering loving mother's care, school holidays, and no badmouthing protects peace.",
+      "How did the chamber interview lead to a lasting compromise decree?",
+      "The chamber interview showed both parents needed to be present, producing a compromise decree with monthly bank transfer—fulfilling counsel's true role.",
+      "Why should a family lawyer act as a healer not fighter?",
+      "A compassionate order helps preserve dignity, prevents years of trauma, and lets a lawyer act as a healer not fighter.",
+      "How does putting children first show the human face of law?",
+      "Peaceful co-parenting lets us put children first and shield young hearts—creating a true victory without losers."
+    ]
+  },
+  {
+    "day": 154,
+    "title": "কোম্পানি আইন, শেয়ারহোল্ডার চুক্তি ও কর্পোরেট সুশাসন",
+    "lines": [
+      "Why should founders clarify their governance arrangements before a company grows?",
+      "Clear arrangements can define decision-making authority, responsibilities, rights and procedures for resolving disagreements before commercial success creates more complex conflicts.",
+      "How can governance protect shareholders with limited influence?",
+      "Transparent information, enforceable agreements and appropriate mechanisms for accountability can reduce the risk of unfair treatment or arbitrary decisions.",
+      "Why must the board of directors disclose any conflict of interest?",
+      "A shareholders' agreement and board resolution uphold fiduciary duty so directors disclose every conflict of interest.",
+      "How does a section 233 petition protect minority shareholders?",
+      "Minority shareholders rely on a section 233 petition, timely annual general meeting, statutory returns, and fair share transfer rules.",
+      "Why do investors check for a vesting schedule and independent directors?",
+      "A vesting schedule, deadlock resolution, independent directors, and monitoring related-party transaction deals stop corporate looting before winding up.",
+      "How does disciplined due compliance raise a company's valuation?",
+      "A company secretary supporting due compliance, corporate governance, and a clear exit path helps protect company assets.",
+      "Why should growing businesses hire corporate counsel early?",
+      "Setting rules before profit with corporate counsel builds boardroom ethics and a clean balance sheet built for scale."
+    ]
+  },
+  {
+    "day": 155,
+    "title": "একটি জাতীয় পত্রিকায় প্রথম ইংরেজি উপ-সম্পাদকীয় প্রকাশের গল্প",
+    "lines": [
+      "What was the most challenging aspect of writing your first newspaper opinion piece in English?",
+      "I had to present a defensible argument in accessible language while removing unnecessary material and respecting the editor's requirements for space and clarity.",
+      "How did you respond when the editor suggested substantial changes?",
+      "I examined the reasons behind each suggestion, revised the structure and ensured that the final piece still accurately expressed the argument I intended to make.",
+      "What editing tricks make an English essay crisp and persuasive?",
+      "Cut the fluff, use a strong hook and active voice, back with data, and close with a practical solution.",
+      "How should writers react when the editorial desk requests revisions?",
+      "After a brief submission email and a silent week, tighten the closing and turn around quickly when the editorial desk replies.",
+      "What made seeing the published column online and in print so rewarding?",
+      "Opening the morning print and seeing I saw my byline led to thoughtful comments as readers shared online to spark conversation.",
+      "How does writing columns help a lawyer or professional speak better?",
+      "Writing sharpens speech, so keep a notebook, write with purpose, and aim for a second column like a true public intellectual.",
+      "Why does mastering both writing and speaking multiply your impact?",
+      "Because clarity is persuasive, never hesitate to put your voice in print—mastering pen and voice helps you contribute to society."
+    ]
+  },
+  {
+    "day": 156,
+    "title": "শ্রম আইন, কর্মক্ষেত্রের অধিকার ও নিরাপদ শিল্প-সম্পর্ক",
+    "lines": [
+      "Why do effective labour protections matter to employers as well as workers?",
+      "Predictable standards and fair procedures can reduce disputes, protect wellbeing and encourage more stable employment relationships, benefiting sustainable industrial development.",
+      "What complicates enforcement in informal working arrangements?",
+      "Limited documentation, unequal bargaining power and barriers to accessing remedies make it important to combine legal protections with practical mechanisms for accountability.",
+      "Why is a domestic inquiry mandatory before dismissing an employee for misconduct?",
+      "Holding a fair domestic inquiry prevents wrongful termination, while law also secures service benefits, paid maternity leave, and workplace injury compensation.",
+      "How do collective bargaining and a grievance procedure protect industrial harmony?",
+      "Responsible trade union leaders use collective bargaining and an internal grievance procedure to build industrial harmony before going to the labor court.",
+      "What protections govern child labor, workplace harassment, and termination notice?",
+      "Organizations must enforce the child labor ban, run a harassment committee, clarify the probation period, pay notice pay, and honor labor appellate tribunal orders.",
+      "Why do social compliance and timely wages benefit exporters too?",
+      "Extending safety to the informal sector with active labor inspectors ensures timely wages, worker dignity, and strong social compliance.",
+      "Why should employers view workers as partners in growth?",
+      "When employees know your rights inside fair workplaces, labor law protects both sides to build a humane industry."
+    ]
+  },
+  {
+    "day": 157,
+    "title": "প্রবাসে বাংলাদেশি মেধা, বৈশ্বিক নেটওয়ার্ক ও দেশের উন্নয়নে সংযোগ",
+    "lines": [
+      "How could the global diaspora contribute to development beyond sending remittances?",
+      "Professional networks can share expertise, support collaborative research and connect local institutions with international opportunities if partnerships reflect local priorities.",
+      "How can institutions turn goodwill into sustained collaboration?",
+      "Provide credible coordination, transparent procedures and meaningful opportunities for knowledge exchange rather than treating diaspora involvement as a one-off symbolic event.",
+      "In what practical ways are overseas Bangladeshis already helping home?",
+      "Visiting fellowships, angel investors, winter medical missions, and joint research actively open doors abroad for youth.",
+      "What reforms help keep the second generation connected to Bangladesh?",
+      "Cutting red tape, simplifying dual citizenship, launching diaspora bonds, and nurturing the second generation as cultural ambassadors strengthen ties.",
+      "How can cross-border legal clinics and tech outsourcing boost local careers?",
+      "Legal clinics, tech outsourcing, transparent charities, and alumni summits succeed through humble two-way respect.",
+      "How can Bangladesh benefit from overseas expertise even before reverse migration?",
+      "Verified digital directories and open policy feedback bring global standards under a shared mission.",
+      "Why should Bangladesh treat its educated diaspora as a strategic asset?",
+      "Looking beyond remittances builds a borderless network where a sincere welcome home lets us rise together."
+    ]
+  },
+  {
+    "day": 158,
+    "title": "সিআরপিসি ৫৬১এ (কোয়াশমেন্ট) শুনানিতে ভিত্তিহীন মামলা বাতিলের অভিজ্ঞতা",
+    "lines": [
+      "What must counsel establish when arguing that criminal proceedings should be quashed?",
+      "The submission should identify the applicable jurisdictional requirements and demonstrate why continuing the particular proceedings would be legally inappropriate on the relevant record.",
+      "Why is it insufficient simply to deny the allegations?",
+      "A denial concerns disputed facts, whereas the requested procedural remedy requires a reasoned argument tied to its specific legal basis and limitations.",
+      "Why is Section 561A sparingly exercised only when no offense is disclosed?",
+      "Testing allegations at face value, courts exercise power sparingly where there is a statutory bar, criminal intimidation, or no offense disclosed.",
+      "How did the pending civil suit win an immediate rule and stay?",
+      "In a three-minute pitch before the motion bench, showing a pending civil suit exposed the cloak of criminality and won a rule and stay.",
+      "How can an unimpeachable document overcome objections about disputed facts?",
+      "At final hearing, we rely on precedents and an unimpeachable document to serve the ends of justice despite claims of disputed facts.",
+      "What steps follow once the bench declares the proceedings quashed?",
+      "Precision advocacy got the proceedings quashed to stop harassment and lift a heavy burden, followed by steps to communicate the order.",
+      "Why does quashing baseless cases protect the entire justice system?",
+      "Entering with a clean brief uses this shield against misuse to keep criminal law pure, leave a reputation saved, and deliver justice without delay."
+    ]
+  },
+  {
+    "day": 159,
+    "title": "ডিক্রি জারি (এক্সিকিউশন) মামলা ও আদালতের রায় বাস্তবে কার্যকর করার চ্যালেঞ্জ",
+    "lines": [
+      "Why can obtaining a decree be only the beginning of a civil litigant's practical challenge?",
+      "Effective relief depends on lawful implementation, which may require further procedural steps and resolution of disputes about the obligations or property concerned.",
+      "What would improve the practical value of judgments?",
+      "Clear operative directions, efficient administration and appropriate oversight can help ensure that enforceable entitlements do not remain merely promises on paper.",
+      "What enforcement tools can civil courts use to execute land or money decrees?",
+      "Courts order delivery of possession with police assistance, attachment of property, public auction, or civil prison.",
+      "Why can an executing court not go behind the decree?",
+      "To defeat frivolous objections, bogus third-party claims, and hidden assets, courts decide section 47 questions without going behind the decree.",
+      "How do a garnishee order and vigilant bailiffs bring full satisfaction?",
+      "Watch the limitation for execution, seek a garnishee order or installment payment, and work with the court bailiff until full satisfaction.",
+      "What reforms would make banking recovery and land decrees work faster?",
+      "Dedicated execution courts, digital land linkage, and realistic costs turn verdicts into enforceable rights and speed up banking recovery.",
+      "Why must civil lawyers stay sharp right through execution?",
+      "Because a paper victory is empty, execution provides the teeth of the law to restore faith in courts, finish the race, and see justice delivered in full."
+    ]
+  },
+  {
+    "day": 160,
+    "title": "আন্তর্জাতিক মুট কোর্ট প্রতিযোগিতায় বাংলাদেশি শিক্ষার্থীদের অসাধারণ জয়",
+    "lines": [
+      "How did your moot court team respond to the uncertainty of facing unfamiliar judges?",
+      "We prepared the issues from multiple perspectives, rehearsed difficult questions and divided responsibilities so that each speaker could respond flexibly without contradicting the team's position.",
+      "What distinguished the strongest rebuttal from an ordinary repetition of the argument?",
+      "It addressed the opposing team's decisive contention directly, identified the relevant authority and explained the practical significance within the limited time available.",
+      "What skills help oralists survive a tough hot bench in oral rounds?",
+      "In oral rounds, speakers must quote treaty clauses, pivot smoothly before a hot bench, and switch sides with ease.",
+      "How did the researcher's quiet work support the grand final?",
+      "Passing crisp rebuttal notes into the knockout stage and grand final gave the speaker commanding presence.",
+      "Describe the emotional moment when winners were announced in Vienna.",
+      "After a winning rebuttal in the hushed auditorium, they won best oralist and rose with the green and red flag to lift the trophy.",
+      "How do volunteer alumni coaches help level the field for local students?",
+      "Alumni coaches level the field for the real-world bar, win scholarships offered abroad, and inspire freshers at home.",
+      "What does this victory prove about Bangladeshi law students?",
+      "Preparation defeats privilege—world-class talent ready to speak without fear leads the next generation of jurists."
+    ]
+  },
+  {
+    "day": 161,
+    "title": "ভোক্তা অধিকার আইন, পণ্যের মান ও সাধারণ ক্রেতার আইনি প্রতিকার",
+    "lines": [
+      "What should a consumer do when a purchased product appears materially different from its advertised description?",
+      "Preserve the relevant transaction records, clarify the discrepancy with the seller and consider available complaint mechanisms under the applicable consumer protection framework.",
+      "Why are transparent procedures valuable for reputable businesses too?",
+      "They help distinguish justified complaints from unsupported claims, encourage timely remedies and create incentives for maintaining product quality and consumer confidence.",
+      "How does the law encourage citizens to lodge a complaint over faulty weights or defective products?",
+      "Calling the national hotline to lodge a complaint over faulty weights or a defective product even earns a twenty-five percent reward.",
+      "What violations beyond groceries are punished with an administrative fine?",
+      "Service negligence, counterfeit drugs, an unhygienic kitchen, and hiding the price list all trigger an administrative fine.",
+      "How can buyers enforce warranty rights and fight online scams?",
+      "Save proofs against online scams and hidden terms to protect warranty rights, encourage product recall, or claim civil compensation.",
+      "Why does silent acceptance hurt both buyers and honest shopkeepers?",
+      "Being an informed shopper ends silent acceptance, strengthens district offices, uses lawful public shaming, and builds a fair market.",
+      "What is the smartest way to respond when a store overcharges you?",
+      "Know your receipt and speak up calmly—empowered citizens drive ethical commerce and everyday marketplace justice."
+    ]
+  },
+  {
+    "day": 162,
+    "title": "কৃত্রিম বুদ্ধিমত্তা, স্বয়ংক্রিয়তা ও আগামী দশকের চাকরির বাজার",
+    "lines": [
+      "How might automation change professional work over the next decade?",
+      "It may alter the distribution of tasks, reducing some routine activities while creating demand for skills involving judgement, interpersonal communication and oversight of technology.",
+      "How should educational institutions respond to such uncertain changes?",
+      "They should develop adaptable foundations and opportunities for continued learning rather than training students exclusively for narrowly defined tasks that may evolve.",
+      "Why must lawyers treat AI as a co-pilot not replacement and verify every output?",
+      "Legal tech speeds work with strong prompt clarity, yet AI hallucinations prove we must verify every output as a co-pilot not replacement.",
+      "Why do soft skills and domain mastery grow even more valuable in the AI era?",
+      "With new roles emerging, lifelong reskilling, domain mastery, and complex persuasion explain why soft skills surge.",
+      "What ethical safeguards must developing economies adopt around AI?",
+      "While capturing global remote demand, developing economies need ethical guidelines to stop algorithmic bias and uphold human accountability.",
+      "How can small teams scale while preserving an original voice?",
+      "Critical thinking, creative synthesis, and choosing to stay curious help small teams scale with an authentic original voice.",
+      "What builds a future-proof career in the coming decade?",
+      "AI will augment not erase irreplaceable minds—where the human touch wins, lead the change for a future-proof career."
+    ]
+  },
+  {
+    "day": 163,
+    "title": "ফৌজদারি কার্যবিধি ১৬৪ ধারায় জবানবন্দি ও রিমান্ড শুনানির সতর্ক আইনি লড়াই",
+    "lines": [
+      "Why should the circumstances surrounding a recorded confession receive careful judicial scrutiny?",
+      "The reliability and lawful recording of statements matter because restrictions on personal liberty and subsequent proceedings may depend on material collected under vulnerable circumstances.",
+      "What role does accurate documentation play during a remand hearing?",
+      "It allows relevant concerns to be raised on the record and helps the court evaluate the request against applicable safeguards rather than unsupported assertions.",
+      "What conditions prove a Section 164 confessional statement is voluntary and true?",
+      "A confessional statement must be voluntary and true, taken free from coercion after a mandatory warning and calm time for reflection.",
+      "Why can courts rarely convict solely on a retracted confession?",
+      "When suspects retract the confession without a medical examination or independent corroboration, an exculpatory statement cannot convict.",
+      "What procedural lapses weaken a confession during cross-examination of the recording magistrate?",
+      "Checking every procedural safeguard can expose improper police presence, showing a weak inculpatory confession holds little value against others.",
+      "How did comparing the custody register help the judge discard the statement?",
+      "Active judicial vigilance under our constitutional shield checked the custody register and led a fair defense to discard the statement.",
+      "What checklist should criminal lawyers follow on every Section 164 brief?",
+      "Check every column to safeguard liberty and human dignity with courage at the bar—truth never fears scrutiny."
+    ]
+  },
+  {
+    "day": 164,
+    "title": "আইনজীবীর পেশাগত নৈতিকতা, বার-বেঞ্চ সম্পর্ক ও আদালতের মর্যাদা",
+    "lines": [
+      "How should an advocate respond when a client's preferred strategy conflicts with professional obligations?",
+      "The advocate should explain the relevant ethical constraints, protect the client's legitimate interests through lawful means and decline to misrepresent facts or mislead the court.",
+      "Why does professional courtesy matter when disagreement becomes intense?",
+      "Respectful communication preserves the institutional character of adjudication and allows substantive legal disagreement without undermining the dignity of the participants.",
+      "What ethical rules govern conflict of interest, client's money, and taking over a case?",
+      "Avoid conflict of interest and poaching clients, request a no-objection certificate, guard client's money, and uphold diligent preparation.",
+      "How do courtroom decorum and judicial temperament keep bar and bench harmonious?",
+      "Mutual respect and calm judicial temperament preserve courtroom decorum even during a sharp exchange so counsel stands fearless yet courteous.",
+      "How do pro bono service and fair stipends elevate the profession's public image?",
+      "Offering pro bono service, choosing to mentor juniors with fair stipends, and avoiding professional misconduct lift the bar's public image.",
+      "How does an advocate earn a lifelong reputation before the bench?",
+      "Never manufacture facts, advise clients to settle when wise, respect court staff, and guard the dignity of the court for a lifelong reputation.",
+      "What does honoring the black coat mean across a legal career?",
+      "Treat law as a noble calling where your word is your bond—elevate the bar as a guardian of justice and honor the black coat."
+    ]
+  },
+  {
+    "day": 165,
+    "title": "অবসরপ্রাপ্ত বিচারপতির সঙ্গে এক সন্ধ্যা ও ন্যায়বিচারের অলিখিত পাঠ",
+    "lines": [
+      "What lesson did you learn from the retired judge about the responsibility attached to judicial decisions?",
+      "A signature on a judgment can have profound consequences for people whose circumstances are not fully reflected by the brevity of a case file.",
+      "How might that lesson influence a junior advocate's preparation?",
+      "It encourages careful attention to apparently minor facts, honest presentation of the record and recognition that every proceeding involves real human interests.",
+      "Why does a judge need humility in power when feeling the weight of a signature?",
+      "Because one stroke of a pen changes lives, jurists must listen beyond words, keep humility in power, and never stop doubting ego.",
+      "Why did the justice advise young lawyers to read literature widely?",
+      "Remembering the forgotten villager where delay destroys hope, writing in simple clear prose and choosing to read literature widely help us understand human nature.",
+      "What qualities win a judge's silent admiration during hearings?",
+      "Judges admire prepared juniors who offer an honest concession, keep quiet integrity, stand alone if needed, and retire with a peaceful conscience.",
+      "How does the retired justice continue to mentor the next wave at seventy-five?",
+      "Over a cup as his granddaughter came to pour fresh tea, he explained his joy to pass on the lamp and mentor the next wave—giving me a deeper calling.",
+      "How should an advocate measure their career at the end of life?",
+      "Remember justice is human—serve without pride, measure your days by lives helped, and walk with grace after that timeless evening."
+    ]
+  },
+  {
+    "day": 166,
+    "title": "আদালতে সাক্ষীর জবানবন্দি লিপিবদ্ধকরণ, প্রদর্শনী (এক্সিবিট) ও নথি ব্যবস্থাপনা",
+    "lines": [
+      "Why must counsel pay attention to how testimony and exhibits are identified in the trial record?",
+      "Later evaluation of the case depends on an accurate record of material properly presented, and ambiguity about documents or statements can impede meaningful review.",
+      "What should you do if you notice an apparent omission during proceedings?",
+      "Raise it through the appropriate procedural channel promptly and respectfully, rather than assuming that an unrecorded matter will be understood later.",
+      "What is the difference between a document marked with objection and one marked for identification?",
+      "Listing papers in a list of documents is not formal proof; counsel must prove the signature so papers move beyond being marked for identification or marked with objection.",
+      "How do lawyers protect the exact wording of admissions and obtain official papers?",
+      "Check the order sheet, present every material exhibit, apply to summon official records or recall a witness, and guard the exact wording.",
+      "What happens right after the prosecution moves to close the evidence?",
+      "Following any note of demeanour, courts hold the examination of accused, allow a defense witness, and let lawyers inspect the record.",
+      "How do a chamber index and certified copies save time before final arguments?",
+      "Spotting a missing page early, keeping certified copies in a chamber index, and expanding digital archiving help prevent tampering.",
+      "Why do senior advocates say you win in the record at the trial stage?",
+      "A vigilant counsel treats exhibit tracking as the silent backbone—leaving zero loose ends builds the paper trail of justice so you win in the record."
+    ]
+  },
+  {
+    "day": 167,
+    "title": "আন্তর্জাতিক মানবাধিকার, শরণার্থী সংকট ও বৈশ্বিক মানবিক আইন",
+    "lines": [
+      "How can international protection principles respond to the needs of displaced people?",
+      "They provide standards for safeguarding individuals exposed to persecution or conflict, while practical implementation depends on states, humanitarian institutions and accessible procedures.",
+      "Why should durable solutions respect the agency of displaced communities?",
+      "Policies developed without meaningful participation may overlook safety, family circumstances and individual preferences, undermining the legitimacy and sustainability of the response.",
+      "Why does Bangladesh stress burden sharing alongside safe voluntary return?",
+      "Host communities need global burden sharing, basic dignity for stateless people, and diplomatic pressure for safe voluntary return.",
+      "How do double standards weaken trust in international courts?",
+      "While the rule of non-refoulement and international courts address war crimes, double standards and selective outrage damage global credibility.",
+      "What happens when global aid funding shrinks inside long-term camps?",
+      "Falling aid funding threatens civilian protection and creates a lost generation, proving peaceful diplomacy and accountability matter.",
+      "Why do developing nations depend strongly on a rule-based order?",
+      "Legal advocacy, fact-finding missions, and moral courage uphold a rule-based order rooted in our shared humanity.",
+      "What is the ultimate goal of international humanitarian law?",
+      "Believing in rights without borders means we never look away, place law over force, and build lasting peace with dignity for all."
+    ]
+  },
+  {
+    "day": 168,
+    "title": "উচ্চ আদালতে প্রথম একক রিট শুনানি ও স্থগিতাদেশ জয়ের সকাল",
+    "lines": [
+      "How did you prepare for your first independent constitutional motion?",
+      "I identified the precise jurisdictional question, organised the relevant documents and rehearsed a concise explanation of the relief sought and the reasons for urgency.",
+      "What did you learn when the bench challenged one of your assumptions?",
+      "A persuasive submission requires the flexibility to revise an argument in response to a legitimate question while remaining accurate about the factual and legal record.",
+      "Why did the bench agree to take the petition out of turn?",
+      "Because arbitrary cancellation threatened board exam registration for a small town school, I bowed to mention for urgency and got heard out of turn.",
+      "What flagrant violation did counsel highlight when addressing their lordships?",
+      "I rose to address their lordships with four key facts showing zero prior notice as a flagrant violation before the assistant attorney general objected.",
+      "How did counsel answer the alternative remedy objection?",
+      "Showing an administrative appeal was not an efficacious remedy, I cited two rulings; the judges conferred quietly and dictated the order for a six-month stay.",
+      "What happened right after winning the six-month stay?",
+      "I stepped out beaming, called my senior, heard how the headmistress wept, and sent an urgent fax copy so eighty futures saved felt priceless.",
+      "What did this unforgettable victory teach the young Supreme Court lawyer?",
+      "That baptism by fire proved how law serves life—helping me own the podium and feel ready for higher benches."
+    ]
+  },
+  {
+    "day": 169,
+    "title": "আইনি মতামত (লিগ্যাল ওপিনিয়ন) ও কর্পোরেট ডিউ ডিলিজেন্স রিপোর্ট লেখার কৌশল",
+    "lines": [
+      "What distinguishes a useful legal opinion from a descriptive summary of documents?",
+      "A useful opinion identifies the client's question, relevant facts and applicable principles, evaluates uncertainty and explains practical implications with clearly stated assumptions and limitations.",
+      "How should potential risks appear in a due diligence report?",
+      "Prioritise material issues by significance, identify the evidence supporting each concern and explain what further information or professional assessment may be required before a decision.",
+      "Which core areas must be checked to assign an accurate risk rating?",
+      "Spotting every red flag across pending litigation, regulatory licenses, and tax compliance lets counsel assign a clear risk rating.",
+      "Why must corporate lawyers check material contracts and verify independently?",
+      "Inspecting material contracts in the data room for any change of control clause, sending a follow-up questionnaire, and checking registries to verify independently protect buyers.",
+      "How do conditions precedent and indemnity cover solve risks found in due diligence?",
+      "Alongside assumptions and caveats in plain business English, remedial steps turn risks into conditions precedent and indemnity cover.",
+      "What turns a junior corporate associate into a smart deal enabler?",
+      "Using the IRAC structure with commercial awareness, signing a confidentiality undertaking, and finishing partner sign-off review make you a deal enabler.",
+      "Why is ethical independence essential when drafting corporate opinions?",
+      "Precision writing and ethical independence prevent hidden traps, showing value beyond court because clarity builds deals."
+    ]
+  },
+  {
+    "day": 170,
+    "title": "বিশ্ববিদ্যালয়ে অতিথি বক্তা হিসেবে ফিরে যাওয়া ও নবীনদের সঙ্গে সংলাপ",
+    "lines": [
+      "What did you hope the students would gain from your guest lecture?",
+      "I wanted to connect academic concepts with the difficulties of professional practice and encourage questions that would make the discussion relevant to their own ambitions.",
+      "How did you respond when students expressed anxiety about their future careers?",
+      "I acknowledged the uncertainty, shared realistic examples of gradual professional development and encouraged them to seek feedback and build supportive relationships.",
+      "Why did sharing honest mistakes help students open up about the fear of speaking?",
+      "Choosing to skip dry theory and admit my honest mistakes showed that a village background never stops practical habits from beating the fear of speaking.",
+      "What advice helped students standing at difficult career crossroads?",
+      "During the open microphone, telling a first-year student to start small today gave seniors real-world clarity at their career crossroads.",
+      "What initiative grew out of seeing a fresh spark in students' eyes?",
+      "After tea at the faculty lounge with old professors and group selfies, seeing the spark in their eyes inspired a free mentorship circle.",
+      "How do alumni workshops bridge campus and court?",
+      "Honoring our debt to our teachers helps bridge campus and court and pass down courage as I walk the red brick path deeply humbled.",
+      "Why is 'lift as you climb' such a powerful motto for graduates?",
+      "To light another candle for a bright future ahead, return and give back to the home of our youth and always lift as you climb."
+    ]
+  },
+  {
+    "day": 171,
+    "title": "পারিবারিক সম্পত্তি বণ্টন, উত্তরাধিকার আইন ও বাটোয়ারা মামলার বাস্তবতা",
+    "lines": [
+      "Why can disagreements over inherited property become especially difficult to resolve?",
+      "They combine potentially complex legal entitlements and disputed records with long-standing family relationships and differing expectations about fairness.",
+      "How could facilitated discussion complement formal legal procedures?",
+      "It may help parties understand one another's priorities and explore lawful solutions, provided that the rights and interests of vulnerable participants are adequately protected.",
+      "What happens between a preliminary decree and a final decree in partition?",
+      "After a preliminary decree fixes shares, a survey commissioner maps each separate allotment by metes and bounds before the final decree.",
+      "Why do courts require strict proof when an oral gift excludes daughters?",
+      "To protect daughters' rightful share alongside any succession certificate, courts demand strict proof of an oral gift and favor a registered heba.",
+      "How do the hotchpotch rule and pre-emption right operate in joint estates?",
+      "Respecting the hotchpotch rule, pre-emption right, mesne profits, and strict rules on adverse possession leads to depositing stamp paper.",
+      "Why should advocates suggest mediation first in sibling land disputes?",
+      "With a clear genealogical table and equal valuation, choosing mediation first for a family settlement stops trapping generations in court.",
+      "What simple habit helps parents ensure a peaceful inheritance?",
+      "Clear records prevent wars—choosing fairness over greed brings justice inside homes because blood outlasts land."
+    ]
+  },
+  {
+    "day": 172,
+    "title": "গণতান্ত্রিক প্রতিষ্ঠান, নাগরিক জবাবদিহি ও স্বচ্ছ শাসনব্যবস্থার ভিত্তি",
+    "lines": [
+      "How do independent public institutions support democratic accountability?",
+      "They provide mechanisms for monitoring authority, investigating concerns and applying established procedures, reducing dependence on the preferences of individual officeholders.",
+      "What distinguishes meaningful transparency from simply publishing large quantities of information?",
+      "Meaningful transparency requires accessible, relevant and reliable information that enables scrutiny, together with mechanisms through which identified problems can be addressed.",
+      "How do the right to information and open procurement curb corruption?",
+      "An independent watchdog, open procurement, local government, and a merit-based civil service work alongside the right to information.",
+      "What safeguards keep public officials accountable between elections?",
+      "Parliamentary oversight, electoral integrity, free civil society, whistleblower protection, and annual conflict disclosures guard accountability.",
+      "How do public hearings and citizen charters improve government offices?",
+      "Moving toward the rule of institutions welcomes peaceful dissent, citizen charters, public hearings, and constructive youth engagement.",
+      "Why must public office be viewed as service not privilege?",
+      "Though slow but sturdy, zero impunity, informed voters, and a lived constitutional culture treat office as service not privilege.",
+      "What does it take to build a stronger republic for the next generation?",
+      "Because power belongs to people, integrity at every desk helps us guard democracy daily and leave a legacy of fairness."
+    ]
+  },
+  {
+    "day": 173,
+    "title": "দুর্গম জেলায় বিনা পারিশ্রমিকে (প্রো-বোনো) মামলা লড়ে দরিদ্র কৃষকের জমি উদ্ধার",
+    "lines": [
+      "What persuaded you to accept the farmer's case without charging a fee?",
+      "The circumstances raised serious questions about access to justice, and careful examination of the relevant records suggested that the claim merited professional attention.",
+      "How can lawyers ensure that pro bono representation remains rigorous?",
+      "Apply the same standards of preparation, confidentiality and professional judgement as in any other matter, rather than allowing sympathy to substitute for evidence.",
+      "How did summoning the sub-registrar's ledger expose thumbprint forgery?",
+      "Sending the sub-registrar's ledger to the CID fingerprint bureau produced a scientific report causing quiet gasps over the thumbprint forgery.",
+      "What admissions made the broker's story crumble during trial?",
+      "With warm local bar support, cross-examining the deed writer and identifier witness proved zero cash consideration until their story crumbled completely.",
+      "What remedies did the court grant on judgment day?",
+      "On judgment day we won on every count—the bench chose to declare the deed void, restore possession, and impose exemplary costs.",
+      "Why did a basket of green chilies feel like the richest fee?",
+      "Seeing him plant paddy again after bringing a basket of green chilies felt like the richest fee, showing access to justice requires duty beyond billing.",
+      "What does pro bono trial work teach every successful advocate?",
+      "When science meets law to be a voice for the powerless, small acts change lives—letting you sleep with pride holding the true wealth of law."
+    ]
+  },
+  {
+    "day": 174,
+    "title": "ফৌজদারি চার্জ গঠন (চার্জ ফ্রেমিং), অব্যাহতির আবেদন ও বিচারের প্রস্তুতি",
+    "lines": [
+      "Why is the framing of a criminal charge a consequential stage of proceedings?",
+      "It defines the allegations that the accused must understand and respond to, helping establish the issues for trial within the applicable procedural framework.",
+      "What must an advocate consider when challenging the framing of a charge?",
+      "Examine the relevant legal requirements and the available record, identify the specific alleged defect, and avoid confusing procedural questions with matters requiring trial evidence.",
+      "What essential details must be read and explained to the accused when framing charge?",
+      "The specific penal section and particulars of time and place must be read and explained before the accused enters a plea of guilty or chooses to claim to be tried.",
+      "Why do higher courts warn against holding a mini trial at the charge stage?",
+      "Checking prosecution materials without a mini trial avoids misjoinder of charges and weak claims beyond grave suspicion alone, though courts may later alter the charge.",
+      "What steps create real trial readiness right after charges are framed?",
+      "Ensure full supply of copies, consider revision against charge if baseless, build a clear theory of defense, and follow a witness schedule for trial readiness.",
+      "How does a chronology chart support the right to a speedy trial?",
+      "While courts handle an absent accused or exempt personal appearance, a chronology chart keeps the prosecution burden sharp and protects a speedy trial.",
+      "How do honest discharge orders strengthen criminal justice?",
+      "Good discharge rulings filter out false cases so the blueprint of trial, discipline before battle, and knowing every date ensure a fair start fair end."
+    ]
+  },
+  {
+    "day": 175,
+    "title": "ডিজিটাল অর্থনীতিতে করব্যবস্থা, বাজেট স্বচ্ছতা ও টেকসই উন্নয়ন",
+    "lines": [
+      "Why is transparent tax administration important for sustainable development?",
+      "It can strengthen confidence in public institutions by improving predictability and allowing citizens to understand how revenue collection supports legitimate public expenditure.",
+      "How can digital systems contribute without creating new barriers?",
+      "They need accessible design, safeguards for sensitive information and support for people with limited connectivity or digital literacy, alongside credible mechanisms for resolving errors.",
+      "How do online tax returns and automated VAT machines reduce tax evasion?",
+      "Paperless online tax return portals and automated VAT machines curb tax evasion and tax avoidance while ensuring harassment-free filing.",
+      "Why do taxpayers demand budget transparency and an end to cost overruns?",
+      "Alongside a fair digital services tax, budget transparency in the national budget stops cost overruns and delivers real value for money.",
+      "Why does repeatedly whitening black money weaken the social contract?",
+      "Fair hearings at the tax tribunal, ethical tax lawyers, and strong audit quality honor the social contract better than whitening black money.",
+      "Where should a growing nation invest its tax revenue first?",
+      "A simple tax code with progressive rates and green taxes builds public trust in spending when invested in education and health.",
+      "How does a clean treasury build self-reliant development?",
+      "When everyone carries a fair burden and every taka counts, a clean treasury drives self-reliant development for a prosperous nation."
+    ]
+  },
+  {
+    "day": 176,
+    "title": "আপিল বিভাগের পূর্ণাঙ্গ শুনানি, লিভ টু আপিল ও সর্বোচ্চ আদালতের ওকালতি",
+    "lines": [
+      "What makes oral advocacy before an apex court distinct from ordinary argument at trial?",
+      "The advocate must focus on the issues within the court's jurisdiction, the challenged decision and the legal significance of the alleged error, rather than unnecessarily repeating the entire record.",
+      "How would you deal with conflicting lines of authority raised by the bench?",
+      "Explain their reasoning and factual contexts, distinguish the material differences and articulate a defensible position while acknowledging uncertainty where the authorities do not clearly resolve it.",
+      "When does the Appellate Division grant leave instead of choosing to dismiss in limine?",
+      "To do complete justice on a constitutional question, the bench may grant leave so the law declared binds every court below.",
+      "Who assists the Appellate Division during landmark constitutional cases?",
+      "Beyond a criminal leave petition or review under article 105, the attorney general and invited amicus curiae uphold the court's supreme authority.",
+      "What speaking habits define strong appellate discipline before the Chief Justice?",
+      "Follow senior counsel: cut straight to the flaw with zero repetition, listen to the chief closely, and maintain strict appellate discipline.",
+      "Why does the written brief matter so deeply at the highest court?",
+      "Starting with a strong written brief first helps settle conflicting views, shape national law with judicial statesmanship, and deliver finality with fairness.",
+      "What mindset prepares an advocate for the highest forum of the country?",
+      "At this pinnacle of advocacy, speak with economy to serve the republic and build enduring precedent in the highest forum."
+    ]
+  },
+  {
+    "day": 177,
+    "title": "চেম্বার জজ আদালতে জরুরি শুনানি ও শেষ মুহূর্তে স্থগিতাদেশ জয়ের নাটকীয় দুপুর",
+    "lines": [
+      "How did counsel approach the urgent hearing when the decision had immediate commercial implications?",
+      "The submission concentrated on the evidence of urgency, relevant procedural requirements and practical consequences while remaining candid about the competing interests involved.",
+      "Why is accuracy particularly important during an abbreviated hearing?",
+      "Limited time increases the importance of clear documentation, precise requests and honest concessions because unsupported assertions may impede rather than assist the court's consideration.",
+      "How must counsel speak during the fast two-thirty sitting in a packed chamber room?",
+      "Because the chamber court moves at lightning pace, crystallize the urgency immediately—like pointing to the bank auction tomorrow.",
+      "What persuaded the chamber judge after counsel for the bank objected?",
+      "Bringing a draft to show bona fides, proving genuine hardship, and offering a concrete commitment during a sharp exchange of seconds won the bench.",
+      "What practical steps stopped the auction right after the conditional stay?",
+      "After winning a conditional stay ordered to send to regular bench with no order as to costs, our lawyer's certificate ensured the auction halted.",
+      "Why did that conditional stay represent justice at its finest?",
+      "Teamwork in chambers and nerves of steel found a fair middle path so the factory stayed open and completed honest repayment.",
+      "What lesson does urgent chamber practice teach every advocate?",
+      "Ninety seconds count and equity favors the sincere—showing grace under pressure saved four hundred jobs and left us ready for any emergency."
+    ]
+  },
+  {
+    "day": 178,
+    "title": "বিচারিক রায়ের ভাষা: ডিক্রি, আদেশ, কস্টস ও কার্যকর অপারেটিভ অংশ লেখার সূক্ষ্ম নিয়ম",
+    "lines": [
+      "What makes the operative portion of a judicial decision effective?",
+      "It should express the actual determination and any directions with precision, consistency and sufficient clarity for the parties and relevant institutions to understand their obligations.",
+      "How can the language of a decision contribute to confidence in adjudication?",
+      "Neutral and reasoned expression demonstrates attention to the issues and the record without unnecessary personal criticism or ambiguity about the basis of the outcome.",
+      "When does a judge become functus officio, and what does the slip rule allow?",
+      "After judges pronounce in open court issue-wise findings with unambiguous relief, they become functus officio except under the slip rule.",
+      "How do compensatory costs and Order 9 applications operate in civil courts?",
+      "Normally costs follow the event alongside interest pendente lite or compensatory costs, while cases dismissed for default may apply to restore the suit.",
+      "How are res judicata, sub judice, without prejudice, and suo motu used in court?",
+      "Res judicata prevents re-litigation, sub judice guards pending cases, without prejudice protects settlement talks, and suo motu rules apply mutatis mutandis.",
+      "What makes a modern judgment a work of strong judicial craftsmanship?",
+      "Using clear headings, a neutral judicial tone that avoids harsh remarks, and precise plot numbers creates an executable decree.",
+      "Why should advocates train themselves to read like a judge?",
+      "When you read like a judge, you see how words carry authority and precision prevents appeal—helping law speak to the citizen with enduring clarity."
+    ]
+  },
+  {
+    "day": 179,
+    "title": "আজীবন শেখা, গভীর পাঠাভ্যাস ও পরিবর্তিত বিশ্বে প্রাজ্ঞ নেতৃত্ব",
+    "lines": [
+      "Why does lifelong learning matter even after someone achieves professional recognition?",
+      "Knowledge, working conditions and social expectations change, so an accomplished professional still needs the intellectual humility to revise assumptions and seek better explanations.",
+      "How can leaders cultivate that attitude within their organisations?",
+      "Create space for thoughtful inquiry, encourage constructive disagreement and reward careful judgement rather than treating confidence or rapid responses as substitutes for understanding.",
+      "How do a reading journal and cross-disciplinary reading beat shallow scrolling?",
+      "Trading shallow scrolling for cross-disciplinary reading, a reading journal, slow thinking, and choosing to teach what you learn builds real depth.",
+      "Why do wise leaders look closely at second-order effects?",
+      "Wise leadership relies on long-term thinking, weighing second-order effects, holding an ethical anchor, and learning from diverse mentors.",
+      "How does daily reflection combine empathy and reason?",
+      "Choosing curiosity over certainty with daily reflection builds compound knowledge, quiet confidence, and balanced empathy and reason.",
+      "What daily habit protects a global perspective in a noisy world?",
+      "Protect quiet hours to stay adaptable, gain a global perspective, build others up, and serve a larger goal.",
+      "What final motto guides a lifetime of wisdom and leadership?",
+      "Stay a student for life—books never betray, wisdom takes patience, so leave it better and keep the flame alive."
+    ]
+  },
+  {
+    "day": 180,
+    "title": "১৮০ দিনের মহাযাত্রা সম্পন্ন: ভয় থেকে সাবলীলতায় নতুন জীবনের সূচনা",
+    "lines": [
+      "Looking back over our 180 days, how would you describe the change in your ability to communicate?",
+      "I began with short, hesitant exchanges; now I can listen to extended discussions, explain complex arguments and respond more naturally when a conversation takes an unexpected direction.",
+      "What will you do to sustain your progress beyond the final lesson?",
+      "Continue reading widely, record and evaluate my own speaking, seek authentic conversations and treat fluency as a developing ability rather than a certificate of completion.",
+      "What biggest change do you notice when you remember day one?",
+      "When I remember day one, seeing the old silent barrier broken lets me think in English and speak with grace in my real-world voice.",
+      "How has this scientific habit shaped your unshakable self-belief?",
+      "Preparing for the courtroom and boardroom and everyday life too proved I earned every word through a scientific habit with unshakable self-belief.",
+      "How will you keep your fluency sharp after day 180?",
+      "Since this is not the end of learning, I will use it daily, revisit favorite lessons, mentor someone new, and own the global stage.",
+      "Who do you want to share your celebration with as a proud graduate?",
+      "With a grateful heart, I will share your celebration as living proof of a proud graduate walking toward new doors opening.",
+      "What final promise do you make to yourself as you step onward into tomorrow?",
+      "This is the beginning of freedom—congratulations champion, speak your truth because the world is listening as you step onward into tomorrow!"
+    ]
+  }
+]
