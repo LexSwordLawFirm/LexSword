@@ -149,3 +149,28 @@
 }
 @media(max-width:380px){.lxchat-topic-actions{flex-wrap:wrap;justify-content:flex-end}.lxchat-modal-top>span{font-size:10px}.lxchat-modal-top button{font-size:10px;padding:5px 7px}}
 @media(prefers-reduced-motion:reduce){.lxchat-scenario-grid button{transition:none}}
+
+/* Premium mobile-first chat controls and consistent fixed spacing */
+.lxchat-modal .lxchat-topic-actions button.lxchat-clear{border-color:#65434b;background:#2a2028;color:#f0b9bf;}
+.lxchat-modal .lxchat-topic-actions button.lxchat-clear:hover{border-color:#d88791;background:#3a252e;color:#fff;}
+.lxchat-modal .lxchat-topic-actions button:disabled{opacity:.42;cursor:not-allowed;}
+.lxchat-modal .lxchat-feed{box-sizing:border-box;min-width:0;}
+.lxchat-modal .lxchat-msg-content{min-width:0;}
+.lxchat-modal .lxchat-composer{box-sizing:border-box;padding-left:clamp(12px,3vw,28px);padding-right:clamp(12px,3vw,28px);}
+.lxchat-modal .lxchat-input-row{box-sizing:border-box;width:100%;}
+.lxchat-modal .lxchat-input-row textarea{box-sizing:border-box;width:100%;min-width:0;resize:none;}
+@media(max-width:700px){
+ .lxchat-modal .lxchat-topicbar{flex-wrap:wrap;align-items:center;padding:10px 12px;gap:8px;}
+ .lxchat-modal .lxchat-topic-actions{width:100%;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;}
+ .lxchat-modal .lxchat-topic-actions button{min-width:0;min-height:38px;padding:7px 5px;font-size:11px;white-space:nowrap;}
+ .lxchat-modal .lxchat-topic-actions button.lxchat-clear{grid-column:auto;}
+ .lxchat-modal .lxchat-feed{padding:16px 12px;gap:15px;}
+ .lxchat-modal .lxchat-composer{padding:9px 12px max(12px,env(safe-area-inset-bottom));}
+ .lxchat-modal .lxchat-input-row{min-height:58px;gap:7px;padding:6px;border-radius:17px;}
+ .lxchat-modal .lxchat-input-row textarea{font-size:16px;line-height:1.45;min-height:42px;max-height:112px;padding:9px 5px;}
+ .lxchat-modal button.lxchat-mic,.lxchat-modal button.lxchat-send{width:42px;height:42px;min-height:42px;flex:0 0 42px;border-radius:14px;}
+}
+@media(max-width:380px){
+ .lxchat-modal .lxchat-topic-actions{grid-template-columns:1fr 1fr;}
+ .lxchat-modal .lxchat-topic-actions button.lxchat-clear{grid-column:1/-1;}
+}
