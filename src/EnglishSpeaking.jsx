@@ -7,12 +7,8 @@ import './Lexspeak/lexspeak-ui.css';
 import './Lexspeak/natural-acquisition.css';
 import { LESSONS, TRACKS } from './Lexspeak/lexspeakCurriculum';
 import { practicePatterns } from './Lexspeak/patternPractice';
-import audioIndex from './Lexspeak/audioIndex.json';
-import patternAudioIndex from './Lexspeak/patternAudioIndex.json';
-import { getPackedAudioUrl } from './Lexspeak/audioPack';
 import { startAudio, stopAudio } from './Lexspeak/audioSession';
 import { playBrowserVoice } from './Lexspeak/browserVoice';
-import { playAIVoice, watchAIVoice, prepareAIVoice } from './Lexspeak/voiceAI';
 import VoiceAnswer from './Lexspeak/VoiceAnswer';
 import { useFluency } from './Lexspeak/useFluency';
 import Admin from './Lexspeak/SpeakingAdmin';
@@ -42,8 +38,6 @@ const bn = (n) => n.toLocaleString('bn-BD');
 function useAudio() {
   const [speed, rate] = useState(0.85), [audioNotice, status] = useState('');
   const job = useRef();
-  const [aiVoice,setAIVoice]=useState({phase:'idle',progress:null});
-  useEffect(()=>watchAIVoice(setAIVoice),[]);
   useEffect(()=>()=>job.current?.cancel(),[]);
   function speak(text, done, failed, rateOverride, onStarted, previewFallback = false) {
     if (Array.isArray(text)) {
@@ -53,65 +47,33 @@ function useAudio() {
       const playNext = () => index >= parts.length ? done?.() : speak(parts[index++], playNext, failed, rateOverride, index === 1 ? onStarted : undefined, previewFallback);
       playNext(); return;
     }
-    const clip = (Object.hasOwn(audioIndex, text) && audioIndex[text]) ||
-      (Object.hasOwn(patternAudioIndex, text) && patternAudioIndex[text]);
     const task = {}, live = () => job.current === task;
     let started=false;const reportStart=()=>{if(!started){started=true;if(typeof onStarted==='function')onStarted();}};
-    const clearPlayer = () => {
-      const player = task.player; if (!player) return;
-      task.player = null; player.onended = player.onerror = player.onplaying = null;
-      try { player.pause(); player.removeAttribute('src'); player.load(); } catch {}
-    };
     task.cancel = () => {
       if (!live()) return;
       job.current = null;
       task.release();
-      clearTimeout(task.timeout);
-      clearPlayer();
-      task.stopAI?.();
       task.stopVoice?.();
     };
     task.release = startAudio(task.cancel); job.current = task; status('');
     const finish = () => { if (!live()) return; task.cancel(); done?.(); };
     const fail = () => { if (!live()) return; task.cancel(); status('অডিও চালানো যায়নি। আবার চেষ্টা করুন।'); failed?.(); };
-    const fallback = () => {
-      if (!live() || task.usingVoice) return;
-      task.usingVoice = true;
-      clearTimeout(task.timeout);
-      clearPlayer();
-      task.stopVoice = playBrowserVoice(text, rateOverride || speed, finish, fail, reportStart);
-    };
-    const custom = () => {
-      if (!live()) return;
-      if (!clip) return fallback();
-      task.timeout = setTimeout(fallback, 15000);
-      getPackedAudioUrl(clip).then(url => {
-        if (!live() || task.usingVoice) return;
-        clearTimeout(task.timeout);
-        const player = task.player = new Audio();
-        player.onended = () => { if (!task.usingVoice) finish(); }; player.onerror = fallback; player.src = url;
-        player.defaultPlaybackRate = player.playbackRate = rateOverride || speed; player.preservesPitch = true;
-        task.timeout = setTimeout(fallback, 15000);
-        player.onplaying = () => { clearTimeout(task.timeout); task.timeout=setTimeout(fallback,Math.max(60000,String(text).split(/\s+/).length*1800)); reportStart(); };
-        player.play()?.catch(fallback);
-      }).catch(fallback);
-    };
-    if (previewFallback) return fallback();
-    task.stopAI=playAIVoice(text,rateOverride||speed,finish,custom,reportStart);
+    // All lesson sentences and chunks use the enhanced browser/Android voice.
+    task.stopVoice = playBrowserVoice(text, rateOverride || speed, finish, fail, reportStart);
 
   }
   const settings = (
     <details className="ls3-settings">
       <summary><span className="ls-sound-icon"><Volume2 size={19} /></span><strong>কণ্ঠ ও গতি</strong><span className="ls-audio-current">অটো ভয়েস · {speed + '×'}</span><ChevronDown size={17} className="ls-sound-arrow" /></summary>
       <div className="ls-audio-options">
-        <div className="ls-voice-choice" style={{gridColumn:'1/-1', minWidth:0, overflowWrap:'anywhere'}}><b>AI ভয়েস → কাস্টম ভয়েস → ডিভাইস ভয়েস</b><span role="status">{aiVoice.phase==='ready'?'AI ভয়েস প্রস্তুত':aiVoice.phase==='loaded'?'AI মডেল প্রস্তুত · অডিও পরীক্ষা বাকি':aiVoice.phase==='loading'?'AI ভয়েস প্রস্তুত হচ্ছে'+(aiVoice.progress==null?'':' · '+aiVoice.progress+'%'):aiVoice.phase==='error'?'AI ভয়েস পাওয়া যায়নি · বিকল্প ভয়েস চালু':'প্রথম অডিওতে AI ভয়েস প্রস্তুত হবে'}</span><button className="ls-preview" type="button" disabled={aiVoice.phase==='loading'||aiVoice.phase==='ready'} onClick={()=>prepareAIVoice(true).catch(()=>{})}>AI ভয়েস প্রস্তুত / আবার চেষ্টা</button></div>
+        <div className="ls-voice-choice" style={{gridColumn:'1/-1', minWidth:0, overflowWrap:'anywhere'}}><b>উন্নত ব্রাউজার / Android ইংরেজি ভয়েস</b><span role="status">ডিভাইসের উপলব্ধ উন্নত ইংরেজি কণ্ঠ ব্যবহার হবে।</span></div>
         <label>অডিওর গতি<select aria-label="গতি" className="ls-select" value={speed} onChange={e => { const next=Number(e.target.value); if(job.current?.player)job.current.player.playbackRate=next; rate(next); }}>
           {[0.65,0.8,0.85,0.9,1,1.1].map(x=><option key={x} value={x}>{x}×</option>)}
         </select></label>
         <button className="ls-preview" type="button" onClick={() => speak('Welcome to LexSpeak. Let us begin.')}><Play size={15} fill="currentColor"/> শুনে দেখুন</button>
         <button className="ls-preview" type="button" style={{gridColumn:'1/-1',whiteSpace:'normal',minHeight:44,height:'auto',padding:'8px 12px'}} onClick={() => speak('Welcome to LexSpeak. Practice a little every day.', undefined, undefined, undefined, undefined, true)}><Volume2 size={16}/> ডিভাইস কণ্ঠ শুনুন</button>
         <small className="col-span-full" style={{lineHeight:1.65,overflowWrap:'anywhere'}}>
-          AI মডেল প্রস্তুত না হলে বা অডিও ব্যর্থ হলে সংরক্ষিত কাস্টম অডিও, সেটিও ব্যর্থ হলে ডিভাইসের ইংরেজি কণ্ঠ স্বয়ংক্রিয়ভাবে চলবে। প্রথমবার AI ভয়েসের মডেল ডাউনলোড হতে সময় লাগতে পারে; ততক্ষণ বিকল্প ভয়েস ব্যবহার করা যাবে।
+          সব বাক্য ও চাংকের জন্য প্রথমে উন্নত ব্রাউজার / Android ইংরেজি ভয়েস ব্যবহার হবে। ডিভাইসের উপলব্ধ কণ্ঠের মান ও নাম ব্রাউজারভেদে আলাদা হতে পারে।
         </small>
         <div className="col-span-full" style={{minWidth:0,overflowWrap:'anywhere',borderTop:'1px solid currentColor',paddingTop:10,fontSize:'0.88rem',lineHeight:1.65}}>
           <b>ডিভাইসের ভয়েস পরিবর্তন করবেন যেভাবে</b>
