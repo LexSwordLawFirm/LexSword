@@ -22,6 +22,17 @@ async function readPack(filename) {
   return promise;
 }
 
+// Warm the compressed pack in the background when a lesson card mounts.
+// This avoids making the learner wait through the first large gzip/JSON decode
+// after pressing Play; the individual MP3 object URL is still created on demand.
+export async function preparePackedAudio(clipKey) {
+  if (!clipKey) return false;
+  const filename = packMap[clipKey];
+  if (!filename) return false;
+  await readPack(filename);
+  return true;
+}
+
 export async function getPackedAudioUrl(clipKey) {
   if (!clipKey) throw new Error('Audio reference missing');
   if (objectUrls.has(clipKey)) {

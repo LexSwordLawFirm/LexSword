@@ -1,7 +1,7 @@
 // Native browser speech only. No external service integration.
 // Callers own the shared audio session and must call the returned cancellation
 // function before another model, playback or microphone session begins.
-export function playBrowserVoice(text, rate, done, failed) {
+export function playBrowserVoice(text, rate, done, failed, onStarted) {
   const value = String(text ?? '').trim();
   const synth = typeof window !== 'undefined' ? window.speechSynthesis : null;
   const Utterance = typeof window !== 'undefined' ? window.SpeechSynthesisUtterance : null;
@@ -40,6 +40,7 @@ export function playBrowserVoice(text, rate, done, failed) {
     timer = setTimeout(() => settle(false, true, true), 20000);
     utterance.onstart = () => {
       if (ended) return;
+      onStarted?.();
       clearTimeout(timer);
       const words = value.split(/\s+/).length;
       timer = setTimeout(() => settle(false, true, true), Math.max(45000, words * 1400 / utterance.rate + 15000));

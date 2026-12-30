@@ -42,12 +42,12 @@ function useAudio() {
   const [speed, rate] = useState(0.9), [audioNotice, status] = useState('');
   const job = useRef();
   useEffect(() => () => job.current?.cancel(), []);
-  function speak(text, done, failed, rateOverride) {
+  function speak(text, done, failed, rateOverride, onStarted) {
     if (Array.isArray(text)) {
       const parts = text.map((part) => String(part || '').trim()).filter(Boolean);
       if (!parts.length) { failed?.(); return; }
       let index = 0;
-      const playNext = () => index >= parts.length ? done?.() : speak(parts[index++], playNext, failed, rateOverride);
+      const playNext = () => index >= parts.length ? done?.() : speak(parts[index++], playNext, failed, rateOverride, index === 1 ? onStarted : undefined);
       playNext(); return;
     }
     const clip = (Object.hasOwn(audioIndex, text) && audioIndex[text]) ||
@@ -74,7 +74,7 @@ function useAudio() {
       task.usingVoice = true;
       clearTimeout(task.timeout);
       clearPlayer();
-      task.stopVoice = playBrowserVoice(text, rateOverride || speed, finish, fail);
+      task.stopVoice = playBrowserVoice(text, rateOverride || speed, finish, fail, onStarted);
     };
     if (!clip) return fallback();
     task.timeout = setTimeout(fallback, 60000);
@@ -84,7 +84,7 @@ function useAudio() {
       const player = task.player = new Audio();
       player.onended = () => { if (!task.usingVoice) finish(); }; player.onerror = fallback; player.src = url;
       player.defaultPlaybackRate = player.playbackRate = rateOverride || speed; player.preservesPitch = true;
-      task.timeout = setTimeout(fallback, 60000); player.onplaying = () => clearTimeout(task.timeout);
+      task.timeout = setTimeout(fallback, 60000); player.onplaying = () => { clearTimeout(task.timeout); onStarted?.(); };
       player.play()?.catch(fallback);
     }).catch(fallback);
   }

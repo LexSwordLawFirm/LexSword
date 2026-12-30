@@ -8,6 +8,9 @@ import VoiceAnswer from './VoiceAnswer';
 import { audioEvidence } from './recording';
 import { englishSupabase as supabase } from '../englishSupabaseClient';
 import { patternKey } from './dailyMaterial';
+import { preparePackedAudio } from './audioPack';
+import audioIndex from './audioIndex.json';
+import patternAudioIndex from './patternAudioIndex.json';
 import SituationPatternLesson from './SituationPatternLesson';
 import './dailyPatternPractice.css';
 
@@ -36,31 +39,34 @@ export function PatternHear({text,speak}) {
 }
 
 function VerifiedExample({row,speak,day,itemKey,onSentenceHeard,children}) {
-  const [stage,setStage]=useState(0),[busy,setBusy]=useState(false),[error,setError]=useState('');
+  const [stage,setStage]=useState(0),[busy,setBusy]=useState(false),[playState,setPlayState]=useState(''),[error,setError]=useState('');
   const [counts,setCounts]=useState({completed:0,total:0});
   const [loaded,setLoaded]=useState(false);
   React.useEffect(()=>{
     let live=true;
+    const clip=(Object.hasOwn(audioIndex,row.example)&&audioIndex[row.example])||(Object.hasOwn(patternAudioIndex,row.example)&&patternAudioIndex[row.example]);
+    if(clip)preparePackedAudio(clip).catch(()=>{});
     supabase.rpc('lexspeak_example_practice_v1',{p_scope:String(day),p_item:itemKey,p_action:null})
       .then(({data,error:err})=>{if(!live)return;if(err)throw err;setStage(Number(data?.stage)||0);setCounts({completed:Number(data?.completed)||0,total:Number(data?.total)||0});setLoaded(true);})
       .catch(err=>{if(live){setError(err?.message||'অনুশীলনের অবস্থা লোড হয়নি।');setLoaded(true);}});
     return ()=>{live=false;};
-  },[day,itemKey]);
+  },[day,itemKey,row.example]);
   const listen=()=>{
     if(busy||!loaded)return;
-    setBusy(true);setError('');
+    setBusy(true);setPlayState('loading');setError('');
     speak?.(row.example,async()=>{
+      setPlayState('saving');
       try{
         // One completed playback fulfils the original core-row listening too,
         // when this exact sentence is also a required lesson row.
         onSentenceHeard?.();
-        if(stage>=1)return;
+        if(stage>=1){setPlayState('');return;}
         const {data,error:err}=await supabase.rpc('lexspeak_example_practice_v1',{p_scope:String(day),p_item:itemKey,p_action:{heard:true}});
         if(err)throw err;
-        setStage(Number(data?.stage)||1);setCounts({completed:Number(data?.completed)||0,total:Number(data?.total)||0});
-      }catch(e){setError(e?.message||'শোনা সম্পন্ন সেভ হয়নি। আবার শুনুন।');}
+        setStage(Number(data?.stage)||1);setCounts({completed:Number(data?.completed)||0,total:Number(data?.total)||0});setPlayState('');
+      }catch(e){setError(e?.message||'শোনা সম্পন্ন সেভ হয়নি। আবার শুনুন।');setPlayState('');}
       finally{setBusy(false);}
-    },()=>{setError('অডিও শেষ পর্যন্ত চালানো যায়নি। আবার চেষ্টা করুন।');setBusy(false);},undefined,true);
+    },()=>{setError('অডিও শেষ পর্যন্ত চালানো যায়নি। আবার চেষ্টা করুন।');setPlayState('');setBusy(false);},undefined,()=>setPlayState('playing'));
   };
   const saveRecording=async clip=>{
     if(busy)return;
@@ -79,7 +85,7 @@ function VerifiedExample({row,speak,day,itemKey,onSentenceHeard,children}) {
     <div className="dpp-example-copy"><strong lang="en">{row.example}</strong><p>{row.translationBn}</p>{row.situation&&<small className="dpp-situation">পরিস্থিতি: {row.situation}</small>}{children}</div>
     <div className="dpp-verified-actions">
       <button type="button" className="ls-secondary" onClick={listen} disabled={!loaded||busy}>
-        <Volume2 size={16}/>{busy?'অডিও চলছে…':stage>=1?'✓ শুনেছেন · আবার শুনুন':'প্রথমে সম্পূর্ণ শুনুন'}
+        <Volume2 size={16}/>{busy?(playState==='loading'?'অডিও লোড হচ্ছে…':playState==='playing'?'অডিও চলছে…':'শোনা সংরক্ষণ হচ্ছে…'):stage>=1?'✓ শুনেছেন · আবার শুনুন':'প্রথমে সম্পূর্ণ শুনুন'}
       </button>
       {stage>=1&&stage<2&&<div className="dpp-record-step"><p>এবার বাক্যটি নিজে বলুন, রেকর্ডটি সংরক্ষণ করুন এবং নিজের রেকর্ড সম্পূর্ণ শুনুন।</p>
         <fieldset disabled={busy}><VoiceAnswer key={itemKey} recordOnly value={{}} onChange={()=>{}} onRecordStart={()=>setError('')} minPlaybackRatio={0.995} maxRecordSeconds={30} onReviewed={saveRecording}/></fieldset>
