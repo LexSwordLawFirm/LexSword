@@ -377,7 +377,7 @@ function Academy({ user, onBack }) {
           : await supabase.rpc('lexspeak_v3', { p_op, p });
     if (error) {
       const reason = error.message;
-      if (roleplay && /lexspeak_roleplay_submit_v1|schema cache/i.test(reason)) throw new Error('রোল-প্লে সম্পন্ন করার জন্য SQL ০১ ও ০২ চালিয়ে আবার সেভ করুন।');
+      if (roleplay && /lexspeak_roleplay_submit_v1|schema cache/i.test(reason)) throw new Error('রোল-প্লে সম্পন্ন করার জন্য আগের SQL ০১–০২ এবং নতুন SQL ০৪ চালিয়ে আবার সেভ করুন।');
       if (/Chunk vocabulary pending|Chunk introduction pending/i.test(reason))
         throw new Error('এই ধাপের সম্পূর্ণ চাংক পরীক্ষা আগে শেষ করুন।');
       if (/Flashcards pending/i.test(reason))

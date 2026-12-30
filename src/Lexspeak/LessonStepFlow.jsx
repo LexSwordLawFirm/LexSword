@@ -473,7 +473,7 @@ export default function LessonStepFlow({
         navigate(res.n);
       }
     } catch (err) {
-      notify(/Role-play pending|Speaking partner pending/i.test(err.message)?'রোল-প্লে সার্ভারে সম্পন্ন হয়নি। দুই ভূমিকা ও সম্পূর্ণ রেকর্ড সেভ করুন; প্রয়োজনে রোল-প্লের SQL আপডেট পরীক্ষা করুন।':/Scientific practice pending/i.test(err.message)?'নতুন বৈজ্ঞানিক চর্চাটি সার্ভারে সম্পন্ন হয়নি। নিচের চর্চা আবার লোড করে সেভ করুন।':err.message);
+      notify(/Role-play pending|Speaking partner pending/i.test(err.message)?'রোল-প্লে সার্ভারে সম্পন্ন হয়নি। A → B তিনটি চক্রের প্রতিটি কথোপকথন শুনে সেভ করুন; প্রয়োজনে রোল-প্লের SQL আপডেট পরীক্ষা করুন।':/Scientific practice pending/i.test(err.message)?'নতুন বৈজ্ঞানিক চর্চাটি সার্ভারে সম্পন্ন হয়নি। নিচের চর্চা আবার লোড করে সেভ করুন।':err.message);
     } finally {
       wait(false);
     }
@@ -690,7 +690,7 @@ export default function LessonStepFlow({
       body:<ScientificPractice key={uid+':'+scope+':scientific:'+step} {...{day,step,uid,speak}} onStatus={setScientificGate}/>});
   }
   if(rolePlayRequired){
-    checks.push({id:'roleplay',title:'প্রথম পাঠের রোল-প্লে',done:rolePlayReady,detail:rolePlayReady?'সার্ভারে চর্চা সেভ হয়েছে।':'A ও B দুই ভূমিকা এবং সম্পূর্ণ সংলাপ রেকর্ড করে শুনুন।',go:jump(rolePlayAnchor)});
+    checks.push({id:'roleplay',title:'প্রথম পাঠের রোল-প্লে',done:rolePlayReady,detail:rolePlayReady?'সার্ভারে চর্চা সেভ হয়েছে।':'A → B তিনটি চক্র: ছয়টি কথোপকথন রেকর্ড ও সম্পূর্ণ শুনে সেভ করুন।',go:jump(rolePlayAnchor)});
     stages.push({id:'roleplay',title:'প্রথম পাঠের রোল-প্লে',done:rolePlayReady,ref:rolePlayAnchor,body:<DailyRolePlay key={uid+':'+scope+':roleplay'} {...{day,uid,speed}} onStatus={setRolePlayGate}/>});
   }
   const sealEarlier=scientificRequired&&!scientificReady&&step!==1&&stages.filter(item=>item.id!=='scientific'&&item.id!=='roleplay').every(item=>item.done);

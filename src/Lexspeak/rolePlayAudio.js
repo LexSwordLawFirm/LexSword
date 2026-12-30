@@ -10,7 +10,7 @@ export function prepareRolePlayAudio(day){
    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
    let buffer;
    try{
-     const path=(import.meta.env?.BASE_URL||'/')+'lexspeak/roleplay/voice-'+String(group).padStart(2,'0')+'.bin';
+     const path=(import.meta.env?.BASE_URL||'/')+'lexspeak/roleplay/voice-'+String(group).padStart(2,'0')+'.bin?v=3';
      const res=await fetch(path,{signal:controller.signal});
      if(!res.ok)throw Error('Custom voice unavailable');
      buffer=await res.arrayBuffer();
@@ -34,7 +34,7 @@ export function prepareRolePlayAudio(day){
 
 // This audio owns a single cancellable session, including the background
 // model attempt and the prerecorded clip. No late callback can advance a turn.
-export function playRolePlayLine({day,index,text,speed=.9,done,failed,interrupted,onSource}){
+export function playRolePlayLine({day,index,text,speed=.9,done,failed,interrupted,onSource,onClip,preparedBlob,audioElement,managedSession=false,fast=false}){
  let live=true,release,stopAI,stopDevice,player,url,timer,generation=0;
  function clear(){
    clearTimeout(timer);
@@ -45,30 +45,30 @@ export function playRolePlayLine({day,index,text,speed=.9,done,failed,interrupte
  }
  function finish(callback){if(!live)return;live=false;generation++;release?.();clear();callback?.();}
  const cancel=()=>finish(interrupted);
- release=startAudio(cancel);
+ if(!managedSession)release=startAudio(cancel);
  function device(){
    if(!live)return;generation++;clear();onSource?.('ডিভাইস ভয়েস');
-   stopDevice=playBrowserVoice(text,speed,()=>finish(done),()=>finish(failed));
+   stopDevice=playBrowserVoice(text,speed,()=>finish(()=>{onClip?.({device:true,text,rate:speed,source:'device'});done?.();}),()=>finish(failed));
  }
  function custom(){
    if(!live)return;
    const token=++generation;clear();onSource?.('কাস্টম ভয়েস');
    const valid=()=>live&&generation===token;
    const reject=()=>{if(valid())device();};
-   timer=setTimeout(reject,15000);
+   timer=setTimeout(reject,fast?1800:15000);
    prepareRolePlayAudio(day).then(lookup=>{
      if(!valid())return;
      const blob=lookup(day+':'+index);
-     url=URL.createObjectURL(blob);player=new Audio(url);
+     url=URL.createObjectURL(blob);player=audioElement||new Audio();player.src=url;
      player.defaultPlaybackRate=player.playbackRate=speed;player.preservesPitch=true;
      player.onerror=reject;
      let started=false;
      player.onplaying=()=>{if(!valid()||started)return;started=true;clearTimeout(timer);timer=setTimeout(reject,Math.max(30000,text.split(/\s+/).length*1800+10000));};
-     player.onended=()=>{if(valid())started?finish(done):reject();};
+     player.onended=()=>{if(valid())started?finish(()=>{onClip?.({blob,rate:speed,source:'custom'});done?.();}):reject();};
      player.play()?.catch(reject);
    }).catch(reject);
  }
  onSource?.('AI ভয়েস');
- stopAI=playAIVoice(text,speed,()=>finish(done),custom,undefined,index%2?'female':'male');
+ stopAI=playAIVoice(text,speed,()=>finish(done),custom,undefined,index%2?'female':'male',{preparedBlob,audioElement,maxStartMs:fast?800:undefined,onClip:blob=>onClip?.({blob,rate:1,source:'AI'})});
  return cancel;
 }
