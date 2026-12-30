@@ -174,3 +174,30 @@
  .lxchat-modal .lxchat-topic-actions{grid-template-columns:1fr 1fr;}
  .lxchat-modal .lxchat-topic-actions button.lxchat-clear{grid-column:1/-1;}
 }
+
+
+/* v2.2 — make the topic picker a real scroll region on short mobile screens */
+.lxchat-modal>.lxchat{display:flex;flex-direction:column;min-height:0;overflow:hidden;}
+.lxchat-modal .lxchat-setup{flex:0 0 auto;max-height:min(34vh,250px);overflow-y:auto;overscroll-behavior:contain;}
+.lxchat-modal .lxchat-welcome{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;align-content:start;padding-bottom:max(28px,env(safe-area-inset-bottom));}
+.lxchat-modal .lxchat-welcome-title{width:100%;}
+.lxchat-modal .lxchat-choice-section{width:100%;}
+.lxchat-modal .lxchat-scenario-grid button{min-height:52px;white-space:normal;overflow-wrap:anywhere;}
+.lxchat-modal .lxchat-setup-actions .lxchat-primary{min-height:44px;padding:10px 16px;}
+.lxchat-modal .lxchat-setup{scrollbar-width:thin;scrollbar-color:#46616b transparent;}
+.lxchat-modal .lxchat-welcome{scrollbar-width:thin;scrollbar-color:#46616b transparent;}
+@media(max-width:640px){
+ .lxchat-modal>.lxchat{height:calc(100dvh - 50px - env(safe-area-inset-top) - env(safe-area-inset-bottom));}
+ .lxchat-modal .lxchat-setup{margin:8px 10px 0;max-height:30dvh;padding:11px;}
+ .lxchat-modal .lxchat-welcome{padding:16px 13px max(28px,env(safe-area-inset-bottom));gap:17px;}
+ .lxchat-modal .lxchat-welcome-title h4{font-size:22px;}
+ .lxchat-modal .lxchat-scenario-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+ .lxchat-modal .lxchat-scenario-grid button{min-height:50px;padding:10px;font-size:12px;line-height:1.35;}
+}
+@media(max-height:700px){
+ .lxchat-modal .lxchat-head{padding-top:9px;padding-bottom:9px;}
+ .lxchat-modal .lxchat-progress{padding-top:7px;padding-bottom:7px;}
+ .lxchat-modal .lxchat-welcome{gap:13px;padding-top:13px;}
+ .lxchat-modal .lxchat-welcome-title p{margin-top:5px;}
+ .lxchat-modal .lxchat-setup{max-height:25dvh;}
+}

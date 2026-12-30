@@ -52,27 +52,31 @@ export async function enableConversation(progress,signal){
     }
    }catch(e){session?.destroy?.();check(sig);}
   }
-  // Prefer WebGPU when available. Android browsers without a usable adapter use CPU/WASM.
-  const adapter=globalThis.navigator?.gpu?await deadline(navigator.gpu.requestAdapter(),8000,sig):null;
-  if(!adapter)return enableCpuEngine(progress,sig);
-  const lib=await import('@mlc-ai/web-llm');check(sig);
-  const list=lib.prebuiltAppConfig.model_list;
-  const compatible=adapter.features.has('shader-f16');
-  const ids=compatible?['Qwen2.5-1.5B-Instruct-q4f16_1-MLC','Qwen2.5-0.5B-Instruct-q4f16_1-MLC']:['Qwen2.5-1.5B-Instruct-q4f32_1-MLC','Qwen2.5-0.5B-Instruct-q4f32_1-MLC'];
-  const candidates=ids.filter(x=>list.some(m=>m.model_id===x));if(!candidates.length)throw Error('Unsupported device');
-  for(const id of candidates){
-   check(sig);
-   const worker=new Worker(new URL('./lexSwordChatWorker.js',import.meta.url),{type:'module'});
-   const model=new lib.WebWorkerMLCEngine(worker,{initProgressCallback:r=>{if(!sig.aborted&&Number.isFinite(r.progress))progress(Math.round(r.progress*100));}});
-   const cancel=()=>worker.terminate();sig.addEventListener('abort',cancel,{once:true});
-   let onError;
+  // Prefer WebGPU, but any adapter/worker/model failure falls back to CPU/WASM.
+  let adapter=null;
+  try{if(globalThis.navigator?.gpu)adapter=await deadline(navigator.gpu.requestAdapter(),8000,sig);}catch(e){check(sig);}
+  if(adapter){
    try{
-    const workerError=new Promise((_,reject)=>{onError=()=>reject(Error('Worker did not start'));worker.addEventListener('error',onError,{once:true});});
-    await deadline(Promise.race([model.reload(id),workerError]),180000,sig,cancel);check(sig);
-    engine={prompt:async(messages,signal)=>{const stop=()=>model.interruptGenerate();signal?.addEventListener('abort',stop,{once:true});try{check(signal);return (await model.chat.completions.create({messages,max_tokens:160,temperature:.55})).choices[0]?.message?.content;}finally{signal?.removeEventListener('abort',stop);}},close:()=>worker.terminate()};
-    return true;
-   }catch(e){worker.terminate();check(sig);}
-   finally{worker.removeEventListener('error',onError);sig.removeEventListener('abort',cancel);}
+    const lib=await import('@mlc-ai/web-llm');check(sig);
+    const list=lib.prebuiltAppConfig.model_list;
+    const compatible=adapter.features.has('shader-f16');
+    const ids=compatible?['Qwen2.5-1.5B-Instruct-q4f16_1-MLC','Qwen2.5-0.5B-Instruct-q4f16_1-MLC']:['Qwen2.5-1.5B-Instruct-q4f32_1-MLC','Qwen2.5-0.5B-Instruct-q4f32_1-MLC'];
+    const candidates=ids.filter(x=>list.some(m=>m.model_id===x));
+    for(const id of candidates){
+     check(sig);
+     const worker=new Worker(new URL('./lexSwordChatWorker.js',import.meta.url),{type:'module'});
+     const model=new lib.WebWorkerMLCEngine(worker,{initProgressCallback:r=>{if(!sig.aborted&&Number.isFinite(r.progress))progress(Math.round(r.progress*100));}});
+     const cancel=()=>worker.terminate();sig.addEventListener('abort',cancel,{once:true});
+     let onError;
+     try{
+      const workerError=new Promise((_,reject)=>{onError=()=>reject(Error('Worker did not start'));worker.addEventListener('error',onError,{once:true});});
+      await deadline(Promise.race([model.reload(id),workerError]),180000,sig,cancel);check(sig);
+      engine={prompt:async(messages,signal)=>{const stop=()=>model.interruptGenerate();signal?.addEventListener('abort',stop,{once:true});try{check(signal);return (await model.chat.completions.create({messages,max_tokens:160,temperature:.55})).choices[0]?.message?.content;}finally{signal?.removeEventListener('abort',stop);}},close:()=>worker.terminate()};
+      return true;
+     }catch(e){worker.terminate();check(sig);}
+     finally{worker.removeEventListener('error',onError);sig.removeEventListener('abort',cancel);}
+    }
+   }catch(e){check(sig);}
   }
   return enableCpuEngine(progress,sig);
  })();
@@ -114,7 +118,7 @@ export async function converse({mode,history,reply,day,lesson,patterns,scenario=
  const messages=[{role:'system',content:instruction+'\nLevel: '+level.name+'; topic mode: '+mode+'; scenario: '+scenario+'\nReading context: '+JSON.stringify(context)},...history.slice(-6).map(m=>({role:m.role==='user'?'user':'assistant',content:safe(m.text,350)})),{role:'user',content:reply}];
  const ctl=new AbortController(),abort=()=>ctl.abort();signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)ctl.abort();
  try{
-  const raw=await deadline(engine.prompt(messages,ctl.signal),30000,ctl.signal,()=>ctl.abort());check(ctl.signal);
+  const raw=await deadline(engine.prompt(messages,ctl.signal),150000,ctl.signal,()=>ctl.abort());check(ctl.signal);
   const match=String(raw).match(/\{[\s\S]*\}/);if(!match){const plain=safe(raw,650);return plain&&!/[{}]/.test(plain)?{answer:plain,correction:'',tip:''}:null;}
   const json=JSON.parse(match[0]),answer=safe(json.answer,650);
   if(!answer)return null;
