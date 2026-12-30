@@ -3211,33 +3211,90 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      if(session) checkRole(session.user.id);
-    });
+    let alive = true;
+    let activeUid = null;
+    let resolved = false;
+    let cachedRole = null;
+    let pending = false;
+    let generation = 0;
+    let timer;
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-      if(session) checkRole(session.user.id);
-      else { if (viewRef.current !== 'english' || _event === 'SIGNED_OUT') setView('home'); setUserRole(null); }
+    // Wait for the auth callback to finish before making another Supabase request.
+    const checkRole = async (uid, version, attempt = 0) => {
+      if (!alive || version !== generation) return;
+      let data, error;
+      try {
+        ({ data, error } = await supabase.from('profiles').select('role').eq('id', uid).maybeSingle());
+      } catch (err) {
+        error = err;
+      }
+      if (!alive || version !== generation) return;
+      if (error) {
+        // A temporary network/database failure is not a missing profile or a logout.
+        if (attempt < 2) {
+          timer = setTimeout(() => checkRole(uid, version, attempt + 1), 1000 * (attempt + 1));
+        } else {
+          pending = false;
+          setLoading(false);
+        }
+        return;
+      }
+      pending = false;
+      resolved = true;
+      cachedRole = data ? data.role : 'learner';
+      setUserRole(cachedRole);
+      if (viewRef.current !== 'english') setView(data ? 'dashboard' : 'english');
+      setLoading(false);
+    };
+
+    // INITIAL_SESSION provides the initial value; avoid racing it with getSession().
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (!alive) return;
+      setSession(nextSession);
+      const uid = nextSession?.user?.id || null;
+      if (!uid) {
+        generation++;
+        clearTimeout(timer);
+        activeUid = null;
+        resolved = false;
+        cachedRole = null;
+        pending = false;
+        setUserRole(null);
+        setLoading(false);
+        // LexSpeak has its own auth storage/client; a portal logout must never close it.
+        if (viewRef.current === 'dashboard') setView('home');
+        return;
+      }
+      if (uid !== activeUid) {
+        generation++;
+        clearTimeout(timer);
+        activeUid = uid;
+        resolved = false;
+        cachedRole = null;
+        pending = false;
+        setUserRole(null);
+      }
+      // TOKEN_REFRESHED and repeated SIGNED_IN events are normal. Do not reroute.
+      if (resolved) {
+        if (_event === 'SIGNED_IN' && viewRef.current === 'login') {
+          setView(cachedRole === 'learner' ? 'english' : 'dashboard');
+          setLoading(false);
+        }
+        return;
+      }
+      if (pending) return;
+      pending = true;
+      const version = generation;
+      timer = setTimeout(() => checkRole(uid, version), 0);
     });
-    return () => subscription.unsubscribe();
+    return () => {
+      alive = false;
+      generation++;
+      clearTimeout(timer);
+      subscription.unsubscribe();
+    };
   }, []);
   
-  const checkRole = async (uid) => {
-    const { data, error } = await supabase.from('profiles').select('role').eq('id', uid).single();
-    if (data) {
-      setUserRole(data.role);
-      if (viewRef.current !== 'english') setView('dashboard');
-      setLoading(false);
-    } else {
-      // Academy-only accounts use the same Supabase Auth session but do not need a LexSword case profile.
-      setUserRole('learner');
-      setView('english');
-      setLoading(false);
-    }
-  };
-
   const handleLogin = async (e) => {
     e.preventDefault();
     setLoading(true);
@@ -3250,7 +3307,7 @@ export default function App() {
     }
   };
   
-  if (view === 'english') return <EnglishSpeaking onBack={() => setView(session && userRole !== 'learner' ? 'dashboard' : 'home')} session={session} />;
+  if (view === 'english') return <EnglishSpeaking onBack={() => setView(session && userRole && userRole !== 'learner' ? 'dashboard' : 'home')} session={session} />;
   if (view === 'home') return <PublicHome onLoginClick={() => setView('login')} onEnglishClick={() => setView('english')} loading={loading} />;
   
   if (view === 'login') return (
@@ -3274,6 +3331,8 @@ export default function App() {
     </div>
   );
   
+  if (!session || !userRole) return <PublicHome onLoginClick={() => setView('login')} onEnglishClick={() => setView('english')} loading={loading} />;
+
   if (userRole === 'client') return (
     <ClientDashboard session={session} onLogout={() => supabase.auth.signOut()} />
   );
