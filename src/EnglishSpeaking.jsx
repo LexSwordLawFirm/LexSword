@@ -11,7 +11,7 @@ import audioIndex from './Lexspeak/audioIndex.json';
 import patternAudioIndex from './Lexspeak/patternAudioIndex.json';
 import { getPackedAudioUrl } from './Lexspeak/audioPack';
 import { startAudio, stopAudio } from './Lexspeak/audioSession';
-import { playBrowserVoice } from './Lexspeak/browserVoice';
+import { playBrowserVoice, getVoicePlan } from './Lexspeak/browserVoice';
 import VoiceAnswer from './Lexspeak/VoiceAnswer';
 import { useFluency } from './Lexspeak/useFluency';
 import Admin from './Lexspeak/SpeakingAdmin';
@@ -41,13 +41,25 @@ const bn = (n) => n.toLocaleString('bn-BD');
 function useAudio() {
   const [speed, rate] = useState(0.9), [audioNotice, status] = useState('');
   const job = useRef();
-  useEffect(() => () => job.current?.cancel(), []);
-  function speak(text, done, failed, rateOverride, onStarted) {
+  const [voicePlan, setVoicePlan] = useState(() => getVoicePlan(typeof window !== 'undefined' ? window.speechSynthesis : null));
+  useEffect(() => {
+    const synth = window.speechSynthesis;
+    const update = () => setVoicePlan(getVoicePlan(synth));
+    update();
+    synth?.addEventListener?.('voiceschanged', update);
+    window.addEventListener('focus', update);
+    return () => {
+      synth?.removeEventListener?.('voiceschanged', update);
+      window.removeEventListener('focus', update);
+      job.current?.cancel();
+    };
+  }, []);
+  function speak(text, done, failed, rateOverride, onStarted, previewFallback = false) {
     if (Array.isArray(text)) {
       const parts = text.map((part) => String(part || '').trim()).filter(Boolean);
       if (!parts.length) { failed?.(); return; }
       let index = 0;
-      const playNext = () => index >= parts.length ? done?.() : speak(parts[index++], playNext, failed, rateOverride, index === 1 ? onStarted : undefined);
+      const playNext = () => index >= parts.length ? done?.() : speak(parts[index++], playNext, failed, rateOverride, index === 1 ? onStarted : undefined, previewFallback);
       playNext(); return;
     }
     const clip = (Object.hasOwn(audioIndex, text) && audioIndex[text]) ||
@@ -76,7 +88,7 @@ function useAudio() {
       clearPlayer();
       task.stopVoice = playBrowserVoice(text, rateOverride || speed, finish, fail, onStarted);
     };
-    if (!clip) return fallback();
+    if (previewFallback || !clip) return fallback();
     task.timeout = setTimeout(fallback, 60000);
     getPackedAudioUrl(clip).then(url => {
       if (!live() || task.usingVoice) return;
@@ -84,20 +96,34 @@ function useAudio() {
       const player = task.player = new Audio();
       player.onended = () => { if (!task.usingVoice) finish(); }; player.onerror = fallback; player.src = url;
       player.defaultPlaybackRate = player.playbackRate = rateOverride || speed; player.preservesPitch = true;
-      task.timeout = setTimeout(fallback, 60000); player.onplaying = () => { clearTimeout(task.timeout); onStarted?.(); };
+      task.timeout = setTimeout(fallback, 60000); player.onplaying = () => { clearTimeout(task.timeout); if (typeof onStarted === 'function') onStarted(); };
       player.play()?.catch(fallback);
     }).catch(fallback);
   }
   const settings = (
     <details className="ls3-settings">
-      <summary><span className="ls-sound-icon"><Volume2 size={19} /></span><strong>কণ্ঠ ও গতি</strong><span className="ls-audio-current">LexSpeak Voice · {speed}×</span><ChevronDown size={17} className="ls-sound-arrow" /></summary>
+      <summary><span className="ls-sound-icon"><Volume2 size={19} /></span><strong>কণ্ঠ ও গতি</strong><span className="ls-audio-current">অটো ভয়েস · {voicePlan.chrome ? '০.৮×' : speed + '×'}</span><ChevronDown size={17} className="ls-sound-arrow" /></summary>
       <div className="ls-audio-options">
-        <div className="ls-voice-choice"><b>কণ্ঠ</b><span>LexSpeak English Voice</span></div>
-        <label>গতি<select aria-label="গতি" className="ls-select" value={speed} onChange={e => { const next=Number(e.target.value); if(job.current?.player)job.current.player.playbackRate=next; rate(next); }}>
+        <div className="ls-voice-choice" style={{gridColumn:'1/-1', minWidth:0, overflowWrap:'anywhere'}}><b>কাস্টম ভয়েস প্রথমে</b><span>{voicePlan.chrome && voicePlan.google ? 'Google English · ' + voicePlan.google.name : 'ডিভাইসের ইংরেজি ভয়েস · ' + (voicePlan.preferred?.name || 'Auto')}</span></div>
+        <label>{voicePlan.chrome ? 'কাস্টম অডিওর গতি' : 'অডিওর গতি'}<select aria-label="গতি" className="ls-select" value={speed} onChange={e => { const next=Number(e.target.value); if(job.current?.player)job.current.player.playbackRate=next; rate(next); }}>
           {[0.65,0.8,0.9,1,1.1].map(x=><option key={x} value={x}>{x}×</option>)}
         </select></label>
         <button className="ls-preview" type="button" onClick={() => speak('Welcome to LexSpeak. Let us begin.')}><Play size={15} fill="currentColor"/> শুনে দেখুন</button>
-        <small className="col-span-full text-slate-600">শুনে অনুশীলনের জন্য আপনার সুবিধামতো অডিওর গতি বেছে নিন।</small>
+        <button className="ls-preview" type="button" style={{gridColumn:'1/-1',whiteSpace:'normal',minHeight:44,height:'auto',padding:'8px 12px'}} onClick={() => speak('Welcome to LexSpeak. Practice a little every day.', undefined, undefined, undefined, undefined, true)}><Volume2 size={16}/> বিকল্প কণ্ঠ শুনুন</button>
+        <small className="col-span-full" style={{lineHeight:1.65,overflowWrap:'anywhere'}}>
+          {voicePlan.chrome ? 'কাস্টম অডিও না থাকলে উপলব্ধ Google ইংরেজি ভয়েস, না পাওয়া গেলে ডিভাইস ভয়েস ০.৮× গতিতে চলবে।' : 'কাস্টম অডিও না থাকলে ডিভাইস বা ব্রাউজারের ডিফল্ট ইংরেজি ভয়েস চলবে।'}
+        </small>
+        <div className="col-span-full" style={{minWidth:0,overflowWrap:'anywhere',borderTop:'1px solid currentColor',paddingTop:10,fontSize:'0.88rem',lineHeight:1.65}}>
+          <b>ডিভাইসের ভয়েস পরিবর্তন করবেন যেভাবে</b>
+          <ul style={{paddingInlineStart:'1.2em',margin:'8px 0',display:'grid',gap:7}}>
+            <li><b>Android:</b> Settings → Accessibility → Text-to-speech output → Preferred engine / Language → English। ইঞ্জিনের Settings থেকে উপলব্ধ ভয়েস শুনে বেছে নিন।</li>
+            <li><b>Windows:</b> Settings → Time &amp; language → Speech → Voices → English voice। প্রয়োজনে English voice data যোগ করুন।</li>
+            <li><b>iPhone / iPad:</b> Settings → Accessibility → Read &amp; Speak (পুরোনো সংস্করণে Spoken Content) → Voices → English।</li>
+            <li><b>Mac:</b> System Settings → Accessibility → Read &amp; Speak (বা Spoken Content) → System voice → English।</li>
+          </ul>
+          ভয়েস বদলে ব্রাউজার বন্ধ করে আবার খুলুন এবং বিকল্প কণ্ঠ শুনে দেখুন। ডিভাইসের সব ভয়েস সব ব্রাউজারে পাওয়া যায় না।
+          {voicePlan.chrome && <p style={{marginTop:6}}>Chrome-এর Reading Mode-এর সব Natural Voice ওয়েবসাইটে পাওয়া নাও যেতে পারে।</p>}
+        </div>
       </div>
     </details>
   );
