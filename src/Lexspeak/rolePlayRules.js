@@ -18,6 +18,8 @@ export function turnWindowMs(line,day=1,speed=.9){
 }
 export const turnWindow=(line,speed=.9,day=1)=>turnWindowMs(line,day,speed)/1000;
 export const turnMinimum=line=>Math.max(1,Math.floor(roleWordCount(line)/4));
+// Minimum learner speaking window before silence detection may end a turn.
+export const minimumUtteranceMs=line=>Math.max(900,turnMinimum(line)*1000);
 export const minRoleSeconds=(lines,role)=>lines.reduce((sum,line,i)=>sum+(roleOf(i)===role?turnMinimum(line):0),0);
 export const fullMinimum=lines=>Math.max(5,Math.ceil(lines.reduce((sum,line)=>sum+roleWordCount(line),0)/3.6));
 export const fullMaximum=lines=>Math.max(60,fullMinimum(lines)*4+30);
