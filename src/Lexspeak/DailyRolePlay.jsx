@@ -5,6 +5,7 @@ import {startAudio,stopAudio} from './audioSession';
 import {playRolePlayLine,prepareRolePlayAudio} from './rolePlayAudio';
 import {suspendRolePlayAIVoice,whisperClip} from './voiceAI';
 import {createRoleVoiceSession} from './browserVoice';
+import {preloadRoleVoice} from './roleVoicePreload';
 import {roleOf,roleForRun,cycleForRun,turnWindowMs,minVoicedMs,createRoleTurnDetector,ROLE_SAMPLE_MS,REQUIRED_RUNS,REQUIRED_CYCLES} from './rolePlayRules';
 import {inspectRoleSegment,openRoleMic,primeRolePlayback,createRoleVoiceMonitor,recordRoleSegment,replayRoleConversation} from './rolePlayRecorder';
 import {GrammarField} from './GrammarField';
@@ -73,11 +74,12 @@ function RolePlay({day,uid,speed=.9,onStatus}){
  const [phase,setPhase]=useState('idle'),[index,setIndex]=useState(-1),[remaining,setRemaining]=useState(0),[source,setSource]=useState(''),[error,setError]=useState('');
  const [recording,setRecording]=useState(null),[listened,setListened]=useState(false),[saved,setSaved]=useState([]),[reviewIndex,setReviewIndex]=useState(-1),[reviewing,setReviewing]=useState(false),[reviewRole,setReviewRole]=useState(null);
  const [extra,setExtra]=useState(false),[extraCount,setExtraCount]=useState(0);
+ const [voicePrep,setVoicePrep]=useState(null),[voiceNotice,setVoiceNotice]=useState('');
  const [transcript,setTranscript]=useState(''),[transcribing,setTranscribing]=useState(false),[transcriptError,setTranscriptError]=useState('');
  const root=useRef(null),alive=useRef(false),taskRef=useRef(null),recRef=useRef(null),recordingRef=useRef(null),replay=useRef(null),rpcRef=useRef(null),timer=useRef(null),tick=useRef(null),vadTimer=useRef(null),finishRef=useRef(null),pending=useRef([]),confirmed=useRef(0),syncLock=useRef(false),pass=useRef(onStatus),transcriptionJob=useRef(0);
  pass.current=onStatus;
  const completed=Math.max(progress,local),ordinal=extra?extraCount+1:Math.min(REQUIRED_RUNS,completed+1);
- const expected=roleForRun(ordinal),running=['permission','learner','partner','checking','retry','partner-error','transition'].includes(phase);
+ const expected=roleForRun(ordinal),running=['preparing','permission','learner','partner','checking','retry','partner-error','transition'].includes(phase);
  const learner=(reviewing&&reviewRole)||recording?.role||taskRef.current?.role||expected;
  const active=running&&index>=0?roleOf(index):reviewing&&reviewIndex>=0?roleOf(reviewIndex):null;
  const done=progress===REQUIRED_RUNS,locallyDone=completed===REQUIRED_RUNS;
@@ -125,9 +127,9 @@ function RolePlay({day,uid,speed=.9,onStatus}){
  function clearTimers(){clearTimeout(timer.current);clearInterval(tick.current);clearInterval(vadTimer.current);timer.current=tick.current=vadTimer.current=null;finishRef.current=null;}
  function discardTask(render=true,message=''){
    const task=taskRef.current;taskRef.current=null;clearTimers();
-   task?.release?.();task?.cancelVoice?.();if(task?.audio){try{task.audio.pause();task.audio.removeAttribute('src');task.audio.load();}catch{}}recRef.current?.cancel();recRef.current=null;
+   task?.preloadAbort?.abort();task?.release?.();task?.cancelVoice?.();if(task?.audio){try{task.audio.pause();task.audio.removeAttribute('src');task.audio.load();}catch{}}recRef.current?.cancel();recRef.current=null;
    task?.monitor?.close();task?.stream?.getTracks().forEach(t=>t.stop());
-   if(render&&alive.current){setPhase('idle');setIndex(-1);setRemaining(0);setSource('');setError(message);}
+   if(render&&alive.current){setPhase('idle');setIndex(-1);setRemaining(0);setSource('');setVoicePrep(null);setError(message);}
  }
  function stopReview(){
    const cancel=replay.current;replay.current=null;cancel?.();
@@ -142,13 +144,38 @@ function RolePlay({day,uid,speed=.9,onStatus}){
    return()=>{alive.current=false;transcriptionJob.current++;rpcRef.current?.controller.abort();rpcRef.current=null;discardTask(false);stopReview();document.removeEventListener('visibilitychange',pause);document.removeEventListener('toggle',collapse,true);};
  },[]);
  const taskValid=(t,i)=>alive.current&&taskRef.current===t&&t.index===i;
+ async function prepareVoice(t,manual){
+   const controller=t.preloadAbort=new AbortController();
+   const out=await preloadRoleVoice({day,lines,role:t.role,speed,signal:controller.signal,manual,budgetMs:manual?60000:10000,
+     onProgress:info=>{if(alive.current&&taskRef.current===t)setVoicePrep(info);}});
+   if(alive.current&&taskRef.current===t){
+     setVoicePrep(null);
+     setVoiceNotice(out.clips.size===out.total?'AI ভয়েস সম্পূর্ণ প্রস্তুত':out.clips.size
+       ?'AI ভয়েস '+bn(out.clips.size)+'/'+bn(out.total)+' প্রস্তুত; বাকি বাক্যে ব্রাউজার/ডিভাইস ভয়েস।'
+       :'AI ভয়েস প্রস্তুত হয়নি; উন্নত ব্রাউজার/ডিভাইস ভয়েস ব্যবহার হবে।');
+   }
+   return out;
+ }
+ async function prepareOnly(){
+   if(taskRef.current||recordingRef.current||saving||transcribing||reviewing)return;
+   stopAudio();stopReview();setError('');setVoiceNotice('');setVoicePrep(null);setPhase('preparing');setIndex(-1);
+   const t={role:expected,manual:true,index:-1};taskRef.current=t;
+   t.release=startAudio(()=>discardTask(true,'ভয়েস প্রস্তুতি বন্ধ হয়েছে।'));
+   try{await prepareVoice(t,true);}finally{
+     if(alive.current&&taskRef.current===t){discardTask(false);setPhase('idle');}
+   }
+ }
+
  async function begin(){
    if(taskRef.current||recordingRef.current||saving||transcribing||(!extra&&locallyDone)||extraCount===REQUIRED_RUNS&&extra)return;
-   stopAudio();stopReview();suspendRolePlayAIVoice();setError('');setIndex(-1);setPhase('permission');
+   stopAudio();stopReview();setError('');setIndex(-1);setVoiceNotice('');setVoicePrep(null);setPhase('preparing');
    const t={role:expected,ordinal,extra,index:-1,segments:[],spoken:0,turns:0,partner:0,release:null,cancelVoice:null,stream:null,audio:null,monitor:null,voiceSession:createRoleVoiceSession()};
    taskRef.current=t;t.release=startAudio(()=>discardTask(true,'অনুশীলন বন্ধ হয়েছে। আবার শুরু করুন।'));
    try{
      t.audio=primeRolePlayback();t.monitor=createRoleVoiceMonitor();
+     const result=await prepareVoice(t,false);
+     if(taskRef.current!==t||!alive.current)return;
+     t.prepared=result.clips;setPhase('permission');
      t.stream=await openRoleMic();
      if(taskRef.current!==t||!alive.current){t.stream.getTracks().forEach(x=>x.stop());return;}
      t.monitor?.attach(t.stream);
@@ -169,7 +196,7 @@ function RolePlay({day,uid,speed=.9,onStatus}){
    if(roleOf(i)===t.role){recordTurn(t,i);return;}
    setPhase('partner');
    let part,startedAt=performance.now();
-   t.cancelVoice=playRolePlayLine({day,index:i,text:lines[i],speed,managedSession:true,fast:true,audioElement:t.audio,voiceSession:t.voiceSession,
+   t.cancelVoice=playRolePlayLine({day,index:i,text:lines[i],speed,managedSession:true,fast:true,audioElement:t.audio,voiceSession:t.voiceSession,preparedBlob:t.prepared?.get(i),
      onSource:s=>{if(taskValid(t,i))setSource(s);},
      onClip:s=>{part=s;},
      done:()=>{
@@ -272,22 +299,25 @@ function RolePlay({day,uid,speed=.9,onStatus}){
       {learner===role&&!finished&&<span className="rp-person-check"><Check size={18}/></span>}
    </button>)}</div>
    <div className="rp-readout">
-     {running? <><span>{phase==='permission'?'মাইক্রোফোন প্রস্তুত হচ্ছে…':phase==='learner'?'এখন আপনার পালা':phase==='checking'?'কণ্ঠস্বর যাচাই হচ্ছে…':phase==='retry'?'বাক্যটি আবার বলুন':phase==='partner-error'?'সঙ্গীর অডিও থেমেছে':phase==='partner'?'সঙ্গীর পালা':'পরের পালা…'}</span>{index>=0&&index<lines.length&&<b>{bn(index+1)}/{bn(lines.length)}</b>}{phase==='learner'&&<strong className="rp-timer" aria-live="off">{bn((remaining/1000).toFixed(1))} সেকেন্ড</strong>}</>:reviewing?<><span>রেকর্ড শোনা চলছে</span><b>{bn(reviewIndex+1)}/{bn(lines.length)}</b></>:recording?<><span>ভূমিকা {recording.role} · রেকর্ড প্রস্তুত</span><b>{listened?'শোনা সম্পন্ন':'সম্পূর্ণ শুনুন'}</b></>:<><span>{finished?'তিনটি চক্র সম্পন্ন':('চক্র '+bn(cycleForRun(ordinal))+' · আপনার ভূমিকা '+expected)}</span><b>{finished?'✓':bn(displayedCompleted)+'/'+bn(REQUIRED_RUNS)}</b></>}
+     {running? <><span>{phase==='preparing'?'AI ভয়েস প্রস্তুত হচ্ছে…':phase==='permission'?'মাইক্রোফোন প্রস্তুত হচ্ছে…':phase==='learner'?'এখন আপনার পালা':phase==='checking'?'কণ্ঠস্বর যাচাই হচ্ছে…':phase==='retry'?'বাক্যটি আবার বলুন':phase==='partner-error'?'সঙ্গীর অডিও থেমেছে':phase==='partner'?'সঙ্গীর পালা':'পরের পালা…'}</span>{index>=0&&index<lines.length&&<b>{bn(index+1)}/{bn(lines.length)}</b>}{phase==='learner'&&<strong className="rp-timer" aria-live="off">{bn((remaining/1000).toFixed(1))} সেকেন্ড</strong>}</>:reviewing?<><span>রেকর্ড শোনা চলছে</span><b>{bn(reviewIndex+1)}/{bn(lines.length)}</b></>:recording?<><span>ভূমিকা {recording.role} · রেকর্ড প্রস্তুত</span><b>{listened?'শোনা সম্পন্ন':'সম্পূর্ণ শুনুন'}</b></>:<><span>{finished?'তিনটি চক্র সম্পন্ন':('চক্র '+bn(cycleForRun(ordinal))+' · আপনার ভূমিকা '+expected)}</span><b>{finished?'✓':bn(displayedCompleted)+'/'+bn(REQUIRED_RUNS)}</b></>}
    </div>
    {phase==='learner'&&<progress className="rp-turn-progress" max={turnWindowMs(lines[index],day,speed)} value={remaining} aria-label="বলার বাকি সময়"/>}{reviewing&&<progress className="rp-turn-progress rp-review-progress" max={lines.length} value={Math.max(0,reviewIndex)} aria-label="রেকর্ড শোনার অগ্রগতি"/>}
    <Dialogue lines={lines} learner={learner} current={reviewing?reviewIndex:index} active={running||reviewing}/>
+   {phase==='preparing'&&<small className="rp-note">{voicePrep?.stage==='model'?'AI মডেল লোড হচ্ছে…':voicePrep?bn(voicePrep.ready)+'/'+bn(voicePrep.total)+' অডিও প্রস্তুত':'অডিও ক্যাশ যাচাই হচ্ছে…'} · {taskRef.current?.manual?'সর্বোচ্চ ৬০ সেকেন্ড':'সর্বোচ্চ ১০ সেকেন্ড'}</small>}
+   {voiceNotice&&phase!=='preparing'&&!reviewing&&<small className="rp-note">{voiceNotice}</small>}
    {source&&running&&phase==='partner'&&<small className="rp-note">{source}</small>}
    {error&&<p className="rp-error" role="alert">{error}</p>}
    <div className="rp-controlbar">
      {running?<><span className="rp-controllabel">{phase==='learner'?'রেকর্ড হচ্ছে':phase==='partner'?'সঙ্গীর কথা চলছে':'অনুশীলন চলছে'}</span>
         <button type="button" className="rp-mic rp-stop" onClick={()=>discardTask(true,'অনুশীলন থামানো হয়েছে। আবার শুরু করুন।')} aria-label="রেকর্ড বন্ধ করুন"><Square size={24} fill="currentColor"/></button>
-        <span className="rp-control-status">{phase==='retry'?<button type="button" className="rp-secondary" onClick={()=>{const t=taskRef.current;if(t)recordTurn(t,t.index);}}>আবার বলুন</button>:phase==='partner-error'?<button className="rp-secondary" type="button" onClick={()=>{const t=taskRef.current;if(t){t.voiceSession=createRoleVoiceSession();advance(t,t.index);}}}>আবার চালান</button>:phase==='learner'?<button type="button" className="rp-secondary" onClick={()=>finishRef.current?.()}>বলা শেষ</button>:<span>{bn(Math.min(index+1,lines.length))}/{bn(lines.length)}</span>}</span></>
+        <span className="rp-control-status">{phase==='preparing'&&!taskRef.current?.manual?<button type="button" className="rp-secondary" onClick={()=>taskRef.current?.preloadAbort?.abort()}>এখন শুরু</button>:phase==='retry'?<button type="button" className="rp-secondary" onClick={()=>{const t=taskRef.current;if(t)recordTurn(t,t.index);}}>আবার বলুন</button>:phase==='partner-error'?<button className="rp-secondary" type="button" onClick={()=>{const t=taskRef.current;if(t){t.voiceSession=createRoleVoiceSession();advance(t,t.index);}}}>আবার চালান</button>:phase==='learner'?<button type="button" className="rp-secondary" onClick={()=>finishRef.current?.()}>বলা শেষ</button>:<span>{bn(Math.min(index+1,lines.length))}/{bn(lines.length)}</span>}</span></>
      :recording?<><span className="rp-controllabel">{listened?'শোনা সম্পন্ন':'কথোপকথন শুনুন'}</span>
        <button type="button" className={'rp-mic '+(reviewing?'rp-stop':'')} aria-label={reviewing?'শোনা বন্ধ করুন':'রেকর্ড শুনুন'} onClick={()=>reviewing?stopReview():listen(recording,true)}>{reviewing?<Square size={24} fill="currentColor"/>:<Play size={26} fill="currentColor"/>}</button>
        <span className="rp-control-status">{reviewing?bn(reviewIndex+1)+'/'+bn(lines.length):<Headphones size={22}/>}</span></>
      :reviewing?<><span className="rp-controllabel">সংরক্ষিত রেকর্ড শুনছেন</span><button type="button" className="rp-mic rp-stop" aria-label="শোনা বন্ধ করুন" onClick={stopReview}><Square size={24} fill="currentColor"/></button><span className="rp-control-status">{bn(reviewIndex+1)}/{bn(lines.length)}</span></>:finished?<><span className="rp-controllabel">অনুশীলন সম্পন্ন</span><span className="rp-mic rp-finished"><Check size={27}/></span><span className="rp-control-status">৩/৩</span></>
      :<><span className="rp-controllabel">রেকর্ড শুরু করুন</span><button type="button" className="rp-mic" disabled={saving||reviewing||transcribing} onClick={begin} aria-label={'ভূমিকা '+expected+' রেকর্ড শুরু করুন'}><Mic size={29}/></button><span className="rp-control-status">{expected}</span></>}
    </div>
+   {!running&&!recording&&!reviewing&&!finished&&<button type="button" className="rp-secondary" disabled={saving||transcribing} onClick={prepareOnly}>AI ভয়েস আগে প্রস্তুত করুন</button>}
    {recording&&<div className="rp-review-actions">{recording.segments.some(s=>s.device)&&<p className="rp-note">ব্রাউজার ভয়েস সরাসরি রেকর্ড করা যায় না; পুনরায় শোনার সময় একই কণ্ঠ (উপলব্ধ থাকলে) ব্যবহার হবে। আপনার নিজের রেকর্ড অপরিবর্তিত থাকবে।</p>}
      <button type="button" className="rp-secondary" disabled={reviewing||saving} onClick={retryRole}><RotateCcw size={16}/> আবার এই ভূমিকা</button>
      <button type="button" className="rp-primary" disabled={!listened||reviewing||saving} onClick={accept}>শোনা শেষ · {recording.ordinal===REQUIRED_RUNS?'সম্পন্ন করুন':'পরের ভূমিকা'} <ArrowRight size={16}/></button>
