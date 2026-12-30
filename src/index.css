@@ -45,16 +45,16 @@ textarea {
   margin: 0;
 }
 
-/* Keep the existing reset outside Chambers. Inside the dashboard the
-   type selectors must have lower specificity than Tailwind's bg-* utilities,
-   otherwise selected/primary buttons become white with white labels. */
+/* Keep the existing reset outside Chambers and LexSpeak. Within these
+   applications, the reset must have lower specificity than button classes
+   and Tailwind utilities, otherwise white labels lose their backgrounds. */
 button,
-[type="button"]:not(:where(.lex-dashboard *)),
-[type="reset"]:not(:where(.lex-dashboard *)),
-[type="submit"]:not(:where(.lex-dashboard *)),
-:where(.lex-dashboard [type="button"]),
-:where(.lex-dashboard [type="reset"]),
-:where(.lex-dashboard [type="submit"]) {
+[type="button"]:not(:where(.lex-dashboard *, .lexspeak-root *)),
+[type="reset"]:not(:where(.lex-dashboard *, .lexspeak-root *)),
+[type="submit"]:not(:where(.lex-dashboard *, .lexspeak-root *)),
+:where(.lex-dashboard [type="button"], .lexspeak-root [type="button"]),
+:where(.lex-dashboard [type="reset"], .lexspeak-root [type="reset"]),
+:where(.lex-dashboard [type="submit"], .lexspeak-root [type="submit"]) {
   -webkit-appearance: button;
   appearance: button;
   background-color: transparent;

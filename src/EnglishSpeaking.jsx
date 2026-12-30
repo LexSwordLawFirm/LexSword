@@ -485,7 +485,7 @@ function Academy({ user, onBack }) {
     }
     return flush();
   };
-  async function show(dest = 'learn', requested) {
+  async function show(dest = 'learn', requested, {keepOnBlocked=false}={}) {
     stopAudio();
     const generation = ++loading.current;
     try {
@@ -518,6 +518,7 @@ function Academy({ user, onBack }) {
         } else scope = String(day);
       }
       if (dest === 'review' && data.due.length) scope = data.due[0].scope;
+      if(keepOnBlocked&&dest==='learn'&&!scope){load(data);return;}
       const record = scope ? await rpc('open', { scope }) : null;
       if (generation !== loading.current) return;
       if (record) {
@@ -589,12 +590,17 @@ function Academy({ user, onBack }) {
             ? 'অভিনন্দন! ১৮০ দিনের পাঠ শেষ। রিভিউ ট্যাবে বাকি কাজ দেখুন।'
             : 'অভিনন্দন! দিন ' + bn(day) + ' শেষ হয়েছে।',
       );
-      await show('learn');
+      if(tab==='review'){await show('learn');return;}
+      if(res?.passed)open(x=>({...x,n:res.n,rev:res.rev}));
+      await nextDay();
       return;
     }
     open((x) => ({ ...x, n: res.n, rev: res.rev }));
     load((x) => ({ ...x, days: { ...x.days, [day]: { ...x.days[day], n: res.n } } }));
   };
+  // Completed Studio replay proceeds to the next chronological day, not the
+  // first unfinished day. The ordinary access/review checks still apply.
+  const nextDay=()=>day===180?show('review'):show('learn',day+1,{keepOnBlocked:true});
   const done = Object.values(info?.days || {}).filter((x) => x.n === 8).length;
   const lesson = info && hydrate(LESSONS[day - 1], info);
   const path = info && (
@@ -739,11 +745,12 @@ function Academy({ user, onBack }) {
                           {bn(new Set(lesson.rows.map(row => row.word)).size)}টি মূল শব্দ · {bn(practicePatterns(day).length)}টি মূল কোর্সের প্যাটার্ন · ধাপ {bn(entry.n)}/৮ · পাস ৮০%
                         </p>
                       </section>
-                      <details className="lf-extra"><summary>আজকের পাঠ কীভাবে করবেন</summary><LearningGuide compact title="দিনের পাঠের নিয়ম" steps={["একবারে শুধু চলমান ধাপ ও তার বর্তমান অনুশীলন খুলবে।","কাজ সম্পন্ন হলে সেটি বন্ধ হয়ে সম্পন্ন তালিকায় যাবে; পরের কাজ নিজে খুলবে।","সব বাধ্যতামূলক শর্ত পূরণ করে সেভ বা জমা দিন। সম্পন্ন অংশ চাইলে আবার খুলে দেখুন।"]} unlock="দিনের আটটি ধাপ পাস হলে পরের দিন খুলবে।" benefit="একটি কাজে মনোযোগ দিয়ে নিয়মিত চর্চা করা সহজ হয়।"/></details>
                       <LessonStepFlow
                         key={serial}
                         {...{ entry, lesson, save, speak, refresh, coach, practice, speed, mastery }} uid={user.id}
                         edition={info.speakingPlan} today={info.today} frontier={Math.min(180,firstOpen(info))}
+                        nextDay={nextDay}
+                        dayGuide={<LearningGuide compact title="দিনের পাঠের নিয়ম" steps={["প্রতিটি পাঠ ও চর্চা টগলে সাজানো। একটি অংশ খুললে একই স্তরের আগের অংশ বন্ধ হয়।","বর্তমান বাধ্যতামূলক কাজ শেষ হলে পরের কাজ নিজে খুলবে। সম্পন্ন অংশ আবার খুলে অনুশীলন করতে পারবেন।","সব শর্ত পূরণ করে সেভ বা জমা দিন। পরের ধাপের বাটনে চাপুন; শেষ ধাপ থেকে পরের দিনের পাঠে যান।"]} unlock="দিনের আটটি ধাপ পাস হলে পরের দিন খুলবে। নির্ধারিত রিভিউ বাকি থাকলে আগে রিভিউ করুন।" benefit="একবারে একটি অংশে মনোযোগ দিয়ে নিয়মিত চর্চা করুন।"/>}
                         initialStep={tab === 'practice' ? 7 : undefined}
                       />
                     </>

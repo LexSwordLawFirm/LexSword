@@ -10,6 +10,7 @@ import { englishSupabase as supabase } from '../englishSupabaseClient';
 import { patternKey } from './dailyMaterial';
 import SituationPatternLesson from './SituationPatternLesson';
 import './dailyPatternPractice.css';
+import {openLessonAncestors} from './lessonAccordion';
 
 const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 const normal=s=>String(s||'').toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z0-9' ]+/g,' ').replace(/\s+/g,' ').trim();
@@ -107,13 +108,11 @@ function VerifiedExample({row,speak,day,itemKey,onSentenceHeard,children}) {
 function Example({row,speak}) {
   return <div className="dpp-example"><div><strong lang="en">{row.example}</strong><p>{row.translationBn}</p>{row.situation&&<small className="dpp-situation">পরিস্থিতি: {row.situation}</small>}</div><PatternHear text={row.example} speak={speak}/></div>;
 }
-function CardHeading({p,i}) {
-  return <><small className="dpp-number">প্যাটার্ন {bn(i+1)}</small><h3 lang="en">{p.displayPattern}</h3></>;
-}
 function LearnCard({p,i,speak,day,required,requiredItems,renderRequiredRow,onRequiredHeard}) {
   const layout=patternListeningLayout(p,requiredItems);
-  return <article className="ls-exercise-card dpp-card" data-pattern-id={p.id}>
-    {p.displayPattern===p.formula?<small className="dpp-number">প্যাটার্ন {bn(i+1)}</small>:<CardHeading {...{p,i}}/>}
+  return <details className="ls-exercise-card dpp-card dpp-recall-pattern" data-pattern-id={p.id} open={i===0}>
+    <summary><span className="dpp-number">প্যাটার্ন {bn(i+1)}</span><strong lang="en">{p.displayPattern}</strong><span className="recall-hint">খুলুন / বন্ধ করুন</span></summary>
+    <div className="recall-reveal-body">
     <div className="dpp-block"><h4>কখন ও কেন বলবেন?</h4><p>{p.introduction||p.trigger}</p></div>
     <div className="dpp-block dpp-formula"><h4>সহজ সূত্র</h4><p>{p.formula}</p></div>
     <div className="dpp-block"><h4>জীবনের ৩টি চেনা মুহূর্ত</h4>
@@ -129,7 +128,8 @@ function LearnCard({p,i,speak,day,required,requiredItems,renderRequiredRow,onReq
       <div className="dpp-chunks">{layout.drills.map(({row:r,showExample},j)=><details key={j} className="dpp-chunk"><summary lang="en">{r.chunk}</summary><PatternHear text={r.chunk} speak={speak}/>{showExample?<Example row={r} speak={speak}/>:<small>পূর্ণ নমুনাটি এই প্যাটার্নের বাক্যের তালিকায় আছে।</small>}</details>)}</div>
     </div>
     {(layout.remaining.length>0||required)&&<div className="dpp-block"><h4>মূল পাঠের বাকি বাধ্যতামূলক বাক্য</h4>{layout.remaining.map(item=>renderRequiredRow(item))}{required}</div>}
-  </article>;
+    </div>
+  </details>;
 }
 
 export function DailyPatternPanel({day,speak,requiredRows,renderRequiredRow,renderRequired,onRequiredHeard,material=[],sceneSpeak}) {
@@ -144,7 +144,7 @@ export function DailyPatternPanel({day,speak,requiredRows,renderRequiredRow,rend
 
 // The full lesson lives in DailyPatternPanel, never in a second rule deck.
 export function PatternLessonLink({day,children}) {
-  return <button type="button" className="fp-link" onClick={()=>document.getElementById('daily-patterns-'+day)?.scrollIntoView({block:'start'})}>{children||'আজকের প্যাটার্ন ও বাক্য শুনুন ↑'}</button>;
+  return <button type="button" className="fp-link" onClick={()=>{const target=document.getElementById('daily-patterns-'+day);if(target){openLessonAncestors(target.closest('.ls3-flow'),target);target.scrollIntoView({block:'start'});}}}>{children||'আজকের প্যাটার্ন ও বাক্য শুনুন ↑'}</button>;
 }
 
 // Preparation retains active exercises, without a second rule or model deck.
@@ -241,13 +241,10 @@ export function DailyPatternPractice({day,step,speak,compact=false,material=[],s
         (step===3?p.gapRows:[5,11].includes(step)?p.drillWords:p.examples).map((r,j)=>step===1?<Recall key={r.example} {...{r,speak}}/>:step===2?<Shadow key={r.example} {...{r,speak}}/>:step===3?<Gap key={r.example} {...{r,speak}}/>:[5,11].includes(step)?<Write key={r.example} {...{r,speak}}/>:step===10?<div key={r.example} className="dpp-exercise"><p>{r.example.endsWith("?")?"A-এর প্রশ্ন শুনুন; B হয়ে উত্তর বলুন।":"A-এর বক্তব্য শুনুন; B হয়ে প্রাসঙ্গিক প্রতিক্রিয়া বলুন।"}</p><Shadow r={r} speak={speak}/></div>:<Choice key={r.example} {...{r,all:all.filter(v=>v.patternId===p.id),i:i*3+j,step,speak}}/>)}
         {[5,11].includes(step)&&<details><summary>আগে শেখা তিনটি বাক্য আবার শুনুন</summary>{p.examples.map(r=><Example key={r.example} row={r} speak={speak}/>)}</details>}
       </>;
-      if(step===1||compact) return <details className="ls-exercise-card dpp-card dpp-recall-pattern" key={p.id} data-pattern-id={p.id}>
-        <summary><span className="dpp-number">প্যাটার্ন {bn(i+1)}</span><strong lang="en">{p.displayPattern}</strong><span className="recall-hint">মনে করুন · খুলে দেখুন</span></summary>
+      return <details className="ls-exercise-card dpp-card dpp-recall-pattern" key={p.id} data-pattern-id={p.id}>
+        <summary><span className="dpp-number">প্যাটার্ন {bn(i+1)}</span><strong lang="en">{p.displayPattern}</strong><span className="recall-hint">{step===1||compact?'মনে করুন · খুলে দেখুন':'খুলুন / বন্ধ করুন'}</span></summary>
         <div className="recall-reveal-body">{body}</div>
       </details>;
-      return <article className="ls-exercise-card dpp-card" key={p.id} data-pattern-id={p.id}>
-        <CardHeading {...{p,i}}/>{body}
-      </article>;
     })}</div>
   </section>;
 }

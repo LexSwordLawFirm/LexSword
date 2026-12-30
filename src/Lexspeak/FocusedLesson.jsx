@@ -6,16 +6,31 @@ import {stopAudio} from './audioSession';
 import './focusedLesson.css';
 const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 
-// Native disclosure keeps finished progress mounted but out of sight.
+// Native disclosures keep progress mounted; the lesson-level accordion
+// closes only peers, and active blocks can be reopened by their summary.
+export function LessonPart({title,children,initialOpen=false,sectionRef,className='',id}){
+ const [open,setOpen]=useState(initialOpen);
+ return <details id={id} ref={sectionRef} className={'lf-extra lf-lesson-part '+className} open={open}
+   onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
+   <summary><span>{title}</span><ChevronDown size={18} aria-hidden="true"/></summary>
+   <div className="lf-lesson-body">{children}</div>
+ </details>;
+}
 export function FocusBlock({id,title,done,active,sectionRef,detail,children,sealed=false,keepOpenOnDone=false}){
- const [expanded,setExpanded]=useState(false);
- const previous=useRef(done);
- useEffect(()=>{if(done!==previous.current){setExpanded(!!(done&&keepOpenOnDone));previous.current=done;}},[done,keepOpenOnDone]);
- useEffect(()=>{if(sealed)setExpanded(false);},[sealed]);
+ const [expanded,setExpanded]=useState(!!active&&!done&&!sealed);
+ const previous=useRef({done,active,sealed});
+ useEffect(()=>{
+   const old=previous.current;previous.current={done,active,sealed};
+   if(sealed){setExpanded(false);return;}
+   if(done!==old.done){setExpanded(done?!!keepOpenOnDone:!!active);return;}
+   if(active&&!old.active&&!done)setExpanded(true);
+ },[done,active,sealed,keepOpenOnDone]);
  if(!active&&!done)return null;
  return <section ref={sectionRef} data-focus-id={id} data-focus-active={active&&!done?'yes':undefined} className="lf-focus-block">
-   <details className={done?'lf-completed':'lf-open'} open={!done||(!sealed&&expanded)} onToggle={e=>{if(sealed&&done){if(e.currentTarget.open)e.currentTarget.open=false;return;}if(done)setExpanded(e.currentTarget.open);}} onClick={e=>{if((!done||sealed)&&e.target.closest('summary')===e.currentTarget.querySelector('summary'))e.preventDefault();}}>
-    <summary aria-disabled={sealed&&done?true:undefined} className={done?'':'lf-active-header'}>{done?<CheckCircle2 size={19}/>:<span className="lf-live-dot"/>}<span><strong>{title}</strong>{detail&&<small>{detail}</small>}</span>{done?<b>সম্পন্ন</b>:<span className="lf-active-label">চলমান</span>}{done&&(sealed?<Lock size={17} aria-label="চর্চা শেষ পর্যন্ত বন্ধ"/>:<ChevronDown size={17}/>)}</summary>
+   <details className={done?'lf-completed':'lf-open'} open={!sealed&&expanded}
+     onToggle={e=>{if(e.target!==e.currentTarget)return;if(sealed){if(e.currentTarget.open)e.currentTarget.open=false;}else setExpanded(e.currentTarget.open);}}
+     onClick={e=>{if(sealed&&e.target.closest('summary')===e.currentTarget.querySelector(':scope > summary'))e.preventDefault();}}>
+    <summary aria-disabled={sealed?true:undefined} className={done?'':'lf-active-header'}>{done?<CheckCircle2 size={19}/>:<span className="lf-live-dot"/>}<span><strong>{title}</strong>{detail&&<small>{detail}</small>}</span>{done?<b>সম্পন্ন</b>:<span className="lf-active-label">চলমান</span>}{sealed?<Lock size={17} aria-label="চর্চা শেষ পর্যন্ত বন্ধ"/>:<ChevronDown size={17} aria-hidden="true"/>}</summary>
     <div className="lf-content">{children}</div>
    </details>
  </section>;
@@ -25,7 +40,7 @@ export function FocusItems({items,done,label,render,namespace='item',review=fals
  return <div className="lf-items">
   {items.map((item,i)=>{
    const completed=done(item,i);
-   if(review)return <React.Fragment key={i}>{render(item,i)}</React.Fragment>;
+   if(review)return <LessonPart key={i} title={label(item,i)} initialOpen={i===0}>{render(item,i)}</LessonPart>;
    if(i!==first&&!completed)return null;
    return <FocusBlock key={i} id={namespace+'-'+i} title={label(item,i)} done={completed} active={i===first}>{render(item,i)}</FocusBlock>;
   })}

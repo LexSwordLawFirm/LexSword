@@ -32,7 +32,8 @@ import './modernLesson.css';
 import DailyRecallCards from './DailyRecallCards';
 import PatternShadowing, {StepCompletionChecklist} from './PatternShadowing';
 import { stopAudio } from './audioSession';
-import {FocusBlock,FocusItems,FocusedPatternStudy,studyComplete} from './FocusedLesson';
+import {FocusBlock,FocusItems,FocusedPatternStudy,studyComplete,LessonPart} from './FocusedLesson';
+import {installLessonAccordion,openLessonAncestors} from './lessonAccordion';
 import {practicePatterns} from './patternPractice';
 import { normal, recallFor, reviewFor } from './lexspeakCurriculum';
 import { inspectStudioClip } from './studioRules';
@@ -239,7 +240,7 @@ function Test({ items, form, put, set, speak, feedback, focused=false, requireCo
       </article>
     );
   };
-  return focused?<FocusItems items={order} namespace="question" done={i=>a[i]!=null&&(!requireCorrect||a[i]===items[i].answer)&&(!items[i].audioText||form['heard'+i]===true)} label={(_,j)=>'প্রশ্ন '+(j+1).toLocaleString('bn-BD')} render={renderQuestion}/>:order.map(renderQuestion);
+  return <FocusItems items={order} namespace="question" review={!focused} done={i=>a[i]!=null&&(!requireCorrect||a[i]===items[i].answer)&&(!items[i].audioText||form['heard'+i]===true)} label={(_,j)=>'প্রশ্ন '+(j+1).toLocaleString('bn-BD')} render={renderQuestion}/>;
 }
 export default function LessonStepFlow({
   lesson: l,
@@ -248,6 +249,8 @@ export default function LessonStepFlow({
   save,
   speak,
   refresh,
+  nextDay,
+  dayGuide,
   initialStep,
   edition,
   today,
@@ -374,6 +377,7 @@ export default function LessonStepFlow({
       stopAudio();
     };
   }, []);
+  useEffect(()=>installLessonAccordion(panel.current,stopAudio),[scope,step]);
   function navigate(j) {
     if (j !== step) { status(null); setStudio(null); setVocabGate(null); setPatternGate(null); setScientificGate(null); setRolePlayGate(null); }
     stopAudio();
@@ -432,7 +436,10 @@ export default function LessonStepFlow({
   const submit = async () => {
     if (busy) return;
     if (!current) {
-      navigate(Math.min(7, step + 1));
+      if(step<7){navigate(step+1);return;}
+      wait(true);
+      try{await nextDay?.();}catch(err){notify(err.message||'পরের পাঠ খোলা যায়নি। আবার চেষ্টা করুন।');}
+      finally{wait(false);}
       return;
     }
     if (!complete || !ready) return;
@@ -458,7 +465,7 @@ export default function LessonStepFlow({
           track({
             items: ['pronunciation', 'fluency'].map((skill, i) => ({ skill, value: 20 * Number(studio.rating[i]) })),
           });
-          await refresh(true);
+          await refresh(true,res);
         } else notify('দিন সম্পন্ন হয়নি। সার্ভারের যাচাই আবার পরীক্ষা করুন।');
       } else {
         if (!res.passed) { notify(!review&&step===5?'কার্ড সম্পন্ন হলেও সার্ভারের ধাপ ৬ যাচাই পাস হয়নি। চাংক বাক্য অনুশীলন ও ফ্ল্যাশকার্ডের অগ্রগতি আবার লোড করুন।':'সার্ভারের যাচাই সম্পন্ন হয়নি। নিচের বাকি কাজগুলো পরীক্ষা করে আবার সেভ করুন।'); return; }
@@ -506,7 +513,11 @@ export default function LessonStepFlow({
       </button>
     </div>
   );
-  const jump = ref => () => (ref.current || panel.current?.querySelector('[data-focus-active=yes]') || vocabAnchor.current || panel.current)?.scrollIntoView({block:'start',behavior:'smooth'});
+  const jump = ref => () => {
+    const dest=ref.current||panel.current?.querySelector('[data-focus-active=yes]')||vocabAnchor.current||panel.current;
+    if(!dest)return;stopAudio();openLessonAncestors(panel.current,dest);
+    requestAnimationFrame(()=>dest.scrollIntoView({block:'start',behavior:'smooth'}));
+  };
   const bn = value => String(value).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
   const coreReady=gate?.step===step&&gate.ready===true;
   const coreDetail=gate?.step===step
@@ -713,13 +724,15 @@ export default function LessonStepFlow({
           ))}
         </nav>
       )}
-      {!review&&!focused&&step!==7&&step!==1&&vocabReady&&<details className="lf-extra"><summary>পাঠের তথ্য</summary><Profile ctx={ctx}/></details>}
+      
       <section className={'ls-step-panel space-y-4'+(dailyRecall?' ls-recall-view':'')} key={step}>
         <h2 className="ls-step-title">{review ? reviewName + ' রিভিউ · ' + (review.beforeDay ? 'দিন ' + review.beforeDay + ' শুরুর আগে' : review.deadline) : labels[step]}</h2>
         {!review && step === 6 && day % 60 === 0 && (
           <p><b className="block">স্তর সমাপনী পরীক্ষা · আগের পাঠসহ {questions.length}টি প্রশ্ন</b></p>
         )}
-        <LessonGuide step={step} review={review} day={day} />
+        {dayGuide&&<LessonPart title="আজকের পাঠ কীভাবে করবেন">{dayGuide}</LessonPart>}
+        <LessonGuide step={step} review={review} day={day} current={current} />
+        {!review&&!focused&&step!==7&&step!==1&&vocabReady&&<LessonPart title="পাঠের তথ্য"><Profile ctx={ctx}/></LessonPart>}
         {!current && (
           <p className="ls-correct-box">এই ধাপটি শেষ হয়েছে। এখানে আবার চর্চা করলে আগের ফল অক্ষুণ্ণ থাকবে।</p>
         )}
@@ -734,39 +747,39 @@ export default function LessonStepFlow({
           {focusedBlocks}
           {focusedPending>1&&<p className="lf-remaining"><Lock size={14}/> আরও {bn(focusedPending-1)}টি অংশ বর্তমান অংশের পরে খুলবে।</p>}
         </fieldset>:<>
-        {!review && <div ref={vocabAnchor} style={{scrollMarginTop:110}}><ContextVocabulary key={uid + ':' + scope + ':' + step} {...{day,step,uid,speak,current}} onStatus={setVocabGate}/></div>}
-        {bar}
+        {!review && <LessonPart title={dailyRecall?'গতকালের চাংক পরীক্ষা ও গল্প':step===5?'চাংক দিয়ে বাক্য তৈরি':'আজকের চাংক ও পাঠ'} sectionRef={vocabAnchor} initialOpen={step!==7}>
+          <ContextVocabulary key={uid+':'+scope+':'+step} {...{day,step,uid,speak,current}} onStatus={setVocabGate}/>
+        </LessonPart>}
         {vocabReady && <fieldset disabled={busy || !!score?.passed} className="space-y-4 min-w-0">
-          {!review && !current && step === 3 && <ExtraGap ctx={ctx} f={f} change={change} />}
-          {!review && step > 0 && step < 7 && step !== 2 && step !== 1 && (step !== 1 || day === 1 || f.priorDayReviewed) && <ReadListenBoundary key={scope+'-patterns-'+step}><DailyPatternPractice day={day} step={step} speak={speak} material={material} sceneSpeak={sceneSpeak}/></ReadListenBoundary>}
-          {!review && step === 7 && !(gate?.step === 7 && (gate.ready || !current)) && <ReadListenBoundary key={scope+"-studio-patterns"}><DailyPatternPractice day={day} step={7} speak={speak} material={material} sceneSpeak={sceneSpeak}/></ReadListenBoundary>}
-          {!review && step === 5 ? flashcardBody : (review || step !== 0) && (step !== 1 || day === 1 || f.priorDayReviewed) && appliedPractice}
-          {!review && step === 2 && current && <div ref={patternAnchor} style={{scrollMarginTop:110}}><PatternShadowing key={scope+':shadow'} day={day} speak={speak} sceneSpeak={sceneSpeak} onStatus={setPatternGate}/></div>}
+          {!review && !current && step === 3 && <LessonPart title="অতিরিক্ত শূন্যস্থান চর্চা"><ExtraGap ctx={ctx} f={f} change={change}/></LessonPart>}
+          {!review && step > 0 && step < 7 && step !== 2 && step !== 1 && (step !== 1 || day === 1 || f.priorDayReviewed) && <LessonPart title="আজকের প্যাটার্ন ও পরিস্থিতির অনুশীলন"><ReadListenBoundary key={scope+'-patterns-'+step}><DailyPatternPractice day={day} step={step} speak={speak} material={material} sceneSpeak={sceneSpeak}/></ReadListenBoundary></LessonPart>}
+          {!review && step === 7 && !(gate?.step === 7 && (gate.ready || !current)) && <LessonPart title="স্টুডিওর জন্য প্যাটার্ন রিভিশন"><ReadListenBoundary key={scope+"-studio-patterns"}><DailyPatternPractice day={day} step={7} speak={speak} material={material} sceneSpeak={sceneSpeak}/></ReadListenBoundary></LessonPart>}
+          {!review && step === 5
+             ? <LessonPart title="ফ্ল্যাশকার্ড চর্চা">{flashcardBody}</LessonPart>
+             : (review || step !== 0) && (step !== 1 || day === 1 || f.priorDayReviewed) && appliedPractice
+               ? <LessonPart title={dailyRecall?'নির্ধারিত বিরতির রিভিশন':'বাধ্যতামূলক মূল চর্চা'} initialOpen={!!review}>{appliedPractice}</LessonPart>
+               : null}
+          {!review && step === 2 && current && <LessonPart title="প্যাটার্ন শ্যাডোয়িং" sectionRef={patternAnchor}><PatternShadowing key={scope+':shadow'} day={day} speak={speak} sceneSpeak={sceneSpeak} onStatus={setPatternGate}/></LessonPart>}
           {!review && step === 7 && gate?.step === 7 && (gate.ready || !current) && (
-            <div ref={studioAnchor} style={{scrollMarginTop:110}}><FinalStudio key={scope} {...{ ctx, scope, mastery, speed, current }} scenes={gate.scenes} book={gate.book} onStatus={setStudio} /></div>
+            <LessonPart title="স্টুডিও · পাঁচটি কাজ" sectionRef={studioAnchor}><FinalStudio key={scope} {...{ctx,scope,mastery,speed,current}} scenes={gate.scenes} book={gate.book} onStatus={setStudio}/></LessonPart>
           )}
-          <div ref={mainAnchor} style={{scrollMarginTop:110}}/>
           {!review && step === 1 && day >= 2 && !f.priorDayReviewed && (
-            <PreviousDayWarmup day={day} speak={speak} onComplete={() => change({ priorDayReviewed: true })} />
+            <LessonPart title="আগের দিনের পাঠ আবার পড়ুন"><PreviousDayWarmup day={day} speak={speak} onComplete={()=>change({priorDayReviewed:true})}/></LessonPart>
           )}
-          {mainBody}
-          {dailyRecall&&intervalBody&&<details className="lf-extra"><summary>আলাদা নির্ধারিত বিরতির প্রশ্ন</summary>{intervalBody}</details>}
-          {!review && step === 0 && <ReadListenBoundary key={scope + "-teaching"}><TeachingLesson ctx={ctx} /></ReadListenBoundary>}
-          {!review && step === 0 && <ReadListenBoundary key={scope + "-practice"}>{appliedPractice}</ReadListenBoundary>}
+          {(firstRecall||questions||step===0||step===2||step===3)&&<LessonPart title={firstRecall?'প্রথম দিন · রিকল':step===0?'আজকের প্যাটার্ন · পড়ুন, শুনুন ও বলুন':step===2?'প্যাটার্ন শ্যাডোয়িং':step===3?'শূন্যস্থান পূরণ':step===1?'রিকল প্রশ্ন':step===4?'সঠিক বাক্য নির্বাচন':'কুইজ প্রশ্ন'} sectionRef={mainAnchor}>{mainBody}</LessonPart>}
+          {dailyRecall&&intervalBody&&<LessonPart title="আলাদা নির্ধারিত বিরতির প্রশ্ন">{intervalBody}</LessonPart>}
+          {!review && step === 0 && <LessonPart title="আজকের মূল পাঠ ও উদাহরণ"><ReadListenBoundary key={scope+"-teaching"}><TeachingLesson ctx={ctx}/></ReadListenBoundary></LessonPart>}
+          {!review && step === 0 && <LessonPart title="আজকের তিনটি পরিস্থিতির চর্চা"><ReadListenBoundary key={scope+"-practice"}>{appliedPractice}</ReadListenBoundary></LessonPart>}
           {!review&&!current&&scientificNeeded(day,step)&&<ScientificPracticeReview key={uid+':'+scope+':scientific-revisit:'+step} {...{day,step,uid,speak}}/>}
-          {!review&&!current&&step===7&&<details className="lf-extra"><summary>প্রথম পাঠের রোল-প্লে</summary><DailyRolePlay key={uid+':'+scope+':roleplay-revisit'} {...{day,uid,speed}}/></details>}
-          {(review || step === 6) && <SpokenTest ctx={ctx} f={f} change={change} review={review} />}
+          {!review&&!current&&step===7&&<LessonPart title="প্রথম পাঠের রোল-প্লে · A / B" initialOpen><DailyRolePlay key={uid+':'+scope+':roleplay-revisit'} {...{day,uid,speed}}/></LessonPart>}
+          {(review || step === 6) && <LessonPart title="মুখে বলার অনুশীলন"><SpokenTest ctx={ctx} f={f} change={change} review={review}/></LessonPart>}
         </fieldset>}
         </>}
         {current && !score?.passed && <StepCompletionChecklist items={sortedChecks} busy={busy} notice={notice}/>}
         {!current && notice && <p role="alert" className={warn}>{notice}</p>}
-        {bar ||
-          (!current && step === 7 ? (
-            <button className="ls-primary" onClick={() => refresh(true)}>
-              কোর্সে ফিরুন
-            </button>
-          ) : (
-            <button
+        <div className="lf-section-actions">
+          {bar || <button
+              type="button"
               className="ls-primary"
               disabled={busy || (!!current && (!ready || !complete))}
               onClick={submit}
@@ -774,15 +787,15 @@ export default function LessonStepFlow({
               {busy
                 ? 'সেভ হচ্ছে…'
                 : !current
-                  ? 'পরের ধাপ'
+                  ? step===7 ? (day===180?'রিভিউ দেখুন':'পরের ধাপ · দিন '+bn(day+1)) : 'পরের ধাপ · '+navLabels[step+1]
                   : questions
                     ? 'জমা দিন'
                     : step === 7
-                      ? 'দিন সম্পন্ন করুন'
-                      : 'সেভ ও পরবর্তী'}
+                      ? 'দিন সম্পন্ন করুন ও এগিয়ে যান'
+                      : 'সেভ ও পরবর্তী ধাপ'}
               <ChevronRight size={16} />
-            </button>
-          ))}
+            </button>}
+        </div>
       </section>
     </div>
   );

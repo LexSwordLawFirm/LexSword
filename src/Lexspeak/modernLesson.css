@@ -132,3 +132,51 @@
  font-weight:750;
  font-family:system-ui,sans-serif;
 }
+
+/* All lesson actions: explicit, high-contrast foreground/background pairs.
+   The shared reset in index.css is also scoped below class specificity. */
+.ls3-app :is(button.rp-primary,button.lssci-primary,button.sps-primary){
+ background:#116459!important;color:#fff!important;border-color:#116459!important;
+ opacity:1!important;font-weight:750;min-height:44px;cursor:pointer;
+}
+.ls3-app :is(button.rp-primary,button.lssci-primary,button.sps-primary):hover:not(:disabled){background:#0b4d46!important;color:#fff!important}
+.ls3-app :is(button.rp-secondary,button.lssci-secondary,button.sps-secondary){
+ background:#edf6f3!important;color:#17493f!important;border:1px solid #a9cbc4!important;
+ opacity:1!important;min-height:44px;font-weight:700;
+}
+.ls3-app :is(button.rp-secondary,button.lssci-secondary,button.sps-secondary):hover:not(:disabled){background:#dceee8!important;color:#123c34!important}
+.ls3-app :is(button.rp-primary,button.rp-secondary,button.lssci-primary,button.lssci-secondary,button.sps-primary,button.sps-secondary):disabled{
+ background:#e2e9eb!important;color:#435964!important;border-color:#bbcbd0!important;opacity:1!important;cursor:not-allowed;
+}
+.ls3-app .rp-actions button{min-width:0;white-space:normal;line-height:1.45;flex:1 1 120px;min-height:48px}
+.ls3-app .rp-actions button[aria-pressed=true]{background:#0b483e!important;color:#fff!important;border-color:#0b483e!important}
+.ls3-app .rp-actions button[aria-pressed=true]:disabled{opacity:1!important;cursor:default}
+.ls3-app .rp-actions button span{min-width:0;overflow-wrap:anywhere}
+.ls3-app .rp-card .rp-local{background:#fff4db;color:#69430b;font-weight:700}
+.ls3-app .rp-card .rp-local svg{flex:none}
+.ls3-app .rp-card .rp-pending{background:#fff4db;border:1px solid #e7cf98;color:#67440d;padding:10px;border-radius:10px;display:grid;gap:8px}
+.ls3-app .rp-card .rp-pending button{justify-self:start}
+.ls3-app .rp-card .st-recorder,.ls3-app .lssci .st-recorder{display:grid;gap:10px;min-width:0}
+.ls3-app .rp-card .st-time-row,.ls3-app .lssci .st-time-row{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#173b51}
+.ls3-app .rp-card .st-primary,.ls3-app .lssci .st-primary{justify-self:start;padding:10px 14px;white-space:normal!important}
+.ls3-app .rp-card .st-secondary,.ls3-app .lssci .st-secondary{padding:9px 12px;white-space:normal!important}
+.ls3-flow .lf-lesson-part{padding:0;overflow:hidden;min-width:0;border:1px solid #d7e6e5;border-radius:13px;background:#fff;scroll-margin-top:120px}
+.ls3-flow .lf-lesson-part>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 15px;min-height:45px;background:#f5faf8;color:#173e43;cursor:pointer;font-weight:750;line-height:1.5}
+.ls3-flow .lf-lesson-part>summary::-webkit-details-marker{display:none}
+.ls3-flow .lf-lesson-part>summary>span{min-width:0;overflow-wrap:anywhere}
+.ls3-flow .lf-lesson-part>summary>svg{flex:none}
+.ls3-flow .lf-lesson-part[open]>summary{background:#e8f4ef;border-bottom:1px solid #d7e6e5}
+.ls3-flow .lf-lesson-part[open]>summary>svg,.ls3-flow .lf-open[open]>summary>svg:last-child{transform:rotate(180deg)}
+.ls3-flow .lf-lesson-body{padding:clamp(10px,2vw,16px);display:grid;gap:12px;min-width:0}
+.ls3-flow .lf-open>summary{cursor:pointer}
+.ls3-flow .lf-open:not([open])>summary{border-bottom:0}
+.ls3-flow details>summary:focus-visible{outline:3px solid #278b80;outline-offset:-3px}
+.ls3-flow .lf-completed:not([open])>summary{border-bottom:0}
+.ls3-flow .lf-section-actions{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;margin-top:12px}
+.ls3-flow .lf-section-actions>.ls-primary{white-space:normal!important;line-height:1.45!important;min-height:46px;padding-inline:16px}
+@media(max-width:480px){
+ .ls3-flow .lf-lesson-part>summary{padding:11px 12px}
+ .ls3-app .rp-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ls3-app .rp-actions button.rp-secondary{grid-column:1/-1}
+ .ls3-flow .lf-section-actions>.ls-primary{width:100%}
+}

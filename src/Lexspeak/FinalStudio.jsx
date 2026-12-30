@@ -7,6 +7,7 @@ import StudioRecorder from './StudioRecorder';
 import VoiceAnswer from './VoiceAnswer';
 import { dailyMaterial } from './dailyMaterial';
 import { DailyPatternPractice } from './DailyPatternPractice';
+import { LessonPart } from './FocusedLesson';
 import {studioSeconds,studioClock} from './studioRules';
 import './studio.css';
 import { writingTarget } from './writingRules';
@@ -85,18 +86,17 @@ function Revision({ctx,scenes,book,play}) {
   const extra=strings([l.cue,l.partner,l.model,course.scene?.reply,course.scene?.follow,course.scene?.close,...(Array.isArray(l.chunks)?l.chunks.filter(t=>!l.patterns.includes(t)):[])]);
   const material=ctx.materialState?.data?ctx.material:dailyMaterial(day,{day,scenes:scenes.map((s,i)=>({...s,meanings:s.gaps,dialogue:book?.dialogs?.[i]?.dialog}))});
   return <div className="st-revision">
-    <DailyPatternPractice day={day} step={7} speak={speak} material={material} sceneSpeak={ctx.sceneSpeak||play}/>
-    <section className="st-card"><h4>আজকের গল্প ও শেখা প্যাটার্নের বাক্য</h4><div className="st-list">{examples.map(r=><Line key={r.en} text={r.en} meaning={r.bn} play={speak}/>)}</div></section>
-    <section className="st-card"><h4>শেখা শব্দ</h4><Words items={words} play={speak}/></section>
-    <section className="st-card"><h4>ব্যবহারের পার্থক্য ও কথোপকথন</h4>{course.contrast&&<><Line text={course.contrast[0]} play={speak}/><Line text={course.contrast[1]} play={speak}/><p>{course.contrast[2]}</p></>}
+    <LessonPart title="আজকের প্যাটার্ন রিভিশন"><DailyPatternPractice day={day} step={7} speak={speak} material={material} sceneSpeak={ctx.sceneSpeak||play}/></LessonPart>
+    <LessonPart title="আজকের গল্প ও শেখা প্যাটার্নের বাক্য"><div className="st-list">{examples.map(r=><Line key={r.en} text={r.en} meaning={r.bn} play={speak}/>)}</div></LessonPart>
+    <LessonPart title="শেখা শব্দ"><Words items={words} play={speak}/></LessonPart>
+    <LessonPart title="ব্যবহারের পার্থক্য ও কথোপকথন">{course.contrast&&<><Line text={course.contrast[0]} play={speak}/><Line text={course.contrast[1]} play={speak}/><p>{course.contrast[2]}</p></>}
       {course.dialogue.map((d,i)=><div key={i} className="st-dialog-section"><h5>{d.role||'সংলাপ'}</h5><Dialog lines={d.lines} play={speak}/>{d.model&&<Line text={d.model} play={speak}/>}</div>)}
       {extra.map(t=><Line key={t} text={t} play={speak}/>)}
-    </section>
-    {scenes.map((g,i)=>{const d=book?.dialogs?.[i];return <section className="st-card" key={i}>
-      <h4>{contexts[i]||'পরিস্থিতি'} · অতিরিক্ত সংলাপের নির্দেশনা</h4>{d?.meaning&&<p>{d.meaning}</p>}
+    </LessonPart>
+    {scenes.map((g,i)=>{const d=book?.dialogs?.[i];return <LessonPart key={i} title={(contexts[i]||'পরিস্থিতি')+" · অতিরিক্ত সংলাপের নির্দেশনা"}>{d?.meaning&&<p>{d.meaning}</p>}
       {strings([...(d?.style||[]),...(d?.surprise||[])]).map(t=><Line key={t} text={t} play={play}/>)}
-    </section>;})}
-    {!!book&&<section className="st-card"><h4>শব্দপরিবার ও বাড়তি ভাষা</h4><p>{book.family}</p><p>{book.tip}</p>{strings([...(book.stems||[]),book.reply,book.follow,book.close]).map(t=><Line key={t} text={t} play={play}/>)}</section>}
+    </LessonPart>;})}
+    {!!book&&<LessonPart title="শব্দপরিবার ও বাড়তি ভাষা"><p>{book.family}</p><p>{book.tip}</p>{strings([...(book.stems||[]),book.reply,book.follow,book.close]).map(t=><Line key={t} text={t} play={play}/>)}</LessonPart>}
   </div>;
 }
 
@@ -131,7 +131,7 @@ function StudioFlow({ctx,scope,mastery,scenes,book,speed,current,onStatus}) {
       }
       if(action?.task==='retry_speech')setHidden(true);
       if(action?.task==='restart')setHidden(false);
-    }catch(e){if(alive.current)setError(e.message||'স্টুডিও সেভ হয়নি।');}
+    }catch(e){if(alive.current)setError(!current&&/Complete the official Studio before replay/i.test(e.message||'')?'এই দিনের পুরোনো স্টুডিও রিপ্লে রেকর্ড নেই। নিচের প্রথম পাঠের রোল-প্লে আলাদাভাবে অনুশীলন করতে পারবেন।':e.message||'স্টুডিও সেভ হয়নি।');}
     finally{locked.current=false;if(alive.current)setBusy(false);}
   }
   useEffect(()=>{alive.current=true;send();return()=>{alive.current=false;};},[scope,current]); // stable mount per lesson and mode
