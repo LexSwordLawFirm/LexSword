@@ -1,5 +1,4 @@
 import {startAudio} from './audioSession.js';
-import {createRoleVoiceSession} from './browserVoice.js';
 import {playRolePlayLine} from './rolePlayAudio.js';
 // Reuse a media element primed from the user's mic-button gesture, which
 // helps mobile browsers that restrict autoplay to a previously used element.
@@ -84,7 +83,6 @@ export async function inspectRoleSegment(blob){
 // native turns are re-spoken using the same saved voice when available.
 export function replayRoleConversation({segments,onIndex,done,failed,interrupted}){
  let alive=true,position=0,player=new Audio(),url=null,stopDevice,release,timer;
- const voiceSession=createRoleVoiceSession();
  function clear(){
    clearTimeout(timer);stopDevice?.();stopDevice=null;
    player.onended=player.onerror=null;
@@ -100,7 +98,7 @@ export function replayRoleConversation({segments,onIndex,done,failed,interrupted
    const proceed=()=>{if(!alive)return;position++;timer=setTimeout(next,70);};
    if(s.device){
      stopDevice=playRolePlayLine({day:s.day,index:s.index,text:s.text,speed:s.rate,voicePreference:s.voice,
-       voiceSession,managedSession:true,fast:true,audioElement:player,done:proceed,failed:()=>finish(failed)});
+       managedSession:true,fast:true,audioElement:player,done:proceed,failed:()=>finish(failed)});
      return;
    }
    if(!s.blob?.size){finish(failed);return;}
