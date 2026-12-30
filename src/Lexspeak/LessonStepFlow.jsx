@@ -1,3 +1,4 @@
+import AISpeakingPartner from './AISpeakingPartner';
 import ScientificPractice,{ScientificPracticeReview} from './ScientificPractice';
 import {scientificNeeded,practiceTitles} from './scientificPractice';
 import {GrammarField} from "./GrammarField";
@@ -267,6 +268,8 @@ export default function LessonStepFlow({
   const [studio, setStudio] = useState(null);
   const [scientificGate,setScientificGate]=useState(null);
   const scientificAnchor=useRef(null);
+  const [aiGate,setAIGate]=useState(null);
+  const aiAnchor=useRef(null);
   const anchor = useRef(null);
   const vocabAnchor = useRef(null), patternAnchor = useRef(null), mainAnchor = useRef(null), studioAnchor = useRef(null);
   const [forms, update] = useState(entry.forms || {}),
@@ -372,7 +375,7 @@ export default function LessonStepFlow({
     };
   }, []);
   function navigate(j) {
-    if (j !== step) { status(null); setStudio(null); setVocabGate(null); setPatternGate(null); setScientificGate(null); }
+    if (j !== step) { status(null); setStudio(null); setVocabGate(null); setPatternGate(null); setScientificGate(null); setAIGate(null); }
     stopAudio();
     go(j);
     notify('');
@@ -384,7 +387,9 @@ export default function LessonStepFlow({
   const vocabReady = firstRecall || !!review || !current || (vocabGate?.day === day && vocabGate?.step === step && vocabGate.ready === true);
   const scientificRequired=!review&&current&&scientificNeeded(day,step);
   const scientificReady=!scientificRequired||(scientificGate?.day===day&&scientificGate?.step===step&&scientificGate.ready===true);
-  const complete = vocabReady && scientificReady && (!current || (gate?.step === step && gate.ready));
+  const aiRequired=!review&&current&&step===7;
+  const aiReady=!aiRequired||(aiGate?.day===day&&aiGate.ready===true);
+  const complete = vocabReady && scientificReady && aiReady && (!current || (gate?.step === step && gate.ready));
   const recallWarmupDone = step !== 1 || day <= 1 || f.priorDayReviewed === true;
   const focused=!review&&current;
   const answered=i=>a[i]!=null&&(!questions[i].audioText||f['heard'+i]===true);
@@ -461,7 +466,7 @@ export default function LessonStepFlow({
         navigate(res.n);
       }
     } catch (err) {
-      notify(/Scientific practice pending/i.test(err.message)?'নতুন বৈজ্ঞানিক চর্চাটি সার্ভারে সম্পন্ন হয়নি। নিচের চর্চা আবার লোড করে সেভ করুন।':err.message);
+      notify(/Speaking partner pending/i.test(err.message)?'Speaking Partner-এর তিনটি চর্চা সার্ভারে সেভ করুন।':/Scientific practice pending/i.test(err.message)?'নতুন বৈজ্ঞানিক চর্চাটি সার্ভারে সম্পন্ন হয়নি। নিচের চর্চা আবার লোড করে সেভ করুন।':err.message);
     } finally {
       wait(false);
     }
@@ -673,14 +678,18 @@ export default function LessonStepFlow({
     stages.push({id:'scientific',title:practiceTitles[step],done:scientificReady,ref:scientificAnchor,
       body:<ScientificPractice key={uid+':'+scope+':scientific:'+step} {...{day,step,uid,speak}} onStatus={setScientificGate}/>});
   }
-  const sealEarlier=scientificRequired&&!scientificReady&&step!==1&&stages.filter(item=>item.id!=='scientific').every(item=>item.done);
+  if(aiRequired){
+    checks.push({id:'ai',title:'Speaking Partner · ৩টি কথোপকথন',done:aiReady,detail:aiReady?'সার্ভারে চর্চা সেভ হয়েছে।':'নিজের উত্তর যাচাই, রেকর্ড ও সেভ করুন।',go:jump(aiAnchor)});
+    stages.push({id:'ai',title:'Speaking Partner',done:aiReady,ref:aiAnchor,body:<AISpeakingPartner key={uid+':'+scope+':ai'} {...{day,uid,speak}} onStatus={setAIGate}/>});
+  }
+  const sealEarlier=scientificRequired&&!scientificReady&&step!==1&&stages.filter(item=>item.id!=='scientific'&&item.id!=='ai').every(item=>item.done);
   let available=true;
   const focusedBlocks=stages.map(item=>{
     const active=available&&!item.done;
     const visible=available||item.done;
     available=available&&item.done;
     if(!visible)return null;
-    return <FocusBlock key={item.id} id={item.id} title={item.title} done={item.done} active={active} sealed={sealEarlier&&item.id!=='scientific'} sectionRef={item.id==='core'?undefined:item.ref} detail={item.id==='main'&&questions&&item.done?'উত্তর দেওয়া হয়েছে · জমা বাকি':undefined}>{item.body}</FocusBlock>;
+    return <FocusBlock key={item.id} id={item.id} title={item.title} done={item.done} active={active} sealed={sealEarlier&&item.id!=='scientific'&&item.id!=='ai'} sectionRef={item.id==='core'?undefined:item.ref} detail={item.id==='main'&&questions&&item.done?'উত্তর দেওয়া হয়েছে · জমা বাকি':undefined}>{item.body}</FocusBlock>;
   });
   const focusedPending=stages.filter(item=>!item.done).length;
   const sortedChecks=focused?stages.map(item=>checks.find(c=>c.id===item.id)).filter(Boolean):checks;
@@ -745,6 +754,7 @@ export default function LessonStepFlow({
           {!review && step === 0 && <ReadListenBoundary key={scope + "-teaching"}><TeachingLesson ctx={ctx} /></ReadListenBoundary>}
           {!review && step === 0 && <ReadListenBoundary key={scope + "-practice"}>{appliedPractice}</ReadListenBoundary>}
           {!review&&!current&&scientificNeeded(day,step)&&<ScientificPracticeReview key={uid+':'+scope+':scientific-revisit:'+step} {...{day,step,uid,speak}}/>}
+          {!review&&!current&&step===7&&<details className="lf-extra"><summary>Speaking Partner · অতিরিক্ত চর্চা</summary><AISpeakingPartner key={uid+':'+scope+':ai-revisit'} {...{day,uid,speak}}/></details>}
           {(review || step === 6) && <SpokenTest ctx={ctx} f={f} change={change} review={review} />}
         </fieldset>}
         </>}

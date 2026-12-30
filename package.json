@@ -16,7 +16,10 @@
     "framer-motion": "^10.16.4",
     "react-router-dom": "^6.20.0",
     "clsx": "^2.0.0",
-    "tailwind-merge": "^2.0.0"
+    "tailwind-merge": "^2.0.0",
+    "@mlc-ai/web-llm": "0.2.89",
+    "kokoro-js": "1.2.1",
+    "@huggingface/transformers": "3.7.2"
   },
   "devDependencies": {
     "@types/react": "^18.2.37",
