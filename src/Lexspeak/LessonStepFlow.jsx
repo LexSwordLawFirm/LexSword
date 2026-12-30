@@ -679,7 +679,7 @@ export default function LessonStepFlow({
       body:<ScientificPractice key={uid+':'+scope+':scientific:'+step} {...{day,step,uid,speak}} onStatus={setScientificGate}/>});
   }
   if(aiRequired){
-    checks.push({id:'ai',title:'LexSword AI · কথোপকথন',done:aiReady,detail:aiReady?'সার্ভারে চর্চা সেভ হয়েছে।':'ভয়েস বা লেখায় তিনটি অর্থপূর্ণ উত্তর দিন।',go:jump(aiAnchor)});
+    checks.push({id:'ai',title:'LexSword AI · কথোপকথন',done:aiReady,detail:aiReady?'সার্ভারে চর্চা সেভ হয়েছে।':'LexSword AI-এর সঙ্গে অর্থপূর্ণ কথোপকথন সম্পন্ন করুন।',go:jump(aiAnchor)});
     stages.push({id:'ai',title:'LexSword AI',done:aiReady,ref:aiAnchor,body:<AISpeakingPartner key={uid+':'+scope+':ai'} {...{day,uid,speak}} onStatus={setAIGate}/>});
   }
   const sealEarlier=scientificRequired&&!scientificReady&&step!==1&&stages.filter(item=>item.id!=='scientific'&&item.id!=='ai').every(item=>item.done);
