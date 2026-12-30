@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {chatKey,loadChat,saveChat,cleanHistory,articleContext,buildChatMessages,parseChatReply} from '../src/Lexspeak/chatSession.js';
+const dates=['2026-12-30','2026-12-31'];
+const k=chatKey('student-A',1,dates[0]);
+assert.notEqual(k,chatKey('student-A',2,dates[0]));
+assert.notEqual(k,chatKey('student-B',1,dates[0]));
+assert.notEqual(k,chatKey('student-A',1,dates[1]));
+const mock=new Map(),storage={getItem:k=>mock.get(k),setItem:(k,v)=>mock.set(k,v),removeItem:k=>mock.delete(k)};
+const history=[{role:'assistant',text:'Hello!'},{role:'user',text:'Message'},{role:'assistant',text:'Reply'},{role:'user',text:'Pending'}];
+saveChat(k,{mode:'lesson',scenario:'story',history},storage);
+assert.equal(loadChat(k,storage).history.length,3);
+assert.equal(loadChat(chatKey('student-A',2,dates[0]),storage),null);
+saveChat(k,null,storage);assert.equal(loadChat(k,storage),null);
+assert.equal(cleanHistory(history).at(-1).text,'Reply');
+const lessons=JSON.parse(fs.readFileSync(new URL('../src/Lexspeak/contextVocabularyData.json',import.meta.url)));
+const article=JSON.parse(fs.readFileSync(new URL('../src/Lexspeak/articleNarratives.json',import.meta.url)));
+for(let i=0;i<180;i++){
+ const lesson={...lessons[i],articleTitle:article[i].title,storySections:lessons[i].storySections.map((s,j)=>({...s,narrative:article[i].paragraphs[j]}))};
+ const ctx=articleContext(lesson);assert.equal(ctx.title,article[i].title);assert.equal(ctx.paragraphs.length,6);assert.equal(ctx.vocabulary.length,lesson.items.length);assert(ctx.paragraphs.every(p=>!p.includes('[[')));
+ const common={history:[],reply:'What is the main idea?',day:i+1,lesson,scenario:'story',level:'Starter'};
+ const scoped=buildChatMessages({...common,mode:'lesson'});assert(scoped[0].content.includes(ctx.title));assert(scoped[0].content.includes('ONLY'));assert(scoped[0].content.includes(ctx.paragraphs[5]));
+ const open=buildChatMessages({...common,mode:'free'});assert(!open[0].content.includes(ctx.title));assert(open[0].content.includes('OPEN MODE'));
+}
+assert.equal(parseChatReply('{"scope":"outside","answer":"unrelated detail"}','lesson','Article').outside,true);
+assert.equal(parseChatReply('unscoped answer','lesson','Article'),null);
+assert.equal(parseChatReply('{"scope":"inside","answer":"Hello"}','lesson','Article').answer,'Hello');
+assert.equal(parseChatReply('Hello','free','Article').answer,'Hello');
+console.log('PASS: learner, lesson and date separation; clear and failed-turn rollback; 180 article contexts; article/free prompt isolation and scope guard.');
+assert.equal(parseChatReply('OUTSIDE','lesson','Article').outside,true);
+assert.equal(parseChatReply('ANSWER: The main idea is kindness.','lesson','Article').answer,'The main idea is kindness.');
+assert.equal(parseChatReply('ANSWER:','lesson','Article'),null);
